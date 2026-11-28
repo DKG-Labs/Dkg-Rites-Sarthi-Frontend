@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { API_BASE_URL, getAuthHeaders } from '../../../services/apiConfig';
 import SleeperScadaTopicSetup from './SleeperScadaTopicSetup';
 import { Select } from 'antd';
 import './SleeperSummary.css';
@@ -7,8 +6,8 @@ import ExcelJS from 'exceljs/dist/exceljs.min.js';
 
 const SCADA_MANUFACTURERS = [
     { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
-    //{ label: 'Track Innovations (India) Pvt. Ltd.', value: 'TIPL' },
-    { label: 'MBSL', value: 'MBSL' }
+   // { label: 'Track Innovations (India) Pvt. Ltd.', value: 'TIPL' },
+   // { label: 'MBSL', value: 'MBSL' }
 ];
 
 const SCADA_UNITS = [
@@ -23,8 +22,8 @@ const SCADA_UNITS = [
     { label: 'Kaipadar', value: 'Kaipadar', code: 'KPR', manufacturer: 'PRIL' },
     { label: 'Kargi', value: 'Kargi', code: 'KAR', manufacturer: 'PRIL' },
     { label: 'ACPL', value: 'ACPL', code: 'BUW', manufacturer: 'PRIL' },
-    //{ label: 'Chandigarh', value: 'Chandigarh', code: 'CDG', manufacturer: 'TIPL' },
-    { label: 'MBKRSA', value: 'MBKRSA', code: 'MBKRSA', manufacturer: 'MBSL' }
+   // { label: 'Chandigarh', value: 'Chandigarh', code: 'CDG', manufacturer: 'TIPL' },
+   // { label: 'MBKRSA', value: 'MBKRSA', code: 'MBKRSA', manufacturer: 'MBSL' }
 ];
 
 const SCADA_LINES = [
@@ -159,28 +158,11 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
     const [status, setStatus] = useState('No Data');
     const [lastTimestamp, setLastTimestamp] = useState('N/A');
 
-    // Plant -> gateway codes (topics SPLR/<vendor>/<plant>/<line>/<STAGE>) from Topic Setup.
-    // Until it loads (or if it fails), the built-in lists above are used.
-    const [mappings, setMappings] = useState(null);
     const [showTopicSetup, setShowTopicSetup] = useState(false);
-    const loadMappings = async () => {
-        try {
-            const res = await fetch(`${API_BASE_URL}/api/sleeper/scada-mapping`, { headers: getAuthHeaders() });
-            if (!res.ok) return;
-            const json = await res.json();
-            const list = json?.responseData?.mappings;
-            if (Array.isArray(list) && list.length > 0) setMappings(list);
-        } catch (e) { /* keep built-in lists */ }
-    };
-    useEffect(() => { loadMappings(); }, []);
 
-    const manufacturerOptions = mappings
-        ? Array.from(new Map(mappings.map(m => [m.vendorShortName, { label: m.vendorName || m.vendorShortName, value: m.vendorShortName }])).values())
-        : SCADA_MANUFACTURERS;
-    const unitOptions = mappings
-        ? mappings.filter(m => m.vendorShortName === manufacturer)
-            .map(m => ({ label: m.plantName || m.plantShortName, value: m.plantShortName, code: m.plantShortName, manufacturer: m.vendorShortName, lines: m.lineIds }))
-        : SCADA_UNITS.filter(u => u.manufacturer === manufacturer);
+    // Manufacturers / plants come only from the hardcoded lists above (add new plants there).
+    const manufacturerOptions = SCADA_MANUFACTURERS;
+    const unitOptions = SCADA_UNITS.filter(u => u.manufacturer === manufacturer);
     const selectedUnitOption = unitOptions.find(u => u.value === unit || u.label === unit || u.code === unit);
     // plain string, so the fetch effect can depend on it without re-running every render
     const selectedPlantCode = selectedUnitOption ? selectedUnitOption.code : '';
@@ -443,7 +425,6 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
                 {showTopicSetup && (
                     <SleeperScadaTopicSetup
                         onClose={() => setShowTopicSetup(false)}
-                        onChanged={loadMappings}
                     />
                 )}
                 

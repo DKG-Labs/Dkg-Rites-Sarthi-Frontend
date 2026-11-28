@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import SleeperScadaTopicSetup from './SleeperScadaTopicSetup';
 import { Select } from 'antd';
 import './SleeperSummary.css';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
@@ -157,8 +156,6 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
     const [error, setError] = useState(null);
     const [status, setStatus] = useState('No Data');
     const [lastTimestamp, setLastTimestamp] = useState('N/A');
-
-    const [showTopicSetup, setShowTopicSetup] = useState(false);
 
     // Manufacturers / plants come only from the hardcoded lists above (add new plants there).
     const manufacturerOptions = SCADA_MANUFACTURERS;
@@ -413,20 +410,7 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
                         <i className="fa-solid fa-tower-broadcast" style={{ color: '#10b981' }}></i>
                     </div>
                     SCADA Live Monitor - Sleeper Board
-                    <button
-                        type="button"
-                        onClick={() => setShowTopicSetup(true)}
-                        title="Plant codes and the 9 SCADA topics per line (SPLR/<vendor>/<plant>/<line>/<STAGE>)"
-                        style={{ marginLeft: 'auto', background: '#ecfdf5', color: '#166534', border: '1px solid #a7f3d0', borderRadius: '8px', padding: '8px 14px', fontSize: '13px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
-                    >
-                        <i className="fa-solid fa-sitemap"></i> Topic Setup
-                    </button>
                 </div>
-                {showTopicSetup && (
-                    <SleeperScadaTopicSetup
-                        onClose={() => setShowTopicSetup(false)}
-                    />
-                )}
                 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginBottom: '20px' }}>
                     <div className="filter-group">

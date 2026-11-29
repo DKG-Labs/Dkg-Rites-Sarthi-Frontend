@@ -24,6 +24,7 @@ const SCADA_UNITS = [
     { label: 'ACPL', value: 'ACPL', code: 'BUW', manufacturer: 'PRIL' },
     { label: 'Kondapalli', value: 'Kondapalli', code: 'KND', manufacturer: 'TCPCC' },
     { label: 'Khandwa', value: 'Khandwa', code: 'KNW', manufacturer: 'BSL' },
+    { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
    // { label: 'MBKRSA', value: 'MBKRSA', code: 'MBKRSA', manufacturer: 'MBSL' }
 ];
 

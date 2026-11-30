@@ -7,7 +7,7 @@ const SCADA_MANUFACTURERS = [
     { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
     { label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
      { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
-   // { label: 'MBSL', value: 'MBSL' }
+   { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' }
 ];
 
 const SCADA_UNITS = [

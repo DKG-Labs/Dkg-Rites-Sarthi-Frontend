@@ -40,7 +40,7 @@ const pair = ({ title, unit, base, rows, primary, a, b }) => grid({
 const fields = (title, items) => ({
   title,
   columns: ['Value'],
-  rows: items.map(([label, path, kind = 'num']) => ({ label, cells: [{ path, kind }] })),
+  rows: items.map(([label, path, kind = 'num', fixed = false]) => ({ label, cells: [{ path, kind, fixed }] })),
 });
 
 /**
@@ -55,10 +55,11 @@ export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
     name: 'Visual & Dimensional',
     tables: [
       fields('Visual & Dimensional Check', [
-        ['Visual – sample size', ['visualData', 'visualN']],
+        // sample sizes come from the lot's sampling plan (read-only on screen): locked, not read from the upload
+        ['Visual – sample size', ['visualData', 'visualN'], 'num', true],
         ['Visual – defectives found', ['visualData', 'dv']],
         ['Visual – reason', ['visualData', 'visualReason'], 'text'],
-        ['Dimensional – sample size', ['visualData', 'dimN']],
+        ['Dimensional – sample size', ['visualData', 'dimN'], 'num', true],
         ['Dimensional – defectives found', ['visualData', 'dd']],
         ['Dimensional – reason', ['visualData', 'dimReason'], 'text'],
       ]),

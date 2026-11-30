@@ -7069,7 +7069,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
           {/* Excel template download / upload for the selected lot */}
           {selectedLot && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'white', borderRadius: '14px', padding: '8px 12px', border: '1px solid #e2e8f0' }}>
-              <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>Lot {selectedLot} – fill all tabs from Excel</span>
+              <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>{/^lot/i.test(String(selectedLot)) ? selectedLot : `Lot ${selectedLot}`} – fill all tabs from Excel</span>
               <ExcelLotImport
                 identity={lotIdentity({
                   callNo: currentCallId,

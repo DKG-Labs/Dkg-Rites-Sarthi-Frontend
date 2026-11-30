@@ -22,6 +22,8 @@ const ExcelLotImport = ({ identity, getDraft, isNCRGRSP, isT55_2023, onApply, no
   const [preview, setPreview] = useState(null);   // result of readLotUpload
 
   const lot = () => ({ identity, draft: getDraft(), isNCRGRSP, isT55_2023 });
+  // "LOT-1" / "Lot 1" already say lot; a bare "1" becomes "Lot 1"
+  const lotName = /^lot/i.test(String(identity.lotNo)) ? identity.lotNo : `Lot ${identity.lotNo}`;
 
   const handleDownload = async () => {
     if (busy) return;
@@ -36,7 +38,7 @@ const ExcelLotImport = ({ identity, getDraft, isNCRGRSP, isT55_2023, onApply, no
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      notify(`Template downloaded for lot ${identity.lotNo}`, 'success');
+      notify(`Template downloaded for ${lotName}`, 'success');
     } catch {
       notify('Could not create the Excel template. Please try again.', 'error');
     } finally {
@@ -71,7 +73,7 @@ const ExcelLotImport = ({ identity, getDraft, isNCRGRSP, isT55_2023, onApply, no
     if (!preview?.ok) return;
     onApply(preview.draft);
     setPreview(null);
-    notify(`Lot ${identity.lotNo} filled from Excel – review the tabs and press Save`, 'success');
+    notify(`${lotName} filled from Excel – review the tabs and press Save`, 'success');
   };
 
   const btn = (primary) => ({
@@ -111,7 +113,7 @@ const ExcelLotImport = ({ identity, getDraft, isNCRGRSP, isT55_2023, onApply, no
             style={{ background: '#ffffff', borderRadius: 12, width: '100%', maxWidth: 520, maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 10px 30px rgba(15,23,42,0.18)', padding: 20 }}
           >
             <h3 style={{ margin: '0 0 4px', fontSize: 17, color: '#0f172a' }}>
-              {preview.ok ? `Fill lot ${identity.lotNo} from Excel?` : 'The Excel has errors'}
+              {preview.ok ? `Fill ${lotName} from Excel?` : 'The Excel has errors'}
             </h3>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: '#64748b' }}>
               {preview.ok

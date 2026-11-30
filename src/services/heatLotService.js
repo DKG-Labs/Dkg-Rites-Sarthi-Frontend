@@ -26,7 +26,7 @@ export const normalizeCallNo = (call) => {
   // If formatted like N/ER-05240001/ or N/EF-03090001/RAJK, extract the core call number
   if (raw.includes('/')) {
     const parts = raw.split('/').map(p => p.trim()).filter(Boolean);
-    const matched = parts.find(p => /^(ER|EF|EP|RM|PROC|FINAL|CALL)-/i.test(p));
+    const matched = parts.find(p => /^(ER|EF|EP|SF|RPP|RPF|RDP|RDF|RM|PROC|FINAL|CALL)-/i.test(p));
     if (matched) return matched;
     if (parts.length >= 2 && parts[1]) return parts[1];
   }

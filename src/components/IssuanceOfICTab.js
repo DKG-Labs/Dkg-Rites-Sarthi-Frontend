@@ -198,6 +198,8 @@ const IssuanceOfICTab = ({ calls, setSelectedCall, setCurrentPage, isLoaded }) =
     // If IC number contains slashes, extract the middle part
     // Pattern: N/CALL-NUMBER/SUFFIX -> CALL-NUMBER
     if (icNumber.includes('/')) {
+      const call = String(icNumber).match(/(?:ER|EP|EF|SF|RPP|RPF|RDP|RDF)-\d+/i);
+      if (call) return call[0].toUpperCase();
       const parts = icNumber.split('/');
       // The call number is typically the middle part (index 1)
       // N/ER-01080001/ -> parts = ['N', 'ER-01080001', '']

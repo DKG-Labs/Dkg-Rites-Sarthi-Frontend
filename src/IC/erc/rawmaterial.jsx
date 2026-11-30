@@ -71,7 +71,7 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
                   console.log('🔄 Calling performTransitionAction to update status to DSC_SIGN_IC');
                       await performTransitionAction({
                           workflowTransitionId: call?.id || call?.transitionId,
-                          requestId: typeof call?.call_no === 'string' && call.call_no.includes('/') ? call.call_no.split('/')[1] : call?.call_no,
+                          requestId: typeof call?.call_no === 'string' && call.call_no.includes('/') ? ((call.call_no.match(/(?:ER|EP|EF|SF|RPP|RPF|RDP|RDF)-\d+/i) || [])[0] || call.call_no.split('/')[1]) : call?.call_no,
                           action: 'DSC_SIGN_IC',
                           remarks: 'Digital signature applied and IC stored in Azure',
                           actionBy: getCurrentUserId()

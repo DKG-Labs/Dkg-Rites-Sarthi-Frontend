@@ -4,7 +4,7 @@ import React from "react";
 const allowedFields = [
   "bookNo", "setNo", "offeredInstNo", "passedInstNo", "maNumberAndDate",
   "billPayingOfficer", "consignee", "purchasingAuthority", "description", 
-  "qtyOfferedPreviously", "qtyPassedPreviously", "qtyNowOffered", "qtyNowPassed", "qtyNowRejected", "qtyStillDue", "trRecDate",
+  "qtyOfferedPreviously", "qtyPassedPreviously", "trRecDate",
   "quantityNowPassedText", "noOfVisits", "datesOfInspection", "sealingPattern",
   "facsimileText", "reasonsForRejection", "inspectingEngineer"
 ];
@@ -534,18 +534,19 @@ const ErcFinalIc = ({ data = {}, isEditing = false, isBusy = false, onFieldChang
               const isZeroOrNil = !col.val || col.val === "0" || col.val === 0 || String(col.val).toUpperCase() === "NIL";
               const displayVal = col.isRejection && isZeroOrNil ? "NIL" : formatNosToMtValue(col.val, col.isRejection);
               const showUnit = displayVal !== "NIL";
+              const isColEditing = isEditing && allowedFields.includes(col.field);
 
               return (
                 <div key={idx} className={`${idx === 6 ? "" : "border-r"} border-black p-1 flex flex-col items-center justify-center`}>
                   <EditableField 
-                    isEditing={isEditing} 
+                    isEditing={isColEditing} 
                     onFieldChange={onFieldChange} 
                     isBusy={isBusy} 
-                    value={isEditing ? col.val : displayVal} 
+                    value={isColEditing ? col.val : displayVal} 
                     fieldName={col.field} 
                     className="font-bold text-xs whitespace-nowrap text-center" 
                   />
-                  {!isEditing && showUnit && (
+                  {!isColEditing && showUnit && (
                     <span className="text-[9px] font-bold text-center mt-0.5">{isMtUom ? "MT" : "Nos."}</span>
                   )}
                 </div>

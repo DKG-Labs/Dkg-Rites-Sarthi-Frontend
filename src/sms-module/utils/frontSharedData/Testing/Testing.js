@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { FileSearchOutlined, EyeOutlined, PieChartOutlined } from '@ant-design/icons';
+import { EyeOutlined, PieChartOutlined } from '@ant-design/icons';
 
 const testingHomeTabs = [
     {
@@ -7,11 +7,7 @@ const testingHomeTabs = [
       icon: <EyeOutlined />,
       link: "/sms/testing/pendingTestSamples"
     },
-    {
-      title: 'Shift Testing Report',
-      icon: <FileSearchOutlined />,
-      link: "/sms/testing/testingReport"
-    },
+    // 'Shift Testing Report' hidden: the page shows sample rows and has no backend API yet
     {
         title: 'Heat Pending for Decision',
         icon: <PieChartOutlined />,

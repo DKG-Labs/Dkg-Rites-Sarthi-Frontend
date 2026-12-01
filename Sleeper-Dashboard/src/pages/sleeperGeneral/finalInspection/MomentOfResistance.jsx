@@ -789,8 +789,13 @@ const MomentOfResistance = () => {
                         sleeperNo: sleeperNos,
                         testResult: 'Pending',
                         mrTestType: batch.mrTestType || 'Fresh',
-                        // The lot the samples are taken from: a Fail in double testing rejects this lot on the server
-                        productionDeclarationId: batch.productionDeclarationId || null,
+                        // The lot the samples are taken from: a Fail in double testing rejects this lot on the server.
+                        // Older retest batches carry the lot only in remarks ("[DeclId: N]"); only a numeric id is
+                        // sent, and the server checks it belongs to this batch number.
+                        productionDeclarationId: (() => {
+                            const lotId = batch.productionDeclarationId || extractDeclId(batch);
+                            return lotId && /^\d+$/.test(String(lotId).trim()) ? Number(String(lotId).trim()) : null;
+                        })(),
                         remarks: `${groupTag}${declTag}${castTag}Declared for MR ${batch.mrTestType || 'Fresh'} Testing (${samples.length} Sleeper${samples.length > 1 ? 's' : ''})`,
                         vendorCode: params.vendorCode,
                         plantId: params.plantId,
@@ -891,7 +896,8 @@ const MomentOfResistance = () => {
                 toast.error(`Lot ${rejectedLots.join(', ')} REJECTED: MR test failed in double testing (02 samples). Returned to vendor, all sleepers rejected.`);
                 setActiveTab('historical');
             } else if (testResultStatus === 'Fail') {
-                toast.error(`MR Test Failed for batch(es): ${batchNames}! Sleepers rejected.`);
+                // Only a Fail in double testing (02 samples) rejects the lot; that case is handled above
+                toast.error(`MR Test Failed for batch(es): ${batchNames}. Result saved; the lot is not rejected (only a failure in double testing rejects the lot).`);
                 setActiveTab('historical');
             } else if (testResultStatus === 'Retest') {
                 toast.warning(`MR Test set to Retest for batch(es): ${batchNames}. Moved back for Retest.`);

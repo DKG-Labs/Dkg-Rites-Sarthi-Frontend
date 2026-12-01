@@ -19,6 +19,7 @@ import { finishInspection } from '../services/finalInspectionSubmoduleService';
 import { performTransitionAction } from '../services/workflowService';
 import { getStoredUser } from '../services/authService';
 import ImageCaptureComponent from '../components/ImageCaptureComponent';
+import FpLotExcelImport from '../components/finalProduct/FpLotExcelImport';
 import CallResultDispatchModal from '../components/CallResultDispatchModal';
 import PauseInspectionModal from '../components/PauseInspectionModal';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../utils/caseRioCheck';
@@ -2021,6 +2022,7 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
                     <th>No. of Bags</th>
                     <th>Sample Size</th>
                     <th>No. of Sample Bags</th>
+                    <th>Lot Excel (all tests)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2057,6 +2059,18 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
                       </td>
                       <td className="fp-lot-cell" style={{ fontWeight: 'bold', color: '#0d9488' }}>
                         {calculateBagsForSampling(lotRow.sampleSize)}
+                      </td>
+                      <td className="fp-lot-cell">
+                        <FpLotExcelImport
+                          callNo={selectedCall?.call_no}
+                          lotNo={lotRow.lotNo}
+                          heatNo={lotRow.heatNo}
+                          ercType={selectedCall?.ercType}
+                          lotSize={lotRow.lotSize || lotRow.offeredQty}
+                          customSampleSizes={customSampleSizes}
+                          allLots={lotsWithSampling}
+                          onApplied={updateTestResultsFromStorage}
+                        />
                       </td>
                     </tr>
                   )) : null}

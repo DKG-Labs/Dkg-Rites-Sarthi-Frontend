@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { cachedRequest } from '../../utils/requestCache';
+import { cachedRequest, clearRequestCache } from '../../utils/requestCache';
 import './CMDashboard.css';
 import '../RailwayBoardDashboardProfessional.css';
 import useReportData from '../../hooks/useReportData';
@@ -11,6 +11,8 @@ import { formatDate, downloadCrisPoDocument, extractVendorName } from '../../uti
 import { downloadSignedCertificateFile, downloadAnnexureDocument } from '../../services/certificateService';
 import { fetchCallLetterDetails } from '../../call-desk-module/src/services/callLetterApi';
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
+import BulkAssignIeModal from './components/BulkAssignIeModal';
+import { isCallEligibleForCmAssign, getCallCategoryInfo, getCallRioInfo } from '../../services/cmAssignmentService';
 
 // Heavy tabs load on demand (smaller first load)
 const CMDiversionApprovalsTab = lazy(() => import('./tabs/CMDiversionApprovalsTab'));
@@ -1384,6 +1386,49 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     }
   }, [calls, dynamicFilterOptions, hasAutoSelected, callsLoading]);
 
+  // Preserve "All" filter selections across post-action refreshes when new IEs/vendors/regions appear
+  const prevDynamicOptionsRef = useRef({ ies: [], regions: [], vendors: [] });
+  useEffect(() => {
+    const prev = prevDynamicOptionsRef.current;
+    if (hasAutoSelected && !callsLoading) {
+      if (
+        prev.ies.length > 0 &&
+        selectedIEs.length >= prev.ies.length &&
+        prev.ies.every((x) => selectedIEs.includes(x))
+      ) {
+        const addedIes = dynamicFilterOptions.ies.filter((x) => !selectedIEs.includes(x));
+        if (addedIes.length > 0) {
+          setSelectedIEs((curr) => Array.from(new Set([...curr, ...addedIes])));
+        }
+      }
+      if (
+        prev.regions.length > 0 &&
+        selectedRegions.length >= prev.regions.length &&
+        prev.regions.every((x) => selectedRegions.includes(x))
+      ) {
+        const addedRegions = dynamicFilterOptions.regions.filter((x) => !selectedRegions.includes(x));
+        if (addedRegions.length > 0) {
+          setSelectedRegions((curr) => Array.from(new Set([...curr, ...addedRegions])));
+        }
+      }
+      if (
+        prev.vendors.length > 0 &&
+        selectedVendors.length >= prev.vendors.length &&
+        prev.vendors.every((x) => selectedVendors.includes(x))
+      ) {
+        const addedVendors = dynamicFilterOptions.vendors.filter((x) => !selectedVendors.includes(x));
+        if (addedVendors.length > 0) {
+          setSelectedVendors((curr) => Array.from(new Set([...curr, ...addedVendors])));
+        }
+      }
+    }
+    prevDynamicOptionsRef.current = {
+      ies: dynamicFilterOptions.ies,
+      regions: dynamicFilterOptions.regions,
+      vendors: dynamicFilterOptions.vendors,
+    };
+  }, [dynamicFilterOptions, hasAutoSelected, callsLoading, selectedIEs, selectedRegions, selectedVendors]);
+
   // Filter preview string helpers
   const getCMsPreview = () => {
     if (dynamicFilterOptions.cms.length > 0 && selectedCMs.length === dynamicFilterOptions.cms.length) return 'All CMs';
@@ -1434,11 +1479,17 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     return `To ${formatDate(endDate)}`;
   };
 
-  // Sorting & Pagination states
+  // Sorting & Pagination states (50 calls per page by default for Controlling Manager)
   const [sortField, setSortField] = useState('callNumber');
   const [sortDirection, setSortDirection] = useState('asc');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
+
+  // Bulk & Single IE assignment / reassignment state
+  const [selectedCallNumbers, setSelectedCallNumbers] = useState([]);
+  const [singleAssignCall, setSingleAssignCall] = useState(null);
+  const [bulkAssignModalOpen, setBulkAssignModalOpen] = useState(false);
+  const pageHeaderCheckboxRef = useRef(null);
 
   // Approvals workflow modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -1601,6 +1652,178 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
   // Total pages
   const totalPages = Math.ceil(sortedCalls.length / pageSize) || 1;
+
+  // Keep currentPage valid when post-action filtering reduces totalPages
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  // Unique lookup across loaded + overdue calls so multi-page / cross-search selections persist cleanly
+  const callsByNumberMap = useMemo(() => {
+    const map = new Map();
+    overdueCalls.forEach((c) => {
+      if (c?.callNumber && !map.has(c.callNumber)) map.set(c.callNumber, c);
+    });
+    calls.forEach((c) => {
+      if (c?.callNumber) map.set(c.callNumber, c);
+    });
+    return map;
+  }, [calls, overdueCalls]);
+
+  const selectedCallObjects = useMemo(
+    () => selectedCallNumbers.map((no) => callsByNumberMap.get(no)).filter(Boolean),
+    [selectedCallNumbers, callsByNumberMap]
+  );
+
+  const modalSelectedCalls = useMemo(
+    () => (singleAssignCall ? [singleAssignCall] : selectedCallObjects),
+    [singleAssignCall, selectedCallObjects]
+  );
+
+  const eligibleFilteredCalls = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    sortedCalls.forEach((c) => {
+      if (c?.callNumber && !seen.has(c.callNumber) && isCallEligibleForCmAssign(c)) {
+        seen.add(c.callNumber);
+        out.push(c);
+      }
+    });
+    return out;
+  }, [sortedCalls]);
+
+  const eligiblePageCalls = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    paginatedCalls.forEach((c) => {
+      if (c?.callNumber && !seen.has(c.callNumber) && isCallEligibleForCmAssign(c)) {
+        seen.add(c.callNumber);
+        out.push(c);
+      }
+    });
+    return out;
+  }, [paginatedCalls]);
+
+  const areAllPageEligibleSelected = useMemo(
+    () => eligiblePageCalls.length > 0 && eligiblePageCalls.every((c) => selectedCallNumbers.includes(c.callNumber)),
+    [eligiblePageCalls, selectedCallNumbers]
+  );
+
+  const areSomePageEligibleSelected = useMemo(
+    () => eligiblePageCalls.some((c) => selectedCallNumbers.includes(c.callNumber)) && !areAllPageEligibleSelected,
+    [eligiblePageCalls, selectedCallNumbers, areAllPageEligibleSelected]
+  );
+
+  useEffect(() => {
+    if (pageHeaderCheckboxRef.current) {
+      pageHeaderCheckboxRef.current.indeterminate = areSomePageEligibleSelected;
+    }
+  }, [areSomePageEligibleSelected]);
+
+  const toggleCallSelection = useCallback((callNumber) => {
+    if (!callNumber) return;
+    setSelectedCallNumbers((prev) =>
+      prev.includes(callNumber) ? prev.filter((n) => n !== callNumber) : [...prev, callNumber]
+    );
+  }, []);
+
+  const toggleSelectAllPageCalls = useCallback(() => {
+    const pageNos = eligiblePageCalls.map((c) => c.callNumber);
+    if (pageNos.length === 0) return;
+    setSelectedCallNumbers((prev) => {
+      if (areAllPageEligibleSelected) {
+        return prev.filter((n) => !pageNos.includes(n));
+      }
+      return Array.from(new Set([...prev, ...pageNos]));
+    });
+  }, [eligiblePageCalls, areAllPageEligibleSelected]);
+
+  const selectAllFilteredEligibleCalls = useCallback(() => {
+    const allNos = eligibleFilteredCalls.map((c) => c.callNumber);
+    setSelectedCallNumbers((prev) => Array.from(new Set([...prev, ...allNos])));
+  }, [eligibleFilteredCalls]);
+
+  const clearSelectedCalls = useCallback(() => {
+    setSelectedCallNumbers([]);
+  }, []);
+
+  const handleOpenBulkAssignModal = useCallback(() => {
+    setSingleAssignCall(null);
+    setBulkAssignModalOpen(true);
+  }, []);
+
+  const handleOpenSingleAssignModal = useCallback((call) => {
+    setSingleAssignCall(call);
+    setBulkAssignModalOpen(true);
+  }, []);
+
+  const handleCloseAssignModal = useCallback(() => {
+    setBulkAssignModalOpen(false);
+    setSingleAssignCall(null);
+  }, []);
+
+  const handleRemoveFromAssignSelection = useCallback((callNumber) => {
+    if (singleAssignCall?.callNumber === callNumber) {
+      setSingleAssignCall(null);
+      setBulkAssignModalOpen(false);
+      return;
+    }
+    setSelectedCallNumbers((prev) => prev.filter((n) => n !== callNumber));
+  }, [singleAssignCall]);
+
+  const handleKeepCategoryInSelection = useCallback((categoryKey) => {
+    setSelectedCallNumbers((prev) =>
+      prev.filter((no) => {
+        const c = callsByNumberMap.get(no);
+        return c && getCallCategoryInfo(c).key === categoryKey;
+      })
+    );
+  }, [callsByNumberMap]);
+
+  // eslint-disable-next-line no-unused-vars
+  const handleKeepRioInSelection = useCallback((rioCode) => {
+    setSelectedCallNumbers((prev) =>
+      prev.filter((no) => {
+        const c = callsByNumberMap.get(no);
+        return c && getCallRioInfo(c).code === rioCode;
+      })
+    );
+  }, [callsByNumberMap]);
+
+  const handleBulkAssignCompleted = useCallback(({ response, targetIe, keepOpen }) => {
+    const okCount = Number(response?.successCount || 0);
+    const failCount = Number(response?.failureCount || 0);
+    const ieLabel = targetIe
+      ? `${targetIe.employeeCode ? `${targetIe.employeeCode} - ` : ''}${targetIe.fullName}`
+      : 'selected IE';
+
+    if (okCount > 0 && failCount === 0) {
+      triggerNotification(`Assigned ${okCount} call(s) to ${ieLabel}. Active filters and search preserved.`, 'success');
+    } else if (okCount > 0 && failCount > 0) {
+      triggerNotification(`Assigned ${okCount} call(s) to ${ieLabel}; ${failCount} failed.`, 'warning');
+    } else {
+      triggerNotification('No calls were assigned. Please check details.', 'error');
+    }
+
+    if (singleAssignCall) {
+      if (failCount === 0) setSingleAssignCall(null);
+    } else if (failCount === 0) {
+      setSelectedCallNumbers([]);
+    } else if (Array.isArray(response?.results)) {
+      const succeededSet = new Set(response.results.filter((r) => r.success).map((r) => r.callNumber));
+      setSelectedCallNumbers((prev) => prev.filter((no) => !succeededSet.has(no)));
+    }
+
+    if (!keepOpen) {
+      setBulkAssignModalOpen(false);
+    }
+
+    // Clear 5-min request cache and refresh live call data while keeping filters, search, and pageSize intact
+    clearRequestCache();
+    setCallsRefreshKey((k) => k + 1);
+  }, [singleAssignCall]);
 
   // Skeletons only while loading with nothing to show yet; a refresh keeps the old numbers visible
   const showKpiSkeleton = callsLoading && calls.length === 0;
@@ -1880,6 +2103,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
     setActiveCallFilter(activeTab === 'Dashboard' ? null : 'all');
     setCurrentPage(1);
+    setSelectedCallNumbers([]);
     triggerNotification('Global filters reset to CM default limits.', 'info');
   };
 
@@ -3326,40 +3550,102 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                 </div>
 
                 {/* Table Header Global Search Bar */}
-                <div style={{ position: 'relative', width: '360px' }}>
-                  <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#166534', fontSize: '13px', opacity: 0.7 }} />
-                  <input
-                    type="text"
-                    placeholder="Search in table..."
-                    value={searchQuery}
-                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px 8px 32px',
-                      borderRadius: '6px',
-                      border: '1px solid #bbf7d0',
-                      background: '#fff',
-                      fontSize: '13px',
-                      color: '#1a2e1a',
-                      outline: 'none',
-                      fontFamily: 'inherit',
-                      transition: 'border-color 0.15s ease'
-                    }}
-                  />
-                  {searchQuery && (
-                    <i
-                      className="fa-solid fa-xmark"
-                      onClick={() => setSearchQuery('')}
-                      style={{ position: 'absolute', right: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '13px', cursor: 'pointer' }}
-                    />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {selectedCallObjects.length === 0 && eligibleFilteredCalls.length > 0 && (
+                    <button
+                      type="button"
+                      className="cm-bulk-toolbar-link"
+                      onClick={toggleSelectAllPageCalls}
+                      title="Select all eligible calls on this page for assignment / reassignment"
+                    >
+                      <i className="fa-regular fa-square-check" style={{ marginRight: '5px', color: '#166534' }} />
+                      Select Page ({eligiblePageCalls.length})
+                    </button>
                   )}
+                  <div style={{ position: 'relative', width: '340px' }}>
+                    <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#166534', fontSize: '13px', opacity: 0.7 }} />
+                    <input
+                      type="text"
+                      placeholder="Search in table..."
+                      value={searchQuery}
+                      onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                      style={{
+                        width: '100%',
+                        padding: '8px 12px 8px 32px',
+                        borderRadius: '6px',
+                        border: '1px solid #bbf7d0',
+                        background: '#fff',
+                        fontSize: '13px',
+                        color: '#1a2e1a',
+                        outline: 'none',
+                        fontFamily: 'inherit',
+                        transition: 'border-color 0.15s ease'
+                      }}
+                    />
+                    {searchQuery && (
+                      <i
+                        className="fa-solid fa-xmark"
+                        onClick={() => setSearchQuery('')}
+                        style={{ position: 'absolute', right: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '13px', cursor: 'pointer' }}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
+
+              {/* Sticky Bulk Assign / Reassign Action Toolbar */}
+              {selectedCallObjects.length > 0 && (
+                <div className="cm-bulk-toolbar">
+                  <div className="cm-bulk-toolbar-left">
+                    <span className="cm-bulk-selected-badge">
+                      <i className="fa-solid fa-check-double" />
+                      {selectedCallObjects.length} call{selectedCallObjects.length === 1 ? '' : 's'} selected
+                    </span>
+                    {eligibleFilteredCalls.length > eligiblePageCalls.length && selectedCallObjects.length < eligibleFilteredCalls.length && (
+                      <button
+                        type="button"
+                        className="cm-bulk-toolbar-link"
+                        onClick={selectAllFilteredEligibleCalls}
+                      >
+                        Select all {eligibleFilteredCalls.length} filtered eligible calls
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="cm-bulk-toolbar-link"
+                      onClick={clearSelectedCalls}
+                    >
+                      Clear selection
+                    </button>
+                  </div>
+                  <div className="cm-bulk-toolbar-right">
+                    <button
+                      type="button"
+                      className="cm-bulk-assign-cta"
+                      onClick={handleOpenBulkAssignModal}
+                    >
+                      <i className="fa-solid fa-user-pen" />
+                      <span>Assign / Reassign IE ({selectedCallObjects.length})</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="cm-table-wrapper">
                 <table className="cm-table">
                   <thead>
                     <tr>
+                      <th className="cm-checkbox-col" title="Select eligible calls on this page">
+                        <input
+                          ref={pageHeaderCheckboxRef}
+                          type="checkbox"
+                          className="cm-row-checkbox"
+                          checked={areAllPageEligibleSelected}
+                          disabled={eligiblePageCalls.length === 0}
+                          onChange={toggleSelectAllPageCalls}
+                          aria-label="Select all eligible calls on page"
+                        />
+                      </th>
                       <th className="sortable" style={{ whiteSpace: 'nowrap' }} onClick={() => handleSort('callNumber')}>
                         Call Number {renderCallSortIcon('callNumber')}
                       </th>
@@ -3397,12 +3683,14 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       // Skeleton rows while the first load is in progress (instead of "No matching calls")
                       Array.from({ length: 6 }).map((_, i) => (
                         <tr key={`sk-${i}`} className="cm-skeleton-row">
-                          <td colSpan="10"><span className="cm-skeleton cm-skeleton-line" /></td>
+                          <td colSpan="11"><span className="cm-skeleton cm-skeleton-line" /></td>
                         </tr>
                       ))
                     ) : paginatedCalls.length > 0 ? (
                       paginatedCalls.flatMap((call) => {
                         const ies = call.ieName ? call.ieName.split(',').map(ie => ie.trim()) : ['Unassigned'];
+                        const isEligibleForAssign = isCallEligibleForCmAssign(call);
+                        const isRowSelected = isEligibleForAssign && selectedCallNumbers.includes(call.callNumber);
                         return ies.map((singleIeName, ieIndex) => {
                           // Concatenated status is formatted cleanly without a trailing hyphen when subStatus is blank
                           const concatenatedStatus = call.subStatus ? `${call.status}-${call.subStatus}` : call.status;
@@ -3426,7 +3714,30 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           const overdueFlag = isOverdue(call);
 
                           return (
-                            <tr key={`${call.id}-${ieIndex}`} style={{ background: overdueFlag ? '#fef2f2' : '' }}>
+                            <tr
+                              key={`${call.id}-${ieIndex}`}
+                              className={isRowSelected ? 'cm-row-selected' : ''}
+                              style={{ background: overdueFlag ? '#fef2f2' : '' }}
+                            >
+                              {/* 0. Selection Checkbox */}
+                              <td className="cm-checkbox-col">
+                                <input
+                                  type="checkbox"
+                                  className="cm-row-checkbox"
+                                  checked={isRowSelected}
+                                  disabled={!isEligibleForAssign}
+                                  title={
+                                    !isEligibleForAssign
+                                      ? `Cannot assign/reassign calls in "${call.status || 'completed'}" status`
+                                      : isRowSelected
+                                        ? `Deselect ${call.callNumber}`
+                                        : `Select ${call.callNumber} for assignment / reassignment`
+                                  }
+                                  onChange={() => toggleCallSelection(call.callNumber)}
+                                  aria-label={`Select call ${call.callNumber}`}
+                                />
+                              </td>
+
                               {/* 1. Call Number */}
                               <td style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                                 {call.callNumber}
@@ -3487,7 +3798,19 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                               </td>
 
                               {/* 6. IE Name */}
-                              <td className="wrap-cell">{singleIeName}</td>
+                              <td className="wrap-cell">
+                                <span>{singleIeName}</span>
+                                {isEligibleForAssign && ieIndex === 0 && (
+                                  <button
+                                    type="button"
+                                    className="cm-inline-reassign-btn"
+                                    title={`Assign / Reassign IE for ${call.callNumber}`}
+                                    onClick={() => handleOpenSingleAssignModal(call)}
+                                  >
+                                    <i className="fa-solid fa-user-pen" />
+                                  </button>
+                                )}
+                              </td>
 
                               {/* 7. CM Name */}
                               <td className="wrap-cell">{call.cmName}</td>
@@ -3583,7 +3906,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       })
                     ) : (
                       <tr>
-                        <td colSpan="10">
+                        <td colSpan="11">
                           <div className="cm-empty-state">
                             <i className="cm-empty-icon fa-solid fa-folder-open"></i>
                             <h4>No matching inspection calls found</h4>
@@ -3606,13 +3929,14 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                   <select
                     value={pageSize}
                     className="cm-filter-select"
-                    style={{ width: '70px', padding: '4px 8px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px' }}
+                    style={{ width: '76px', padding: '4px 8px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px' }}
                     onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
                   >
                     <option value="5">5</option>
                     <option value="10">10</option>
                     <option value="25">25</option>
                     <option value="50">50</option>
+                    <option value="100">100</option>
                   </select>
                   <button
                     className="cm-pagination-btn"
@@ -5308,6 +5632,17 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           </div>
         </div>
       )}
+
+      {/* Bulk / Single IE Assignment & Reassignment Modal */}
+      <BulkAssignIeModal
+        isOpen={bulkAssignModalOpen}
+        selectedCalls={modalSelectedCalls}
+        onClose={handleCloseAssignModal}
+        onRemoveCall={handleRemoveFromAssignSelection}
+        onKeepCategory={handleKeepCategoryInSelection}
+        onKeepRio={handleKeepRioInSelection}
+        onCompleted={handleBulkAssignCompleted}
+      />
     </div>
   );
 };

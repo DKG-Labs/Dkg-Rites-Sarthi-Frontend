@@ -11,7 +11,7 @@ const getShiftSuffix = () => {
 };
 
 // Standard Rod Diameter and Tolerance values based on Product Model
-const PRODUCT_SPECS = {
+export const PRODUCT_SPECS = {
   'MK-III': {
     standardDiameter: 20.64,
     toleranceMin: 20.47,

@@ -8,6 +8,7 @@ import { MasterForm } from './MasterForm';
 import { CalibrationList } from './CalibrationList';
 import { CalibrationForm } from './CalibrationForm';
 import { IEMapping } from './IEMapping';
+import MappingSkeleton from './mapping/MappingSkeleton';
 import { IEFieldsForm } from './IEFieldsForm';
 import { CertificateStorageManager } from './CertificateStorageManager';
 import { IbsInspectionDataView } from './IbsInspectionDataView';
@@ -21,6 +22,9 @@ import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
 import TemporaryDpChange from './TemporaryDpChange';
+
+// Loaded only when the Mapping section is opened
+const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
@@ -693,13 +697,20 @@ export const AdminDashboard = () => {
                     )}
 
                     {activeModule === 'mapping' && (
-                        <IEMapping
-                            onEdit={handleEditMapping}
-                            onDelete={handleDeleteMapping}
-                            onCreateNew={handleCreateMapping}
-                            refreshTrigger={refreshTrigger}
-                            loading={isLoading}
+                        <React.Suspense fallback={<MappingSkeleton rows={6} />}>
+                        <MappingManagement
+                            notify={(message, severity = 'success') => setSnackbar({ open: true, message, severity })}
+                            classicView={(
+                                <IEMapping
+                                    onEdit={handleEditMapping}
+                                    onDelete={handleDeleteMapping}
+                                    onCreateNew={handleCreateMapping}
+                                    refreshTrigger={refreshTrigger}
+                                    loading={isLoading}
+                                />
+                            )}
                         />
+                        </React.Suspense>
                     )}
 
                     {activeModule === 'certificates' && (

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './apiConfig';
 import { getAuthHeaders, handleResponse } from './apiConfig';
+import { getVisualInspectionByCallNo } from './finalVisualDimensionalService';
 
 /**
  * Get current user ID from localStorage
@@ -498,6 +499,17 @@ export const finishInspection = async (callNo) => {
       skipped: []
     };
 
+    // Lots that already have a saved record. A lot emptied on screen (or by Excel upload) is still sent for these,
+    // so its saved values are cleared instead of staying on the server.
+    const savedLotsOf = async (fetcher) => {
+      try {
+        const res = await fetcher(callNo);
+        return new Set((res?.responseData || []).map(r => String(r.lotNo)));
+      } catch {
+        return new Set();
+      }
+    };
+
     // Helper function to get and save data for a submodule (PARALLEL EXECUTION)
     // Special handler for Visual Inspection data (NEW consolidated endpoint - PARALLEL EXECUTION)
     const saveVisualInspectionData = async () => {
@@ -531,6 +543,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getVisualInspectionByCallNo);
 
         // Save each lot's visual inspection data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -541,7 +554,7 @@ export const finishInspection = async (callNo) => {
           const hasRemark = Boolean(lotData.visualRemark);
 
           // Only save if there's actual visual data (including 0!)
-          if (hasR1 || hasR2 || hasRemark) {
+          if (hasR1 || hasR2 || hasRemark || savedLots.has(String(lotNo))) {
             const r1 = hasR1 ? (parseInt(lotData.visualR1, 10) || 0) : 0;
             const r2 = hasR2 ? (parseInt(lotData.visualR2, 10) || 0) : 0;
             const totalRejected = r1 + r2;
@@ -612,6 +625,10 @@ export const finishInspection = async (callNo) => {
         const maxDecarb = ercType.includes('MK-V') ? 0.23 : 0.15;
         const promises = [];
         let hasDecarb = false, hasInclusion = false, hasMicrostructure = false, hasDefects = false;
+        const [savedDecarb, savedInclusion, savedMicro, savedDefects] = await Promise.all([
+          savedLotsOf(getDepthOfDecarburizationByCall), savedLotsOf(getInclusionRatingByCall),
+          savedLotsOf(getMicrostructureTestByCall), savedLotsOf(getFreedomFromDefectsTestByCall),
+        ]);
 
         // Process each lot
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -641,7 +658,7 @@ export const finishInspection = async (callNo) => {
               }
             });
 
-            if (decarbSamples.length > 0) {
+            if (decarbSamples.length > 0 || savedDecarb.has(String(lotNo))) {
               promises.push(
                 saveDepthOfDecarburization({
                   inspectionCallNo: callNo,
@@ -686,7 +703,7 @@ export const finishInspection = async (callNo) => {
             inclusion1st.forEach((s, i) => processInclusionSample(s, 1, i));
             inclusion2nd.forEach((s, i) => processInclusionSample(s, 2, i));
 
-            if (inclusionSamples.length > 0) {
+            if (inclusionSamples.length > 0 || savedInclusion.has(String(lotNo))) {
               promises.push(
                 saveInclusionRatingNew({
                   inspectionCallNo: callNo,
@@ -724,7 +741,7 @@ export const finishInspection = async (callNo) => {
               }
             });
 
-            if (microSamples.length > 0) {
+            if (microSamples.length > 0 || savedMicro.has(String(lotNo))) {
               promises.push(
                 saveMicrostructureTest({
                   inspectionCallNo: callNo,
@@ -762,7 +779,7 @@ export const finishInspection = async (callNo) => {
               }
             });
 
-            if (defectSamples.length > 0) {
+            if (defectSamples.length > 0 || savedDefects.has(String(lotNo))) {
               promises.push(
                 saveFreedomFromDefectsTest({
                   inspectionCallNo: callNo,
@@ -983,6 +1000,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedDimFlat = await savedLotsOf(getDimensionalInspectionFlatByCallNo);
 
         // Save each lot's dimensional inspection (flat) data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1010,7 +1028,7 @@ export const finishInspection = async (callNo) => {
                                   mainGo2, mainNoGo2, fallGo2, fallNoGo2, flatGo2, flatNoGo2].some(v => v !== null) ||
                                  Boolean(lotData.dimRemark);
 
-          if (anyFieldFilled) {
+          if (anyFieldFilled || savedDimFlat.has(String(lotNo))) {
             const num = (v) => v !== null ? v : 0;
             const totalRejected = num(mainGo1) + num(mainNoGo1) + num(fallGo1) + num(fallNoGo1) + num(flatGo1) + num(flatNoGo1) +
                                   num(mainGo2) + num(mainNoGo2) + num(fallGo2) + num(fallNoGo2) + num(flatGo2) + num(flatNoGo2);
@@ -1095,6 +1113,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getHardnessTestsByCall);
 
         // Save each lot's hardness test data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1102,7 +1121,7 @@ export const finishInspection = async (callNo) => {
           const qtyNo = lotDetailsMap[lotNo]?.qtyNo || 0;
 
           // Only save if there's actual data
-          if (lotData.hardness1st?.some(v => v !== "") || lotData.hardness2st?.some(v => v !== "") || lotData.remarks !== "") {
+          if (lotData.hardness1st?.some(v => v !== "") || lotData.hardness2st?.some(v => v !== "") || lotData.remarks !== "" || savedLots.has(String(lotNo))) {
             // Transform frontend format to backend format
             const samples = [];
 
@@ -1199,6 +1218,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getWeightTestsByCall);
 
         // Save each lot's weight test data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1235,7 +1255,7 @@ export const finishInspection = async (callNo) => {
           const limits = TOLERANCE[finalType] || TOLERANCE["MK-III"];
 
           // Only save if there's actual data
-          if (lotData.weight1st?.some(v => v !== "") || lotData.weight2nd?.some(v => v !== "") || lotData.remarks !== "") {
+          if (lotData.weight1st?.some(v => v !== "") || lotData.weight2nd?.some(v => v !== "") || lotData.remarks !== "" || savedLots.has(String(lotNo))) {
             // Transform frontend format to backend format
             const samples = [];
             let r1 = 0;
@@ -1353,6 +1373,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getToeLoadTestsByCall);
 
         // Save each lot's toe load test data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1389,7 +1410,7 @@ export const finishInspection = async (callNo) => {
           const limits = TOLERANCES[finalType] || TOLERANCES["MK-III"];
 
           // Only save if there's actual data
-          if (lotData.toe1st?.some(v => v !== "") || lotData.toe2nd?.some(v => v !== "") || lotData.remarks !== "") {
+          if (lotData.toe1st?.some(v => v !== "") || lotData.toe2nd?.some(v => v !== "") || lotData.remarks !== "" || savedLots.has(String(lotNo))) {
             // Transform frontend format to backend format
             const samples = [];
             let totalRejected = 0;
@@ -1508,13 +1529,14 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getChemicalAnalysisByCall);
 
         // Save each lot's chemical analysis data
         for (const [lotNo, lotData] of Object.entries(data.chemValues || {})) {
           const heatNo = lotDetailsMap[lotNo]?.heatNo || "";
 
           // Only save if there's actual data
-          if (Object.values(lotData).some(v => v !== "" && v !== null && v !== undefined)) {
+          if (Object.values(lotData).some(v => v !== "" && v !== null && v !== undefined) || savedLots.has(String(lotNo))) {
             // Transform frontend format (c, si, mn, s, p) to backend format
             const chemicalPayload = {
               inspectionCallNo: callNo,
@@ -1578,6 +1600,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getDimensionalInspectionByCallNo);
 
         // Save each lot's dimensional inspection data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1587,7 +1610,7 @@ export const finishInspection = async (callNo) => {
           // Only save if there's actual dimensional data
           if (lotData.dimGo1 !== "" || lotData.dimNoGo1 !== "" || lotData.dimFlat1 !== "" ||
             lotData.dimGo2 !== "" || lotData.dimNoGo2 !== "" || lotData.dimFlat2 !== "" ||
-            lotData.dimRemarks !== "") {
+            lotData.dimRemarks !== "" || savedLots.has(String(lotNo))) {
 
             const dimSamples = [];
 
@@ -1678,6 +1701,7 @@ export const finishInspection = async (callNo) => {
 
         // Collect all promises for parallel execution
         const promises = [];
+        const savedLots = await savedLotsOf(getApplicationDeflectionByCallNo);
 
         // Save each lot's application deflection data
         for (const [lotNo, lotData] of Object.entries(data)) {
@@ -1685,7 +1709,7 @@ export const finishInspection = async (callNo) => {
           const sampleSize = lotDetailsMap[lotNo]?.sampleSize || 0;
 
           // Only save if there's actual deflection data
-          if (lotData.deflectionR1 !== "" || lotData.deflectionR2 !== "" || lotData.deflectionRemarks !== "") {
+          if (lotData.deflectionR1 !== "" || lotData.deflectionR2 !== "" || lotData.deflectionRemarks !== "" || savedLots.has(String(lotNo))) {
 
             const deflSamples = [];
 

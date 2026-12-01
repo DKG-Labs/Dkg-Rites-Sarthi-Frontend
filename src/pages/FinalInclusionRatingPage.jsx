@@ -346,6 +346,12 @@ const FinalInclusionRatingPage = ({ onBack, productModel: propProductModel, onNa
           if (persistedData) {
             console.log('🔄 Merging API data with persisted user edits');
             Object.keys(persistedData).forEach((lotNo) => {
+              // Lot filled from the lot Excel: the draft is complete (saved data was loaded into it first), so it is
+              // taken as it is – incl. fields the Excel left empty – and the flag is kept for the next load.
+              if (mergedData[lotNo] && persistedData[lotNo]?.__excel) {
+                mergedData[lotNo] = { ...mergedData[lotNo], ...persistedData[lotNo] };
+                return;
+              }
               if (mergedData[lotNo]) {
                 // Preserve user-edited values from localStorage
                 // For arrays: keep non-empty user values

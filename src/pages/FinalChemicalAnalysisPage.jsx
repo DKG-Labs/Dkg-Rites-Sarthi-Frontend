@@ -4,6 +4,15 @@ import FinalSubmoduleNav from "../components/FinalSubmoduleNav";
 import { getChemicalAnalysisByCall, getLadleValuesByCall } from "../services/finalInspectionSubmoduleService";
 import "./FinalChemicalAnalysisPage.css";
 
+/** Lots of the call filled from the lot Excel (their draft is taken as it is, incl. emptied values). */
+const readExcelLots = (callNo) => {
+  try {
+    return JSON.parse(localStorage.getItem(`chemicalAnalysisData_${callNo}`) || '{}').excelLots || {};
+  } catch {
+    return {};
+  }
+};
+
 const FinalChemicalAnalysisPage = ({ onBack, onNavigateSubmodule }) => {
   // State for lot selection toggle
   const [activeLotTab, setActiveLotTab] = useState(0);
@@ -125,12 +134,20 @@ const FinalChemicalAnalysisPage = ({ onBack, onNavigateSubmodule }) => {
               remarksMap[lotNo] = chem.remarks || "";
             });
 
+            // Lots filled from the lot Excel keep their draft as it is (incl. emptied values)
+            const excelLots = readExcelLots(callNo);
+
             // Merge with persisted data - persisted data takes priority (user edits)
             setChemValues((prevChemValues) => {
               const mergedValues = { ...chemMap };
+              Object.keys(excelLots).forEach((lotNo) => {
+                if (prevChemValues[lotNo]) mergedValues[lotNo] = { ...prevChemValues[lotNo] };
+              });
               // If user has already edited values, keep them
               Object.keys(prevChemValues).forEach((lotNo) => {
-                if (mergedValues[lotNo]) {
+                if (excelLots[lotNo]) {
+                  // already taken as it is above
+                } else if (mergedValues[lotNo]) {
                   // Keep any non-empty user-edited values
                   Object.keys(prevChemValues[lotNo]).forEach((element) => {
                     if (prevChemValues[lotNo][element] !== "" && prevChemValues[lotNo][element] !== undefined) {
@@ -151,7 +168,7 @@ const FinalChemicalAnalysisPage = ({ onBack, onNavigateSubmodule }) => {
               const mergedRemarks = { ...remarksMap };
               // If user has already edited remarks, keep them
               Object.keys(prevRemarks).forEach((lotNo) => {
-                if (prevRemarks[lotNo] !== "" && prevRemarks[lotNo] !== undefined) {
+                if (excelLots[lotNo] || (prevRemarks[lotNo] !== "" && prevRemarks[lotNo] !== undefined)) {
                   mergedRemarks[lotNo] = prevRemarks[lotNo];
                 }
               });
@@ -191,7 +208,8 @@ const FinalChemicalAnalysisPage = ({ onBack, onNavigateSubmodule }) => {
       localStorage.setItem(`chemicalAnalysisData_${callNo}`, JSON.stringify({
         chemValues,
         remarks,
-        ladleValues // Save ladle values for dashboard validation
+        ladleValues, // Save ladle values for dashboard validation
+        excelLots: readExcelLots(callNo) // lots filled from the lot Excel (kept across saves of this draft)
       }));
       console.log('💾 Persisted chemical data to localStorage (debounced)');
     }, 1000);

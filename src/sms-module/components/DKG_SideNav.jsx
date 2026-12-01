@@ -266,7 +266,6 @@ const items = [
         icon: <RadarChartOutlined />,
         label: "NDT",
         permission: "duty-ndt",
-        underConstruction: true,
         items: [
           {
             key: "2.4.1",
@@ -312,7 +311,6 @@ const items = [
         icon: <RadarChartOutlined />,
         label: "Testing",
         permission: "duty-testing",
-        underConstruction: true,
         items: [
           {
             key: "2.5.17",
@@ -337,12 +335,7 @@ const items = [
                 label: "Pending Test Samples",
                 path: "/sms/testing/pendingTestSamples",
               },
-              {
-                key: "2.5.1.3",
-                icon: <FilePdfOutlined />,
-                label: "Shift Testing Report",
-                path: "/sms/testing/testingReport"
-              },
+              // "Shift Testing Report" hidden: the page shows sample rows from Testing.json and has no backend API yet
               {
                 key: "2.5.1.4",
                 icon: <FilePdfOutlined />,
@@ -358,7 +351,6 @@ const items = [
         icon: <EyeOutlined />,
         label: "Visual Inspection",
         permission: "duty-vi",
-        underConstruction: true,
         items: [
           {
             key: "2.6.1",
@@ -398,7 +390,6 @@ const items = [
         icon: <BuildOutlined />,
         label: "Welding Inspection",
         permission: "duty-welding",
-        underConstruction: true,
         items: [
           {
             key: "2.7.1",
@@ -450,7 +441,6 @@ const items = [
         icon: <CompassOutlined />,
         label: "Short Rail Inspection",
         permission: "duty-sri",
-        underConstruction: true,
         items: [
           {
             key: "2.8.1",
@@ -490,7 +480,6 @@ const items = [
         icon: <DatabaseOutlined />,
         label: "QCT",
         permission: "duty-qct",
-        underConstruction: true,
         items: [
           // {
           //   key: "2.9.1",
@@ -511,7 +500,6 @@ const items = [
         icon: <ToolOutlined />,
         label: "Calibration",
         permission: "duty-calibration",
-        underConstruction: true,
         items: [
           // {
           //   key: "2.10.1",
@@ -622,50 +610,23 @@ const items = [
         icon: <EyeOutlined />,
         label: "Visual Inspection",
         module: "vi",
-        underConstruction: true,
+        path: "/sms/iso/vi",
       },
       {
         key: "6.4",
         icon: <DeploymentUnitOutlined />,
         label: "Welding Inspection",
         module: "welding",
-        underConstruction: true,
+        path: "/sms/iso/welding",
       },
       {
         key: "6.5",
         icon: <CompassOutlined />,
         label: "Short Rail Inspection",
         module: "sri",
-        underConstruction: true,
+        path: "/sms/iso/sri",
       },
-      {
-        key: "6.6",
-        icon: <RadarChartOutlined />,
-        label: "NDT",
-        module: "ndt",
-        underConstruction: true,
-      },
-      {
-        key: "6.7",
-        icon: <ExperimentOutlined />,
-        label: "Testing",
-        module: "testing",
-        underConstruction: true,
-      },
-      {
-        key: "6.8",
-        icon: <DatabaseOutlined />,
-        label: "QCT",
-        module: "qct",
-        underConstruction: true,
-      },
-      {
-        key: "6.9",
-        icon: <ToolOutlined />,
-        label: "Calibration",
-        module: "calibration",
-        underConstruction: true,
-      },
+      // NDT / Testing / QCT / Calibration have no ISO reports (none in the original rail-mill code either), so they are not listed
     ],
   },
   {

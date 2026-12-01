@@ -243,14 +243,12 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
   const processedKFactor = getErcKFactor(rawErcType, true);
   const acceptedKFactor = getErcKFactor(rawErcType, false);
 
-  const formatNosWithMt = (nos, factor) => {
-    const n = Number(nos || 0);
-    const cleanNos = formatCleanNum(n);
-    if (!isMtUom) {
-      return `${cleanNos} Nos.`;
-    }
-    const mt = (Math.round(((n * factor) / 1000) * 1000 + Number.EPSILON) / 1000).toFixed(3);
-    return `${cleanNos} Nos. ~ (${mt} MT)`;
+  /** Nos x clip weight (kg) -> MT, 3 decimals */
+  const toMt = (nos, factor) => Math.round(((Number(nos || 0) * factor) / 1000) * 1000 + Number.EPSILON) / 1000;
+
+  const formatNosWithMt = (nos, mt) => {
+    const cleanNos = formatCleanNum(Number(nos || 0));
+    return isMtUom ? `${cleanNos} Nos. ~ (${mt.toFixed(3)} MT)` : `${cleanNos} Nos.`;
   };
 
   // Lots shown on this page (all of them on a one-page IC), keeping each lot's index for edits
@@ -260,9 +258,14 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
   const numTotalRejected = lots.reduce((s, l) => s + Number(l.rejectedQty || 0), 0);
   const numTotalAccepted = Math.max(0, numTotalProcessed - numTotalRejected);
 
-  const totalProcessed = formatNosWithMt(numTotalProcessed, processedKFactor);
-  const totalAccepted = formatNosWithMt(numTotalAccepted, acceptedKFactor);
-  const totalRejected = formatNosWithMt(numTotalRejected, acceptedKFactor);
+  // Rejected MT = processed MT - accepted MT (they use different clip weights), so the MT columns add up
+  const mtProcessed = toMt(numTotalProcessed, processedKFactor);
+  const mtAccepted = toMt(numTotalAccepted, acceptedKFactor);
+  const mtRejected = numTotalRejected > 0 ? Math.max(0, Math.round((mtProcessed - mtAccepted) * 1000) / 1000) : 0;
+
+  const totalProcessed = formatNosWithMt(numTotalProcessed, mtProcessed);
+  const totalAccepted = formatNosWithMt(numTotalAccepted, mtAccepted);
+  const totalRejected = formatNosWithMt(numTotalRejected, mtRejected);
 
   const displayReference = (() => {
     if (!reference) return "";

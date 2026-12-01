@@ -214,6 +214,18 @@ export const isRioMatching = (targetRio, itemRio) => {
     });
 };
 
+export const toDisplayRioName = (rioStr) => {
+  const norm = normalizeRio(rioStr);
+  switch (norm) {
+    case 'NR': return 'NRIO';
+    case 'ER': return 'ERIO';
+    case 'WR': return 'WRIO';
+    case 'SR': return 'SRIO';
+    case 'CR': return 'CRIO';
+    default: return rioStr ? String(rioStr).trim().toUpperCase() : norm;
+  }
+};
+
 /**
  * Resolve the active Call Desk RIO: prefers logged-in user's RIO and falls back
  * to the supplied call RIO when the user's RIO is not set.
@@ -240,13 +252,16 @@ const normalizeProductToken = (productStr) => {
   const p = String(productStr).trim().toUpperCase().replace(/[_-]+/g, ' ');
   if (p === 'ERC' || p.startsWith('ER') || p.startsWith('EF') || p.startsWith('EP') || p.includes('ERC')) return 'ERC';
   if (p === 'SLEEPER' || p.startsWith('SF') || p.startsWith('SR') || p.startsWith('SP') || p.includes('SLEEPER')) return 'SLEEPER';
-  if (p === 'RAILPAD' || p === 'RAIL PAD' || p.startsWith('RP') || p.includes('RAIL')) return 'RAILPAD';
+  if (p === 'RAILPAD' || p === 'RAIL PAD' || p.startsWith('RP') || p.startsWith('RF') || p.startsWith('RR') || p.includes('RAIL')) return 'RAILPAD';
   return p;
 };
 
 /**
  * Determine canonical { product, ieRole } ('ERC' | 'SLEEPER' | 'RAILPAD', 'MAIN_IE' | 'PROCESS_IE')
  * for an inspection call.
+ * - ERC: ER / EF -> MAIN_IE, EP -> PROCESS_IE
+ * - Sleeper: SR / SF -> MAIN_IE, SP -> PROCESS_IE
+ * - Rail Pad: RF / RPF / RR / RPR -> MAIN_IE, RP / RPP -> PROCESS_IE
  */
 export const getCallProductAndIeRole = (call) => {
   const callNo = String(call?.callNumber || call?.callNo || call?.requestId || '').trim().toUpperCase();
@@ -256,7 +271,7 @@ export const getCallProductAndIeRole = (call) => {
   let product = '';
   if (callNo.startsWith('SF') || callNo.startsWith('SR') || callNo.startsWith('SP')) {
     product = 'SLEEPER';
-  } else if (callNo.startsWith('RP') || callNo.startsWith('RF')) {
+  } else if (callNo.startsWith('RP') || callNo.startsWith('RF') || callNo.startsWith('RR')) {
     product = 'RAILPAD';
   } else if (callNo.startsWith('ER') || callNo.startsWith('EF') || callNo.startsWith('EP')) {
     product = 'ERC';
@@ -270,11 +285,25 @@ export const getCallProductAndIeRole = (call) => {
 
   let ieRole = 'MAIN_IE';
   if (product === 'RAILPAD') {
-    ieRole = callNo.startsWith('RPP') ? 'PROCESS_IE' : 'MAIN_IE';
+    if (callNo.startsWith('RPF') || callNo.startsWith('RF') || callNo.startsWith('RR') || callNo.startsWith('RPR')) {
+      ieRole = 'MAIN_IE';
+    } else if (callNo.startsWith('RPP') || callNo.startsWith('RP-') || /^RP\d/.test(callNo) || callNo === 'RP') {
+      ieRole = 'PROCESS_IE';
+    } else {
+      ieRole = stageHint.includes('PROCESS') ? 'PROCESS_IE' : 'MAIN_IE';
+    }
   } else if (product === 'SLEEPER') {
-    ieRole = (callNo.startsWith('SP') || stageHint.includes('PROCESS')) ? 'PROCESS_IE' : 'MAIN_IE';
+    if (callNo.startsWith('SR') || callNo.startsWith('SF')) {
+      ieRole = 'MAIN_IE';
+    } else {
+      ieRole = (callNo.startsWith('SP') || stageHint.includes('PROCESS')) ? 'PROCESS_IE' : 'MAIN_IE';
+    }
   } else {
-    ieRole = (callNo.startsWith('EP') || stageHint.includes('PROCESS')) ? 'PROCESS_IE' : 'MAIN_IE';
+    if (callNo.startsWith('ER') || callNo.startsWith('EF')) {
+      ieRole = 'MAIN_IE';
+    } else {
+      ieRole = (callNo.startsWith('EP') || stageHint.includes('PROCESS')) ? 'PROCESS_IE' : 'MAIN_IE';
+    }
   }
 
   return { product, ieRole };

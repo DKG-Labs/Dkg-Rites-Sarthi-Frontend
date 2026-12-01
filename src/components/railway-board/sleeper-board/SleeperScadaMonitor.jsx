@@ -6,8 +6,9 @@ import ExcelJS from 'exceljs/dist/exceljs.min.js';
 const SCADA_MANUFACTURERS = [
     { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
     { label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
-     { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
-   { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' }
+    { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
+    { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' },
+    { label: 'Skyrail Buildcon Private Limited', value: 'SKY' }
 ];
 
 const SCADA_UNITS = [
@@ -25,7 +26,7 @@ const SCADA_UNITS = [
     { label: 'Kondapalli', value: 'Kondapalli', code: 'KND', manufacturer: 'TCPCC' },
     { label: 'Khandwa', value: 'Khandwa', code: 'KNW', manufacturer: 'BSL' },
     { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
-   // { label: 'MBKRSA', value: 'MBKRSA', code: 'MBKRSA', manufacturer: 'MBSL' }
+    { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' }
 ];
 
 const SCADA_LINES = [

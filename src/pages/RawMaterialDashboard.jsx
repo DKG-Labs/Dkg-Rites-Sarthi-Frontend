@@ -3,6 +3,8 @@ import { formatDate } from '../utils/helpers';
 import HeatNumberDetails from '../components/HeatNumberDetails';
 import InspectionResultModal from '../components/InspectionResultModal';
 import ConfirmationModal from '../components/ConfirmationModal';
+import RmHeatExcelImport from '../components/rawMaterial/RmHeatExcelImport';
+import { PRODUCT_SPECS } from './RawMaterialDimensionalPage';
 import { fetchPoDataForSections, updateColorCode } from '../services/poDataService';
 import { finishInspection, pauseRawMaterialInspection, getInspectionDataByCallNo } from '../services/rmInspectionService';
 import { useInspection } from '../context/InspectionContext';
@@ -3860,6 +3862,20 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
                     padding: '16px'
                   }}
                 >
+                  {/* One Excel per heat: Visual, Dimensional, Material Test */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '12px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>Heat {heatNo}</span>
+                    <RmHeatExcelImport
+                      callNo={call?.call_no || sessionStorage.getItem('selectedInspectionCallNo') || sessionStorage.getItem('inspectionCallNo') || ''}
+                      heatNo={heatNo}
+                      heatIndex={heatIndex}
+                      productModel={productModel}
+                      diameterText={(() => {
+                        const spec = PRODUCT_SPECS[String(productModel || '').toUpperCase().includes('V') ? 'MK-V' : 'MK-III'];
+                        return spec ? `${spec.standardDiameter} (${spec.toleranceMin} – ${spec.toleranceMax})` : '';
+                      })()}
+                    />
+                  </div>
                   {/* Submodule Status Tags Row with Overall Status */}
                   <div style={{
                     display: 'flex',

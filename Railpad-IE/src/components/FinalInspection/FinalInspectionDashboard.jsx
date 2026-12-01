@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-import { fetchInspectionCallById, fetchInspectionCallByCallNo } from '../../services/inspectionService';
+import { fetchInspectionCallByCallNo } from '../../services/inspectionService';
 import { finalInspectionLotResultsService } from '../../services/finalInspectionLotResultsService';
 import { finalVisualDimensionalInspectionService } from '../../services/finalVisualDimensionalInspectionService';
 import { finalWeightTestService } from '../../services/finalWeightTestService';
@@ -35,6 +35,8 @@ import AnnexureLoader from '../annexures/AnnexureLoader';
 import PeriodicTestingTab from './PeriodicTestingTab';
 import CallResultDispatchModal from '../CallResultDispatchModal';
 import PauseInspectionModal from '../PauseInspectionModal';
+import ExcelLotImport from './ExcelLotImport';
+import { lotIdentity } from '../../utils/finalInspectionExcel/buildTemplate';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../utils/caseRioCheck';
 
 const HardnessCell = ({ value, onChange, min, max }) => {
@@ -332,7 +334,7 @@ const padSpecData = (sd) => {
   };
 };
 
-const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onPauseComplete, specificVersion: propSpecificVersion, onSpecificVersionChange }) => {
+const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specificVersion: propSpecificVersion, onSpecificVersionChange }) => {
   const currentCallId = call?.callNo || call?.icNumber || call?.requestId || (call?.id ? String(call.id) : '');
   const [internalSpecificVersion, setInternalSpecificVersion] = useState(() => {
     return localStorage.getItem(`railpad_specific_version_${currentCallId}`) || 'T-55-2025';
@@ -442,8 +444,8 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
 
   // State Management for Dirty Form
   const [isDirty, setIsDirty] = useState(false);
-  const [pendingLotId, setPendingLotId] = useState(null);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [, setPendingLotId] = useState(null);
+  const [, setShowConfirmModal] = useState(false);
   const [notification, setNotification] = useState(null);
   const showNotification = (message, type = 'info') => {
     setNotification({ message, type });
@@ -559,33 +561,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     possibleCallIds.forEach(cid => {
       localStorage.setItem(`railpad_ncr_sets_accepted_${cid}`, val);
       localStorage.setItem(`railpad_ncr_sets_rejected_${cid}`, rejectedStr);
-    });
-  };
-
-  const handleNcrSetsOfferedChange = (val) => {
-    setNcrSetsOffered(val);
-    markDirty();
-    const offeredNum = parseFloat(val);
-    const acceptedNum = parseFloat(ncrSetsAccepted);
-    let rejectedStr = '';
-    if (!isNaN(offeredNum) && !isNaN(acceptedNum)) {
-      const rejectedNum = Math.max(0, offeredNum - acceptedNum);
-      rejectedStr = String(rejectedNum);
-      setNcrSetsRejected(rejectedStr);
-    }
-
-    const possibleCallIds = Array.from(new Set([
-      currentCallId,
-      call?.callNo,
-      call?.icNumber,
-      call?.requestId,
-      call?.id ? String(call.id) : null
-    ].filter(Boolean)));
-    possibleCallIds.forEach(cid => {
-      localStorage.setItem(`railpad_ncr_sets_offered_${cid}`, val);
-      if (rejectedStr) {
-        localStorage.setItem(`railpad_ncr_sets_rejected_${cid}`, rejectedStr);
-      }
     });
   };
 
@@ -1160,6 +1135,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     if (visualData.dv || visualData.dd || weightData.samples1.some(s => s !== '') || remarks || sealingType || ncrSetsAccepted) {
       setIsDirty(true);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only on these keys on purpose (more deps would reload in loops)
   }, [selectedLot, currentCallId, activeTab, visualData, weightData, physicalData, elecData, specData, periodicData, specType, reTestActive, reOfferActive, remarks, sealingType, steelStampNumber, hologramEntries, loadedLot, dbDimensionalStatus, dbDimensionalNotOk, ncrSetsOffered, ncrSetsAccepted, ncrSetsRejected, isNCRGRSP]);
 
   // Drafts are auto-saved in real-time, so no browser reload warning is needed.
@@ -1169,6 +1145,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     if (selectedLot) {
       loadLotData(selectedLot);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only on these keys on purpose (more deps would reload in loops)
   }, [selectedLot]);
 
   // Reset tab to visual if activeTab is not applicable for the active railpad type
@@ -1307,6 +1284,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
       }
     };
     loadCallDetails();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only on these keys on purpose (more deps would reload in loops)
   }, [call?.requestId, call?.id, call?.callNo, currentCallId]);
 
   const markDirty = () => {
@@ -1361,13 +1339,11 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     ].filter(Boolean)));
 
     let saved = null;
-    let matchingCallId = currentCallId;
     for (const cid of possibleCallIds) {
       const draftKey = `railpad_draft_${cid}_${lotId}`;
       const item = localStorage.getItem(draftKey);
       if (item) {
         saved = item;
-        matchingCallId = cid;
         break;
       }
     }
@@ -1465,7 +1441,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
           try {
             const parsed = JSON.parse(savedCallHolo);
             if (Array.isArray(parsed)) finalHolo = parsed;
-          } catch (e) {}
+          } catch { /* not stored – keep defaults */ }
         }
         if (savedCallSeal !== null && savedCallSeal !== '') finalSeal = savedCallSeal;
 
@@ -1638,7 +1614,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
         try {
           const parsed = JSON.parse(savedCallHolo);
           if (Array.isArray(parsed) && parsed.length > 0) finalHologramEntries = parsed;
-        } catch (e) {}
+        } catch { /* not stored – keep defaults */ }
       }
       if (savedCallSeal !== null && savedCallSeal !== '') {
         finalSealingType = savedCallSeal;
@@ -2228,16 +2204,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     setSelectedLot(lotId);
   };
 
-  const handleDiscardChanges = () => {
-    if (selectedLot && currentCallId) {
-      const draftKey = `railpad_draft_${currentCallId}_${selectedLot}`;
-      localStorage.removeItem(draftKey);
-      localStorage.removeItem(`railpad_status_${currentCallId}_${selectedLot}`);
-    }
-    setLoading(true);
-    setSelectedLot(pendingLotId);
-  };
-
   const buildOtherLotSavePromises = (oLot, draft) => {
     if (!draft) return [];
     const oLotId = oLot.id;
@@ -2265,7 +2231,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
       } else {
         try {
           formattedDate = new Date(call.dateOfInspection).toISOString().split('T')[0];
-        } catch (e) {
+        } catch {
           formattedDate = new Date().toISOString().split('T')[0];
         }
       }
@@ -2984,7 +2950,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
           } else {
             try {
               formattedDate = new Date(call.dateOfInspection).toISOString().split('T')[0];
-            } catch (e) {
+            } catch {
               formattedDate = new Date().toISOString().split('T')[0];
             }
           }
@@ -4118,13 +4084,13 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
             : (setsOff !== null ? Math.max(0, setsOff - setsAcc) : null);
           const allLotRows = await finalInspectionLotResultsService.getByCallNo(currentCallId);
           await Promise.all((allLotRows || []).map(row => {
-            const { id, createdBy, createdDate, updatedBy, updatedDate, sectionResults, ...rest } = row;
+            const { id: _id, createdBy: _createdBy, createdDate: _createdDate, updatedBy: _updatedBy, updatedDate: _updatedDate, sectionResults, ...rest } = row;
             return finalInspectionLotResultsService.save({
               ...rest,
               offeredQty: setsOff !== null ? setsOff : row.offeredQty,
               acceptedQty: setsAcc,
               rejectedQty: setsRej !== null ? setsRej : row.rejectedQty,
-              sectionResults: (sectionResults || []).map(({ id: _sid, ...s }) => s)
+              sectionResults: (sectionResults || []).map(sr => { const { id: _sid, ...s } = sr; return s; })
             });
           }));
         }
@@ -4294,7 +4260,7 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
           } else {
             try {
               formattedDate = new Date(call.dateOfInspection).toISOString().split('T')[0];
-            } catch (e) {
+            } catch {
               formattedDate = new Date().toISOString().split('T')[0];
             }
           }
@@ -5549,26 +5515,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
     handleSaveAction('DRAFT');
   };
 
-  // Layer 2: Automated Calculations
-  const calculateMedian = (arr) => {
-    const validValues = arr.map(v => parseFloat(v)).filter(v => !isNaN(v));
-    if (validValues.length < 3) return 0;
-    const sorted = [...validValues].sort((a, b) => a - b);
-    return sorted[1]; // Median of 3
-  };
-
-  const calculateRetention = (before, after) => {
-    const b = parseFloat(before);
-    const a = parseFloat(after);
-    if (isNaN(b) || isNaN(a) || b === 0) return 0;
-    return ((a / b) * 100).toFixed(2);
-  };
-
-  const calculateMean = (arr) => {
-    const validValues = arr.map(v => parseFloat(v)).filter(v => !isNaN(v));
-    return validValues.length ? (validValues.reduce((a, b) => a + b, 0) / validValues.length).toFixed(3) : 0;
-  };
-
   // AQL Config
   const aqlConfig = { n: 13, ac: 0, re: 1 };
 
@@ -5619,7 +5565,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
 
   const filled1 = weightData.samples1.filter(v => v !== '').length;
   const filled2 = weightData.samples2.filter(v => v !== '').length;
-  const hasWeightData = filled1 > 0 || filled2 > 0;
   let weightStatus = 'PENDING';
 
   if (notOk1 >= weightData.re1) {
@@ -5828,10 +5773,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
         d1: res.left !== null ? res.left.toFixed(2) : '',
         d2: res.right !== null ? res.right.toFixed(2) : '',
         diff: res.defl !== null ? res.defl.toFixed(2) : ''
-      };
-    }
-    if (false) {
-      return {
       };
     }
     return { isComplete: false, isOutOfSpec: false, result: '', d1: '', d2: '', diff: '' };
@@ -6677,8 +6618,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
   // Helper variables for checking hardness in primary rendering
   const totalHardnessOut = rawReports['hardness'] ? rawReports['hardness'].primaryOutCount : 0;
   const hardnessStatus = getSectionStatus('hardness');
-  const filledHardness = rawReports['hardness'] ? rawReports['hardness'].primaryFilled : 0;
-  const totalRequired = isCGRSP ? 10 : 5;
 
   const isCordValueOut = (key, val) => {
     if (val === '' || val === undefined || val === null) return false;
@@ -6738,50 +6677,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
   const compressionOutCount = rawReports['compression'] ? rawReports['compression'].primaryOutCount : 0;
   const tensionOutCount = rawReports['tension'] ? rawReports['tension'].primaryOutCount : 0;
 
-  const getPadDeflection = (pad) => {
-    if (!pad || !Array.isArray(pad)) return null;
-    if (is62CGRSP) {
-      const res = getCgrsp62Deflections(pad);
-      return res.hasBoth ? res.diff : null;
-    }
-    if (is10CGRSPorNCR) {
-      const res = get10mmDeflections(pad);
-      return res.isComplete ? res.defl : null;
-    }
-    if (isGrspOr6Ncr) {
-      const res = getGrspDeflections(pad);
-      return res.isComplete ? res.defl : null;
-    }
-    const s8 = pad[7];
-    if (!s8 || s8.left === '' || s8.right === '') return null;
-    return (parseFloat(s8.left) + parseFloat(s8.right)) / 2;
-  };
-  const _getPadDeflectionOld = (pad) => {
-    if (!pad || !Array.isArray(pad)) return null;
-    if (is62CGRSP) {
-      const res = getCgrsp62Deflections(pad);
-      return res.hasBoth ? res.diff : null;
-    }
-    if (is10) {
-      const res = get10mmDeflections(pad);
-      return res.isComplete ? res.defl : null;
-    }
-    const s8 = pad[7];
-    if (!s8 || s8.left === '' || s8.right === '') return null;
-    return (parseFloat(s8.left) + parseFloat(s8.right)) / 2;
-  };
-  const _ignoredGetPadDeflection = () => null; if (false) {
-    if (!pad || !Array.isArray(pad)) return null;
-    if (is62CGRSP) {
-      const res = getCgrsp62Deflections(pad);
-      return res.hasBoth ? res.diff : null;
-    }
-    const s8 = pad[7];
-    if (!s8 || s8.left === '' || s8.right === '') return null;
-    return (parseFloat(s8.left) + parseFloat(s8.right)) / 2;
-  };
-  const pad1Defl = getPadDeflection(physicalData?.loadTest?.pad1);
-  const pad2Defl = getPadDeflection(physicalData?.loadTest?.pad2);
 
   const physicalResults = {
     hardness: getSectionStatus('hardness'),
@@ -6857,7 +6752,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
   const ncrPendingCount = Object.values(ncrResults).filter(r => r === 'PENDING' || r === 'UNDER TESTING' || r === 'MARGINAL').length;
   const ncrDecision = ncrPendingCount > 0 && ncrFailedCount === 0 ? 'PENDING VERIFICATION' : (ncrFailedCount === 0 ? 'LOT PASSED' : 'PERMANENT REJECT');
 
-  const activeLotData = lots.find(l => l.id === selectedLot) || lots[0];
 
   const visualStatus = visualResult;
   const dimensionalStatus = dimensionalResult;
@@ -7184,6 +7078,35 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
 
         {/* Main Content Area */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px', overflow: 'hidden', minHeight: 0 }}>
+          {/* Excel template download / upload for the selected lot */}
+          {selectedLot && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: 'white', borderRadius: '14px', padding: '8px 12px', border: '1px solid #e2e8f0' }}>
+              <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>{/^lot/i.test(String(selectedLot)) ? selectedLot : `Lot ${selectedLot}`} – fill all tabs from Excel</span>
+              <ExcelLotImport
+                identity={lotIdentity({
+                  callNo: currentCallId,
+                  lotNo: selectedLot,
+                  railpadType: activeRailpadType || call?.railpadType || call?.railPadType,
+                  specVersion: specificVersion,
+                  lotSize: (lots.find(l => l.id === selectedLot) || {}).size,
+                })}
+                getDraft={() => ({ visualData, weightData, physicalData, elecData, specData, periodicData })}
+                isNCRGRSP={isNCRGRSP}
+                isT55_2023={isT55_2023}
+                onApply={(d) => {
+                  setVisualData(d.visualData);
+                  setWeightData(d.weightData);
+                  setPhysicalData(padPhysicalData(d.physicalData));
+                  setElecData(padElecData(d.elecData));
+                  setSpecData(padSpecData(d.specData));
+                  setPeriodicData(padPeriodicData(d.periodicData));
+                  setIsDirty(true);
+                }}
+                notify={showNotification}
+                disabled={loading}
+              />
+            </div>
+          )}
           {/* Top Tabs */}
           <div style={{
             background: 'white',
@@ -8355,12 +8278,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
                                 cursor: 'pointer'
                               }}
                               title="Pre-fill standard GRSP / 6mm NCR test loads: 1, 5, 10, 15, 20 Tonnes"
-                            >
-                              ⚡ Fill Standard Loads (1T - 20T)
-                            </button>
-                          )}
-                          {false && (
-                            <button
                             >
                               ⚡ Fill Standard Loads (1T - 20T)
                             </button>
@@ -10099,6 +10016,13 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
                                       const isD1Row = is62CGRSP && !isNaN(lVal) && (Math.abs(lVal - 1) < 0.05 || Math.abs(((lVal * 1000 * 100) / 26000) - 3.846) < 0.1);
                                       const isD2Row = is62CGRSP && !isNaN(lVal) && (Math.abs(lVal - 15) < 0.05 || Math.abs(((lVal * 1000 * 100) / 26000) - 57.692) < 0.2);
                                       const isOutAtEnd = !is62CGRSP && idx === (visibleLoadRows - 1) && defl !== '-' && (parseFloat(defl) < specs.min || parseFloat(defl) > specs.max);
+                                      // Same result-row labels as the regular-sample load table (were undefined here and crashed the marginal rows)
+                                      const is20Row = is10CGRSPorNCR && !isNaN(lVal) && (Math.abs(lVal - 20) < 0.05 || Math.abs(lVal - 18.60) < 0.05);
+                                      const dialDiff = (data.left !== '' && data.right !== '' && data.left !== null && data.right !== null) ? Math.abs(parseFloat(data.left) - parseFloat(data.right)) : null;
+                                      const isDialDiffOut = (is10CGRSPorNCR || isGrspOr6Ncr) && dialDiff !== null && dialDiff >= 0.3;
+                                      const isGrsp15Row = isGrspOr6Ncr && !isNaN(lVal) && Math.abs(lVal - 15) < 0.05;
+                                      const isTargetOutOfSpec = (is20Row || isGrsp15Row) && defl !== '-' && ((parseFloat(defl) < currentLoadSpecs.min || parseFloat(defl) > currentLoadSpecs.max) || isDialDiffOut);
+                                      const is20OutOfSpec = isTargetOutOfSpec;
                                       return (
                                         <React.Fragment key={padKey}>
                                           <td style={{ padding: '4px', border: '1px solid #f1f5f9' }}>
@@ -10894,29 +10818,6 @@ const FinalInspectionDashboard = ({ user, isShiftActive, call, onUpdateCall, onP
               }}>
                 {effectiveLots.map(lot => {
                   const isActive = lot.id === selectedLot;
-                  const lotStatus = lot.status || 'Pending';
-
-                  let statusColor = '#92400e'; // default pending/orange
-                  let statusBg = '#fef3c7';
-                  let statusBorder = '#fcd34d';
-
-                  if (lotStatus === 'Passed' || lotStatus === 'ACCEPTED' || lotStatus === 'PASS') {
-                    statusColor = '#166534';
-                    statusBg = '#dcfce7';
-                    statusBorder = '#86efac';
-                  } else if (lotStatus === 'Rejected' || lotStatus === 'REJECTED' || lotStatus === 'FAIL') {
-                    statusColor = '#991b1b';
-                    statusBg = '#fee2e2';
-                    statusBorder = '#fca5a5';
-                  } else if (lotStatus === 'Under Testing' || lotStatus === 'RE-TEST' || lotStatus === 'MARGINAL') {
-                    statusColor = '#1e40af';
-                    statusBg = '#eff6ff';
-                    statusBorder = '#bfdbfe';
-                  } else if (lotStatus === 'RE-OFFERED' || lotStatus === 'RE-OFFER') {
-                    statusColor = '#1e40af';
-                    statusBg = '#eff6ff';
-                    statusBorder = '#bfdbfe';
-                  }
 
                   return (
                     <button

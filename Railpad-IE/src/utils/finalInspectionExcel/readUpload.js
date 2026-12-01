@@ -4,7 +4,7 @@
  * an empty cell makes the field empty (all sections). Fields that are not in the template are kept as they are.
  */
 import ExcelJS from 'exceljs';
-import { buildLayout, getAt, setAt, TEMPLATE_VERSION } from './templateLayout';
+import { buildLayout, columnStarts, getAt, setAt, LAYOUT_MARK, TEMPLATE_VERSION } from './templateLayout';
 import { META_SHEET, HEADER_ROWS } from './buildTemplate';
 
 /** Cell -> plain string as the screen stores it ('' when empty). */
@@ -48,8 +48,9 @@ export const readLotUpload = async (buffer, { identity, draft, isNCRGRSP, isT55_
   // because they decide which sheets and rows the template has – otherwise values would land in wrong fields.
   const norm = (s) => String(s || '').trim().toUpperCase();
   if (norm(meta.railpadType) !== norm(identity.railpadType) || norm(meta.specVersion) !== norm(identity.specVersion)
-      || Number(meta.version) !== TEMPLATE_VERSION) {
-    return { ok: false, error: 'The lot type or specification changed since this template was downloaded. Download a fresh template.', errors: [], sections: [], cleared: 0 };
+      || Number(meta.version) !== TEMPLATE_VERSION
+      || cellText(wb.getWorksheet('Visual & Dimensional')?.getCell(`A${HEADER_ROWS + 3}`)) !== LAYOUT_MARK) {
+    return { ok: false, error: 'This template is out of date or for another lot type / specification. Download a fresh template.', errors: [], sections: [], cleared: 0 };
   }
 
   // 2. Walk the same layout the template was written from
@@ -71,12 +72,13 @@ export const readLotUpload = async (buffer, { identity, draft, isNCRGRSP, isT55_
     let row = HEADER_ROWS + 2;
 
     sheet.tables.forEach(table => {
-      row += 2; // title + column header
+      row += table.noTitle ? 1 : 2; // (title +) column header
+      const starts = columnStarts(table);
       table.rows.forEach(tr => {
         const xr = ws.getRow(row);
         tr.cells.forEach((b, i) => {
-          if (b.fixed) return;          // fixed on screen (e.g. ozone 40 / 52 mm): never taken from the file
-          const value = cellText(xr.getCell(i + 2));
+          if (!b || b.fixed) return;    // no input here, or fixed on screen (sample sizes): never taken from the file
+          const value = cellText(xr.getCell(starts[i]));
           total++;
           if (!isBlank(value)) {
             filled++;
@@ -93,7 +95,7 @@ export const readLotUpload = async (buffer, { identity, draft, isNCRGRSP, isT55_
         });
         row++;
       });
-      row++; // blank row between tables
+      if (!table.joinNext) row++; // blank row between tables
     });
 
     sections.push({ name: sheet.name, filled, total });

@@ -11,15 +11,18 @@
  */
 
 export const TEMPLATE_VERSION = 1;
+/** Header of the first table on the first sheet in the matrix layout – files without it are the old row layout. */
+export const LAYOUT_MARK = 'Check';
 
 /** Row labels as on screen: regular samples S1..Sp, marginal (double sampling) M1..Mn */
 const sampleLabels = (total, primary) =>
   Array.from({ length: total }, (_, i) => (i < primary ? `S${i + 1}` : `M${i - primary + 1}`));
 
 /** Table of rows × columns where each row is an array index and each column a field (or the value itself). */
-const grid = ({ title, unit, base, rows, primary, cols, kind = 'num', labels }) => ({
+const grid = ({ title, unit, base, rows, primary, cols, kind = 'num', labels, head = 'Sample' }) => ({
   title,
   unit,
+  head,
   columns: cols.map(c => c.label),
   rows: (labels || sampleLabels(rows, primary)).map((label, i) => ({
     label,
@@ -27,69 +30,90 @@ const grid = ({ title, unit, base, rows, primary, cols, kind = 'num', labels }) 
   })),
 });
 
-/** Two parallel arrays as two columns (e.g. before / after ageing). */
-const pair = ({ title, unit, base, rows, primary, a, b }) => grid({
-  title, unit, base, rows, primary,
-  cols: [
-    { label: a.label, at: i => [a.key, i] },
-    { label: b.label, at: i => [b.key, i] },
-  ],
+/**
+ * Matrix table: parameters as rows, samples (S1..Sp, M1..Mn) as columns.
+ * rows: [{ label, at: i => path, kind?, n? }] – n limits the samples a row has (cells after it are blank, not inputs).
+ */
+const matrix = ({ title, unit, base, n, primary, rows, kind = 'num' }) => ({
+  title,
+  unit,
+  head: 'Parameter / Sample',
+  columns: sampleLabels(n, primary),
+  rows: rows.map(r => ({
+    label: r.label,
+    cells: Array.from({ length: n }, (_, i) => (i < (r.n ?? n) ? { path: [...base, ...r.at(i)], kind: r.kind || kind, fixed: false } : null)),
+  })),
 });
 
-/** Label / value list for single fields. */
-const fields = (title, items) => ({
-  title,
-  columns: ['Value'],
-  rows: items.map(([label, path, kind = 'num', fixed = false]) => ({ label, cells: [{ path, kind, fixed }] })),
-});
+/** Column start (1-based Excel column) of each table column, honouring spans (merged cells). */
+export const columnStarts = (table) => {
+  let c = 2;
+  return table.columns.map((_, i) => { const at = c; c += table.spans?.[i] || 1; return at; });
+};
 
 /**
  * Sheets for a lot, following the same tab rules as the screen.
  * @param {{ isNCRGRSP: boolean, isT55_2023: boolean, weightN1: number, weightN2: number }} opts
  */
+const AGE_LABEL = { before: 'Before ageing', after: 'After ageing', initial: 'Initial', final: 'Final' };
+
 export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
   const sheets = [];
 
   const wRows = Math.max(weightN1 || 0, weightN2 || 0);
+  const WEIGHT_BLOCK = 16; // samples per row band, as in the matrix sheet
+  const weightBlocks = Array.from({ length: Math.ceil(wRows / WEIGHT_BLOCK) }, (_, b) => {
+    const from = b * WEIGHT_BLOCK;
+    const count = Math.min(WEIGHT_BLOCK, wRows - from);
+    const row = (label, key, n) => ({
+      label,
+      cells: Array.from({ length: count }, (_, j) => (from + j < n ? { path: ['weightData', key, from + j], kind: 'num', fixed: false } : null)),
+    });
+    return {
+      title: `Weight Test (double sampling) (g)  –  ${weightN1 === weightN2 ? `n = ${weightN1} per sample` : `n1 = ${weightN1}, n2 = ${weightN2}`}`,
+      noTitle: b > 0,
+      joinNext: b < Math.ceil(wRows / WEIGHT_BLOCK) - 1, // next band follows with no blank row
+      head: 'Sample no.',
+      columns: Array.from({ length: count }, (_, j) => String(from + j + 1)),
+      rows: [row(`1st sample (n = ${weightN1})`, 'samples1', weightN1), row(`2nd sample (n = ${weightN2})`, 'samples2', weightN2)],
+    };
+  });
   sheets.push({
     name: 'Visual & Dimensional',
     tables: [
-      fields('Visual & Dimensional Check', [
+      {
+        title: 'Visual & Dimensional Check',
+        head: 'Check',
+        columns: ['Sample size', 'Defectives found', 'Reason'],
+        spans: [1, 1, 8],
         // sample sizes come from the lot's sampling plan (read-only on screen): locked, not read from the upload
-        ['Visual – sample size', ['visualData', 'visualN'], 'num', true],
-        ['Visual – defectives found', ['visualData', 'dv']],
-        ['Visual – reason', ['visualData', 'visualReason'], 'text'],
-        ['Dimensional – sample size', ['visualData', 'dimN'], 'num', true],
-        ['Dimensional – defectives found', ['visualData', 'dd']],
-        ['Dimensional – reason', ['visualData', 'dimReason'], 'text'],
-      ]),
-      grid({
-        title: 'Weight Test (double sampling)', unit: 'g', base: ['weightData'],
-        labels: Array.from({ length: wRows }, (_, i) => `Sample ${i + 1}`),
-        cols: [
-          { label: `1st sample (n = ${weightN1})`, at: i => ['samples1', i] },
-          { label: `2nd sample (n = ${weightN2})`, at: i => ['samples2', i] },
-        ],
-      }),
+        rows: [['Visual', 'visualN', 'dv', 'visualReason'], ['Dimensional', 'dimN', 'dd', 'dimReason']].map(([label, n, d, reason]) => ({
+          label,
+          cells: [
+            { path: ['visualData', n], kind: 'num', fixed: true },
+            { path: ['visualData', d], kind: 'num', fixed: false },
+            { path: ['visualData', reason], kind: 'text', fixed: false },
+          ],
+        })),
+      },
+      ...weightBlocks,
     ],
   });
 
   sheets.push({
     name: 'Physical & Ageing',
     tables: [
-      grid({ title: "Hardness Shore 'A'", base: ['physicalData', 'hardness'], rows: 15, primary: 5,
-        cols: [{ label: 'Compound A', at: i => ['compoundA', i] }, { label: 'Compound B', at: i => ['compoundB', i] }] }),
-      pair({ title: 'Tensile Strength', unit: 'kg/cm²', base: ['physicalData', 'tensile'], rows: 15, primary: 5,
-        a: { label: 'Before ageing', key: 'before' }, b: { label: 'After ageing', key: 'after' } }),
-      pair({ title: 'Elongation at Break', unit: '%', base: ['physicalData', 'elongation'], rows: 15, primary: 5,
-        a: { label: 'Before ageing', key: 'before' }, b: { label: 'After ageing', key: 'after' } }),
-      pair({ title: 'Relaxed Modulus at 100% Elongation', base: ['physicalData', 'modulus'], rows: 9, primary: 3,
-        a: { label: 'Before ageing', key: 'before' }, b: { label: 'After ageing', key: 'after' } }),
-      pair({ title: 'Compression Set (50% Compression)', unit: 'mm', base: ['physicalData', 'compression'], rows: 9, primary: 3,
-        a: { label: 'Initial', key: 'initial' }, b: { label: 'Final', key: 'final' } }),
-      pair({ title: 'Tension Set (50% Stretch)', unit: 'mm', base: ['physicalData', 'tension'], rows: 9, primary: 3,
-        a: { label: 'Initial', key: 'initial' }, b: { label: 'Final', key: 'final' } }),
-      grid({ title: 'Load Compression Test', unit: 'kN / mm', base: ['physicalData', 'loadTest'],
+      matrix({ title: "Hardness Shore 'A'", base: ['physicalData', 'hardness'], n: 15, primary: 5,
+        rows: [{ label: 'Compound A', at: i => ['compoundA', i] }, { label: 'Compound B', at: i => ['compoundB', i] }] }),
+      ...[
+        ['Tensile Strength', 'kg/cm²', 'tensile', 15, 5, 'before', 'after'],
+        ['Elongation at Break', '%', 'elongation', 15, 5, 'before', 'after'],
+        ['Relaxed Modulus at 100% Elongation', undefined, 'modulus', 9, 3, 'before', 'after'],
+        ['Compression Set (50% Compression)', 'mm', 'compression', 9, 3, 'initial', 'final'],
+        ['Tension Set (50% Stretch)', 'mm', 'tension', 9, 3, 'initial', 'final'],
+      ].map(([title, unit, key, n, primary, a, b]) => matrix({ title, unit, base: ['physicalData', key], n, primary,
+        rows: [a, b].map(k => ({ label: AGE_LABEL[k], at: i => [k, i] })) })),
+      grid({ title: 'Load Compression Test', unit: 'kN / mm', base: ['physicalData', 'loadTest'], head: 'Step',
         labels: Array.from({ length: 8 }, (_, i) => `Step ${i + 1}`),
         cols: [
           { label: 'Load', at: i => ['loads', i] },
@@ -109,24 +133,20 @@ export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
   sheets.push({
     name: 'Electrical & Chemical',
     tables: [
-      grid({ title: 'Electrical Resistance Test', base: ['elecData', 'resistance'], rows: 9, primary: 3,
-        cols: [
-          { label: 'Before – Forward', key: 'bF' }, { label: 'Before – Reverse', key: 'bR' },
-          { label: 'After – Forward', key: 'aF' }, { label: 'After – Reverse', key: 'aR' },
-        ] }),
-      ...['compoundA', 'compoundB'].map(c => grid({
-        title: `Specific Gravity – Compound ${c.slice(-1)}`, unit: 'g', base: ['elecData', 'sg', c], rows: 9, primary: 3,
-        cols: [{ label: 'Weight in air', key: 'air' }, { label: 'Weight in water', key: 'water' }],
+      matrix({ title: 'Electrical Resistance Test', base: ['elecData', 'resistance'], n: 9, primary: 3,
+        rows: [['Before – Forward', 'bF'], ['Before – Reverse', 'bR'], ['After – Forward', 'aF'], ['After – Reverse', 'aR']]
+          .map(([label, k]) => ({ label, at: i => [i, k] })) }),
+      ...['compoundA', 'compoundB'].map(c => matrix({
+        title: `Specific Gravity – Compound ${c.slice(-1)}`, unit: 'g', base: ['elecData', 'sg', c], n: 9, primary: 3,
+        rows: [['Weight in air', 'air'], ['Weight in water', 'water']].map(([label, k]) => ({ label, at: i => [i, k] })),
       })),
-      ...['compoundA', 'compoundB'].map(c => grid({
-        title: `Ash Content – Compound ${c.slice(-1)}`, unit: 'g', base: ['elecData', 'ash', c], rows: 9, primary: 3,
-        cols: [{ label: 'Crucible', key: 'crucible' }, { label: 'Sample', key: 'sample' }, { label: 'Ash', key: 'ash' }],
+      ...['compoundA', 'compoundB'].map(c => matrix({
+        title: `Ash Content – Compound ${c.slice(-1)}`, unit: 'g', base: ['elecData', 'ash', c], n: 9, primary: 3,
+        rows: [['Crucible', 'crucible'], ['Sample', 'sample'], ['Ash', 'ash']].map(([label, k]) => ({ label, at: i => [i, k] })),
       })),
-      grid({ title: 'Ozone Test', base: ['elecData', 'ozone'], rows: 1, primary: 1,
-        cols: [
-          { label: 'Initial length', key: 'initial' }, { label: 'Stretched length', key: 'stretched' },
-          { label: 'Observation', key: 'obs', kind: 'text' },
-        ] }),
+      matrix({ title: 'Ozone Test', base: ['elecData', 'ozone'], n: 1, primary: 1,
+        rows: [['Initial length', 'initial'], ['Stretched length', 'stretched'], ['Observation', 'obs', 'text']]
+          .map(([label, k, kind]) => ({ label, kind, at: i => [i, k] })) }),
     ],
   });
 
@@ -134,7 +154,7 @@ export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
     sheets.push({
       name: 'Dynamic & Durability',
       tables: [
-        grid({ title: 'Adhesion', base: ['specData', 'adhesion'], rows: 6, primary: 2, cols: [{ label: 'Value' }] }),
+        matrix({ title: 'Adhesion', base: ['specData', 'adhesion'], n: 6, primary: 2, rows: [{ label: 'Value', at: i => [i] }] }),
         grid({ title: 'Secant Stiffness', unit: 'kN', base: ['specData', 'secant'], rows: 6, primary: 2,
           cols: ['s20', 's90'].flatMap(s => ['a', 'b', 'c', 'd'].map(k => ({
             label: `${s === 's20' ? '20 kN' : '90 kN'} ${k.toUpperCase()}`, at: i => [i, s, k],
@@ -145,41 +165,49 @@ export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
     sheets.push({
       name: 'NCRGRSP Test',
       tables: [
-        grid({ title: 'NCRGRSP Adhesion', base: ['specData', 'ncrgrsp', 'adhesion'], rows: 6, primary: 2,
-          cols: [{ label: 'Peel', key: 'peel' }, { label: 'H-Pull', key: 'hpull' }] }),
-        grid({ title: 'NCRGRSP Breaking Load', base: ['specData', 'ncrgrsp', 'breaking'], rows: 15, primary: 5, cols: [{ label: 'Value' }] }),
-        grid({ title: 'NCRGRSP Nylon Cord', base: ['specData', 'ncrgrsp', 'nylonCord'], rows: 9, primary: 3,
-          cols: [
-            { label: 'Denier', key: 'denier' }, { label: 'EPI', key: 'epi' }, { label: 'Thickness', key: 'thickness' },
-            { label: 'Load at break', key: 'loadAtBreak' }, { label: 'Elongation', key: 'elongation' }, { label: 'Twists', key: 'twists' },
-          ] }),
+        matrix({ title: 'NCRGRSP Adhesion', base: ['specData', 'ncrgrsp', 'adhesion'], n: 6, primary: 2,
+          rows: [['Peel', 'peel'], ['H-Pull', 'hpull']].map(([label, k]) => ({ label, at: i => [i, k] })) }),
+        matrix({ title: 'NCRGRSP Breaking Load', base: ['specData', 'ncrgrsp', 'breaking'], n: 15, primary: 5,
+          rows: [{ label: 'Value', at: i => [i] }] }),
+        matrix({ title: 'NCRGRSP Nylon Cord', base: ['specData', 'ncrgrsp', 'nylonCord'], n: 9, primary: 3,
+          rows: [['Denier', 'denier'], ['EPI', 'epi'], ['Thickness', 'thickness'], ['Load at break', 'loadAtBreak'],
+            ['Elongation', 'elongation'], ['Twists', 'twists']].map(([label, k]) => ({ label, at: i => [i, k] })) }),
       ],
     });
   }
 
   if (!isT55_2023) {
-    const periodic = (key, title, cols) => [
-      fields(`${title} – details`, [
-        ['Date of last test', ['periodicData', key, 'dateOfLastTest'], 'date'],
-        ['Qty produced since last test', ['periodicData', key, 'qtyProduced']],
-      ]),
-      grid({ title: `${title} – samples`, base: ['periodicData', key, 'samples'], labels: [1, 2, 3, 4, 5].map(n => `Sample ${n}`), cols }),
-    ];
+    const PERIODIC = [['tga', 'TGA'], ['durability', 'Durability'], ['abrasion', 'Abrasion']];
+    const samples = (key, title, cols) =>
+      grid({ title: `${title} – samples`, base: ['periodicData', key, 'samples'], labels: [1, 2, 3, 4, 5].map(n => `Sample ${n}`), cols });
     sheets.push({
       name: 'Periodic Testing',
+      colWidth: 16,
       periodic: true,
       tables: [
-        ...periodic('tga', 'TGA', [
+        {
+          title: 'Periodic Test Details',
+          head: 'Test',
+          columns: ['Date of last test', 'Qty produced since last test'],
+          rows: PERIODIC.map(([key, label]) => ({
+            label,
+            cells: [
+              { path: ['periodicData', key, 'dateOfLastTest'], kind: 'date', fixed: false },
+              { path: ['periodicData', key, 'qtyProduced'], kind: 'num', fixed: false },
+            ],
+          })),
+        },
+        samples('tga', 'TGA', [
           { label: 'Lot No', key: 'lotNo', kind: 'text' }, { label: 'Sample No', key: 'sampleNo', kind: 'text' },
           { label: 'Sample weight', key: 'weight' }, { label: 'Temp range', key: 'tempRange', kind: 'text' },
           { label: 'Polymer content', key: 'polymer' },
         ]),
-        ...periodic('durability', 'Durability', [
+        samples('durability', 'Durability', [
           { label: 'Lot No', key: 'lotNo', kind: 'text' }, { label: 'Initial thickness', key: 'initialThick' },
           { label: 'Final thickness', key: 'finalThick' }, { label: 'Initial load (compression)', key: 'initialLoad' },
           { label: 'Final load (compression)', key: 'finalLoad' },
         ]),
-        ...periodic('abrasion', 'Abrasion', [
+        samples('abrasion', 'Abrasion', [
           { label: 'Lot No', key: 'lotNo', kind: 'text' }, { label: 'Sample No', key: 'sampleNo', kind: 'text' },
           { label: 'Initial mass', key: 'initialMass' }, { label: 'Final mass', key: 'finalMass' },
           { label: 'Relative loss', key: 'relativeLoss' },

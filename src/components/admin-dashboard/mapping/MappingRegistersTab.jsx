@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import SearchSelect from '../../railpad-rejection-basket/SearchSelect';
 import { getMappingRegister } from '../../../services/mappingMgmtService';
-import { CATEGORIES, PAGE_SIZE, PRODUCTS, RIOS, STATUSES, STATUS_LABEL, categoryOf, productLabel } from './mappingConstants';
+import { CATEGORIES, PAGE_SIZE, PRODUCTS, RIOS, STATUSES, STATUS_LABEL, categoryOf, formatRoles, productLabel } from './mappingConstants';
 import useMappingRequest, { useDebounced } from './useMappingRequest';
 import { exportMappingExcel, exportMappingPdf } from './mappingExport';
 import StatusChip from './StatusChip';
@@ -118,7 +118,7 @@ export default function MappingRegistersTab({ filters, onFilters, onEdit, notify
                 <tr key={`${r.product || ''}|${r.id}`}>
                   <td>
                     <div className="mm-cell-main">{r.name}</div>
-                    {(r.product || r.sub) && <div className="mm-cell-meta">{[productLabel(r.product), r.sub].filter(Boolean).join(' · ')}</div>}
+                    {(r.product || r.sub) && <div className="mm-cell-meta">{[productLabel(r.product), formatRoles(r.sub)].filter(Boolean).join(' · ')}</div>}
                   </td>
                   <td>
                     {r.assigned.length ? r.assigned.map((a, i) => {

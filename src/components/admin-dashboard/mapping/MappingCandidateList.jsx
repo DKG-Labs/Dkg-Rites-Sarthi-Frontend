@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDebounced } from './useMappingRequest';
+import { formatRoles } from './mappingConstants';
 
 const mappedIds = (items) => new Set(items.filter((i) => i.mapped).map((i) => i.id));
 
@@ -15,7 +16,7 @@ export default function MappingCandidateList({ data, onSave, onError }) {
   useEffect(() => { setSelected(mappedIds(data.items)); setSaveError(''); }, [data]);
 
   const items = useMemo(
-    () => data.items.filter((i) => !query || `${i.label} ${i.detail || ''}`.toLowerCase().includes(query)),
+    () => data.items.filter((i) => !query || `${i.label} ${i.detail || ''} ${formatRoles(i.detail) || ''}`.toLowerCase().includes(query)),
     [data.items, query],
   );
   const isDirty = useMemo(() => {
@@ -63,7 +64,7 @@ export default function MappingCandidateList({ data, onSave, onError }) {
                 onChange={(e) => toggle(i.id, e.target.checked)} />
               <span className="g">
                 {i.label}
-                {i.detail && <small>{i.detail}</small>}
+                {i.detail && <small>{formatRoles(i.detail)}</small>}
                 {hint && <small>{hint}</small>}
               </span>
               <span className={`mm-rio ${bad ? 'bad' : ''}`}>{i.rio || 'No RIO'}</span>

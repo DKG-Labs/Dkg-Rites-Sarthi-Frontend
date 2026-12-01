@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import SearchSelect from '../../railpad-rejection-basket/SearchSelect';
 import { getMappingEntity, getMappingEntityOptions } from '../../../services/mappingMgmtService';
-import { PRODUCTS } from './mappingConstants';
+import { PRODUCTS, formatRoles } from './mappingConstants';
 import useMappingRequest, { useDebounced } from './useMappingRequest';
 import MappingSkeleton from './MappingSkeleton';
 import MappingError from './MappingError';
@@ -44,7 +44,7 @@ export default function Mapping360Tab() {
           </div>
         )}
         <SearchSelect label={TYPES.find((t) => t.value === type).label} value={id}
-          options={(options.data || []).map((o) => ({ value: o.id, label: o.detail ? `${o.label} · ${o.detail}` : o.label }))} onChange={setId}
+          options={(options.data || []).map((o) => ({ value: o.id, label: o.detail ? `${o.label} · ${formatRoles(o.detail)}` : o.label }))} onChange={setId}
           placeholder={options.loading ? 'Loading…' : 'Select…'} />
       </div>
       {options.error && <MappingError message={options.error} onRetry={options.reload} />}
@@ -60,8 +60,8 @@ export default function Mapping360Tab() {
                 <dt>{f.label}</dt>
                 <dd>
                   {!f.values.length && <span className="mm-mut">None</span>}
-                  {f.values.length === 1 && f.values[0]}
-                  {f.values.length > 1 && <ul>{f.values.map((v, i) => <li key={`${i}-${v}`}>{v}</li>)}</ul>}
+                  {f.values.length === 1 && formatRoles(f.values[0])}
+                  {f.values.length > 1 && <ul>{f.values.map((v, i) => <li key={`${i}-${v}`}>{formatRoles(v)}</li>)}</ul>}
                 </dd>
               </React.Fragment>
             ))}

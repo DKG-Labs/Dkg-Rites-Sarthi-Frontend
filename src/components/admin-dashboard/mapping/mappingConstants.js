@@ -37,4 +37,23 @@ export const TABS = [
 export const PAGE_SIZE = 20;
 
 export const categoryOf = (code) => CATEGORIES.find((c) => c.code === code) || CATEGORIES[0];
+/** Role names as shown on the Mapping screen (DB name -> product-wise label). */
+const ROLE_LABELS = {
+  'IE': 'ERC IE',
+  'Process IE': 'ERC Process IE',
+  'Main IE': 'Sleeper IE',
+  'Sleeper Process IE': 'Sleeper Process IE',
+  'R Main IE': 'Railpad IE',
+  'Rail Main IE': 'Railpad IE',
+  'R Process IE': 'Railpad Process IE',
+  'Rail Process IE': 'Railpad Process IE',
+};
+
+/** "IE, R Main IE" -> "ERC IE, Railpad IE"; other text (e.g. plant vendor details) is returned unchanged. */
+export const formatRoles = (text) => {
+  if (!text) return text;
+  const parts = String(text).split(',').map((p) => p.trim());
+  return parts.some((p) => ROLE_LABELS[p]) ? parts.map((p) => ROLE_LABELS[p] || p).join(', ') : text;
+};
+
 export const productLabel = (value) => PRODUCTS.find((p) => p.value === value)?.label || value || '';

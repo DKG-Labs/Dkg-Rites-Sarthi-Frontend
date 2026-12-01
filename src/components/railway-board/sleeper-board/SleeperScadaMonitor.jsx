@@ -4,9 +4,11 @@ import './SleeperSummary.css';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 
 const SCADA_MANUFACTURERS = [
-    { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
-   // { label: 'Track Innovations (India) Pvt. Ltd.', value: 'TIPL' },
-   // { label: 'MBSL', value: 'MBSL' }
+{ label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
+{ label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
+{ label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
+{ label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' }
+{ label: 'Skyrail Buildcon Private Limited', value: 'SKY' }
 ];
 
 const SCADA_UNITS = [
@@ -21,8 +23,10 @@ const SCADA_UNITS = [
     { label: 'Kaipadar', value: 'Kaipadar', code: 'KPR', manufacturer: 'PRIL' },
     { label: 'Kargi', value: 'Kargi', code: 'KAR', manufacturer: 'PRIL' },
     { label: 'ACPL', value: 'ACPL', code: 'BUW', manufacturer: 'PRIL' },
-   // { label: 'Chandigarh', value: 'Chandigarh', code: 'CDG', manufacturer: 'TIPL' },
-   // { label: 'MBKRSA', value: 'MBKRSA', code: 'MBKRSA', manufacturer: 'MBSL' }
+    { label: 'Kondapalli', value: 'Kondapalli', code: 'KND', manufacturer: 'TCPCC' },
+    { label: 'Khandwa', value: 'Khandwa', code: 'KNW', manufacturer: 'BSL' },
+    { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
+    { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' }
 ];
 
 const SCADA_LINES = [

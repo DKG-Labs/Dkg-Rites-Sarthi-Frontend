@@ -633,6 +633,20 @@ const VerificationDetailModal = ({ row, moduleLabel, actionBy, onClose, onDone }
                                     </svg>
                                     Final IC issued for call {detail.lockedByIcCallNo} — this batch is permanently locked and cannot be unlocked.
                                 </div>
+                                ) : detail?.lotRejected ? (
+                                // A rejected lot (MR double testing / water cube failure) is returned to the vendor: no unlock
+                                <div style={{
+                                    background: '#fef2f2', border: '1px solid #fecaca',
+                                    borderRadius: '12px', padding: '14px 16px',
+                                    display: 'flex', alignItems: 'center', gap: '10px',
+                                    color: '#b91c1c', fontWeight: '700', fontSize: '13px',
+                                }}>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                    </svg>
+                                    Lot rejected{detail.lotRejectionReason ? ` (${detail.lotRejectionReason})` : ''} and returned to the vendor — it cannot be unlocked for modification.
+                                </div>
                                 ) : (
                                 <button
                                     onClick={() => setPendingAction('UNLOCK')}

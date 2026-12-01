@@ -242,6 +242,24 @@ const VerificationDetailModal = ({ row, moduleLabel, actionBy, onClose, onDone }
     // ── Render ──
     const statusUpper = (row?.status || '').toUpperCase();
     const isAlreadyVerified = statusUpper === 'VERIFIED' || statusUpper === 'COMPLETED';
+
+    // A rejected lot (MR double testing / water cube failure) rejects every sleeper of the batch
+    const lotRejected = !!detail?.lotRejected;
+    const sleeperTagStyle = {
+        background: lotRejected ? '#fef2f2' : '#f8fafc',
+        border: `1px solid ${lotRejected ? '#fca5a5' : '#cbd5e1'}`,
+        color: lotRejected ? '#b91c1c' : '#1e293b',
+        textDecoration: lotRejected ? 'line-through' : 'none',
+        fontSize: '11px',
+        fontWeight: '700',
+        padding: '2px 6px',
+        borderRadius: '4px',
+        fontFamily: 'monospace'
+    };
+    const sleeperTagTitle = lotRejected
+        ? `Rejected${detail?.lotRejectionReason ? `: ${detail.lotRejectionReason}` : ''}`
+        : undefined;
+    const sleeperNosLabel = lotRejected ? 'Sleeper Nos (all rejected):' : 'Sleeper Nos:';
     const accentColors = {
         'VERIFY': '#059669',       // Green
         'UNLOCK': '#d97706',       // Amber / Orange
@@ -479,21 +497,12 @@ const VerificationDetailModal = ({ row, moduleLabel, actionBy, onClose, onDone }
 
                                                                                             {sleeperNos.length > 0 && (
                                                                                                 <div>
-                                                                                                    <div style={{ fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '4px' }}>
-                                                                                                        Sleeper Nos:
+                                                                                                    <div style={{ fontSize: '9px', fontWeight: '700', color: lotRejected ? '#b91c1c' : '#94a3b8', textTransform: 'uppercase', marginBottom: '4px' }}>
+                                                                                                        {sleeperNosLabel}
                                                                                                     </div>
                                                                                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                                                                                         {sleeperNos.map((sNo, sIdx) => (
-                                                                                                            <span key={sIdx} style={{
-                                                                                                                background: '#f8fafc',
-                                                                                                                border: '1px solid #cbd5e1',
-                                                                                                                color: '#1e293b',
-                                                                                                                fontSize: '11px',
-                                                                                                                fontWeight: '700',
-                                                                                                                padding: '2px 6px',
-                                                                                                                borderRadius: '4px',
-                                                                                                                fontFamily: 'monospace'
-                                                                                                            }}>
+                                                                                                            <span key={sIdx} title={sleeperTagTitle} style={sleeperTagStyle}>
                                                                                                                 {sNo}
                                                                                                             </span>
                                                                                                         ))}
@@ -536,21 +545,12 @@ const VerificationDetailModal = ({ row, moduleLabel, actionBy, onClose, onDone }
 
                                                                         {getSleeperNos(item).length > 0 && (
                                                                             <div>
-                                                                                <div style={{ fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '4px' }}>
-                                                                                    Sleeper Nos:
+                                                                                <div style={{ fontSize: '9px', fontWeight: '700', color: lotRejected ? '#b91c1c' : '#94a3b8', textTransform: 'uppercase', marginBottom: '4px' }}>
+                                                                                    {sleeperNosLabel}
                                                                                 </div>
                                                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                                                                     {getSleeperNos(item).map((sNo, sIdx) => (
-                                                                                        <span key={sIdx} style={{
-                                                                                            background: '#f8fafc',
-                                                                                            border: '1px solid #cbd5e1',
-                                                                                            color: '#1e293b',
-                                                                                            fontSize: '11px',
-                                                                                            fontWeight: '700',
-                                                                                            padding: '2px 6px',
-                                                                                            borderRadius: '4px',
-                                                                                            fontFamily: 'monospace'
-                                                                                        }}>
+                                                                                        <span key={sIdx} title={sleeperTagTitle} style={sleeperTagStyle}>
                                                                                             {sNo}
                                                                                         </span>
                                                                                     ))}

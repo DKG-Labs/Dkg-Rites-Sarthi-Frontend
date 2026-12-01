@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import SearchSelect from '../../railpad-rejection-basket/SearchSelect';
 import { getMappingAnchors, getMappingCandidates, saveMapping } from '../../../services/mappingMgmtService';
-import { CATEGORIES, PRODUCTS, categoryOf } from './mappingConstants';
+import { CATEGORIES, PRODUCTS, categoryOf, formatRoles } from './mappingConstants';
 import useMappingRequest, { useDebounced } from './useMappingRequest';
 import MappingSkeleton from './MappingSkeleton';
 import MappingError from './MappingError';
@@ -86,7 +86,7 @@ export default function MappingWorkspaceTab({ start, notify, onChanged }) {
                 <button key={a.id} type="button" className={a.id === anchorId ? 'on' : ''} onClick={() => setAnchorId(a.id)}>
                   <span className="g">
                     {a.label}
-                    {a.detail && <small>{a.detail}</small>}
+                    {a.detail && <small>{formatRoles(a.detail)}</small>}
                     <small>{a.mappedCount} mapped</small>
                   </span>
                   <span className="mm-rio">{a.rio || 'No RIO'}</span>

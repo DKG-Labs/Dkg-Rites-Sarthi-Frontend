@@ -57,7 +57,7 @@ const StatCard = ({ label, value, color, bg, icon }) => (
 );
 
 /* ─── main component ───────────────────────────────────────────── */
-const CMDiversionApprovalsTab = ({ cmUserId }) => {
+const CMDiversionApprovalsTab = ({ cmUserId, allowForwardToSbu = false }) => {
   const [activeSubTab, setActiveSubTab] = useState('PENDING');
   const [requests, setRequests]               = useState([]);
   const [approvedRequests, setApprovedRequests] = useState([]);
@@ -326,7 +326,7 @@ const CMDiversionApprovalsTab = ({ cmUserId }) => {
 
   /* ── action config ── */
   const ACTION_CFG = {
-    CM_APPROVE_DIVERSION:  { label:'Confirm Approve',       bg:'#10b981', desc:'approve and forward to SBU Head' },
+    CM_APPROVE_DIVERSION:  { label:'Confirm Approve',       bg:'#10b981', desc: allowForwardToSbu ? 'approve and forward to SBU Head' : 'approve this diversion request' },
     CM_SEND_TO_SBU_HEAD:   { label:'Send to SBU Head',      bg:'#8b5cf6', desc:'send to SBU Head for review'    },
     CM_RETURN_DIVERSION:   { label:'Confirm Return',        bg:'#ef4444', desc:'return to vendor for revision'  },
   };
@@ -414,7 +414,11 @@ const CMDiversionApprovalsTab = ({ cmUserId }) => {
             </span>
             Material Diversion Approvals
           </h2>
-          <p style={{ margin:'4px 0 0 46px', fontSize:'13px', color:'#64748b' }}>Review, approve, forward to SBU Head, or return vendor diversion requests.</p>
+          <p style={{ margin:'4px 0 0 46px', fontSize:'13px', color:'#64748b' }}>
+            {allowForwardToSbu
+              ? 'Review, approve, forward to SBU Head, or return vendor diversion requests.'
+              : 'Review, approve, or return vendor diversion requests.'}
+          </p>
         </div>
         <button onClick={() => { fetchPendingRequests(); fetchApprovedRequests(); }} disabled={loading}
           style={{ display:'flex', alignItems:'center', gap:'6px', padding:'8px 16px', borderRadius:'8px', border:'1.5px solid #e2e8f0', background:'#fff', color:'#475569', fontSize:'13px', fontWeight:'600', cursor:loading?'not-allowed':'pointer' }}>
@@ -571,13 +575,15 @@ const CMDiversionApprovalsTab = ({ cmUserId }) => {
                 desc="Approve and forward this diversion request"
                 onClick={() => { const r = actionsPopupRequest; setActionsPopupRequest(null); handleOpenApprove(r); }}
               />
-              <PopupActionBtn
-                color="#8b5cf6" bg="#faf5ff" border="#e9d5ff"
-                icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>}
-                label="Send to SBU Head"
-                desc="Escalate this request to the SBU Head for review"
-                onClick={() => { setActionsPopupRequest(null); handleOpenAction(actionsPopupRequest, 'CM_SEND_TO_SBU_HEAD'); }}
-              />
+              {allowForwardToSbu && (
+                <PopupActionBtn
+                  color="#8b5cf6" bg="#faf5ff" border="#e9d5ff"
+                  icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>}
+                  label="Send to SBU Head"
+                  desc="Escalate this request to the SBU Head for review"
+                  onClick={() => { setActionsPopupRequest(null); handleOpenAction(actionsPopupRequest, 'CM_SEND_TO_SBU_HEAD'); }}
+                />
+              )}
               <PopupActionBtn
                 color="#ef4444" bg="#fef2f2" border="#fecaca"
                 icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 00-4-4H4"/></svg>}
@@ -733,7 +739,9 @@ const CMDiversionApprovalsTab = ({ cmUserId }) => {
               {selectedRequest.status === 'PENDING_CM_APPROVAL' && (
                 <>
                   <ModalBtn color="#f59e0b" onClick={() => { setIsDetailsModalOpen(false); handleOpenAction(selectedRequest,'CM_RETURN_DIVERSION'); }}>↩ Return</ModalBtn>
-                  <ModalBtn color="#8b5cf6" onClick={() => { setIsDetailsModalOpen(false); handleOpenAction(selectedRequest,'CM_SEND_TO_SBU_HEAD'); }}>→ SBU Head</ModalBtn>
+                  {allowForwardToSbu && (
+                    <ModalBtn color="#8b5cf6" onClick={() => { setIsDetailsModalOpen(false); handleOpenAction(selectedRequest,'CM_SEND_TO_SBU_HEAD'); }}>→ SBU Head</ModalBtn>
+                  )}
                   <ModalBtn color="#10b981" onClick={() => { setIsDetailsModalOpen(false); handleOpenApprove(selectedRequest); }}>✓ Approve</ModalBtn>
                 </>
               )}

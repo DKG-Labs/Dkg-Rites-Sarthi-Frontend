@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+
+const PAGE_SIZE_OPTIONS = [5, 10, 15, 20, 50, 100];
 
 // Helper function to check if a string is a date-like value
 const isDateLike = (str) => {
@@ -102,17 +104,41 @@ const parseRobustDate = (val) => {
   return new Date(0);
 };
 
-const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRows, onSelectionChange, hideSearch = false, hidePageSize = false, initialPageSize = 5, emptyMessage = 'No data available', initialSortColumn = null, initialSortDirection = 'asc' }) => {
+const DataTable = ({
+  columns,
+  data,
+  onRowClick,
+  actions,
+  selectable,
+  selectedRows = [],
+  onSelectionChange,
+  hideSearch = false,
+  hidePageSize = false,
+  initialPageSize = 5,
+  emptyMessage = 'No data available',
+  initialSortColumn = null,
+  initialSortDirection = 'asc',
+  getRowId = (row) => row.id,
+  isRowSelectable = () => true,
+  filterResetKey,
+  selectAllLabel = 'Select all calls on this page'
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortColumn, setSortColumn] = useState(initialSortColumn);
   const [sortDirection, setSortDirection] = useState(initialSortDirection);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
+  const prevSearchTermRef = useRef(searchTerm);
+  const prevFilterKeyRef = useRef(filterResetKey);
 
-  // Reset page to 1 when search term or external data changes
-  React.useEffect(() => {
-    setCurrentPage(1);
-  }, [data, searchTerm]);
+  // Reset to page 1 only when search term or external filter key changes (preserve currentPage on refreshes).
+  useEffect(() => {
+    if (prevSearchTermRef.current !== searchTerm || prevFilterKeyRef.current !== filterResetKey) {
+      prevSearchTermRef.current = searchTerm;
+      prevFilterKeyRef.current = filterResetKey;
+      setCurrentPage(1);
+    }
+  }, [searchTerm, filterResetKey]);
 
   // Helper function to get rendered text from a column
   const getRenderedText = (row, column) => {
@@ -194,12 +220,31 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
 
   const totalPages = Math.ceil(filteredData.length / pageSize);
 
-  // Clamp current page if total pages decreases
-  React.useEffect(() => {
+  // Clamp to the nearest valid page without resetting to page 1.
+  useEffect(() => {
     if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(1);
+      setCurrentPage(totalPages);
     }
   }, [totalPages, currentPage]);
+
+  const handlePageSizeChange = (nextSize) => {
+    setPageSize(nextSize);
+    setCurrentPage(1);
+  };
+
+  const renderPageSizeSelect = (style) => (
+    <select
+      className="form-control"
+      style={style}
+      value={pageSize}
+      onChange={(e) => handlePageSizeChange(Number(e.target.value))}
+      aria-label="Rows per page"
+    >
+      {PAGE_SIZE_OPTIONS.map((option) => (
+        <option key={option} value={option}>{option} / page</option>
+      ))}
+    </select>
+  );
 
   const handleSort = (column) => {
     if (sortColumn === column) {
@@ -210,24 +255,58 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
     }
   };
 
-  const handleSelectRow = (rowId) => {
+  const handleSelectRow = (rowId, row) => {
+    if (!onSelectionChange || !rowId) return;
+    if (row && !isRowSelectable(row)) return;
     if (selectedRows.includes(rowId)) {
-      onSelectionChange(selectedRows.filter(id => id !== rowId));
+      onSelectionChange(selectedRows.filter((id) => id !== rowId));
     } else {
       onSelectionChange([...selectedRows, rowId]);
     }
   };
 
+  const paginatedSelectableIds = paginatedData
+    .filter((row) => isRowSelectable(row))
+    .map((row) => getRowId(row))
+    .filter(Boolean);
+  const areAllPaginatedRowsSelected =
+    paginatedSelectableIds.length > 0 &&
+    paginatedSelectableIds.every((rowId) => selectedRows.includes(rowId));
+  const areSomePaginatedRowsSelected =
+    paginatedSelectableIds.some((rowId) => selectedRows.includes(rowId)) && !areAllPaginatedRowsSelected;
+  const headerCheckboxRef = useRef(null);
+
+  useEffect(() => {
+    if (headerCheckboxRef.current) {
+      headerCheckboxRef.current.indeterminate = areSomePaginatedRowsSelected;
+    }
+  }, [areSomePaginatedRowsSelected]);
+
+  const handleSelectAllPaginatedRows = () => {
+    if (!onSelectionChange || !paginatedSelectableIds.length) return;
+    if (areAllPaginatedRowsSelected) {
+      onSelectionChange(selectedRows.filter((rowId) => !paginatedSelectableIds.includes(rowId)));
+    } else {
+      onSelectionChange(Array.from(new Set([...selectedRows, ...paginatedSelectableIds])));
+    }
+  };
+
   // Handle row click - if selectable, toggle selection; otherwise call onRowClick
   const handleRowClick = (row, e) => {
-    // Don't handle row click if clicking on action buttons or other interactive elements
-    if (e.target.closest('button') || e.target.closest('a')) {
+    // Don't handle row click if clicking on action buttons or interactive controls
+    if (
+      e.target.closest('button') ||
+      e.target.closest('a') ||
+      e.target.closest('input') ||
+      e.target.closest('select') ||
+      e.target.closest('textarea')
+    ) {
       return;
     }
 
     if (selectable) {
-      // Toggle selection when row is clicked
-      handleSelectRow(row.id);
+      if (!isRowSelectable(row)) return;
+      handleSelectRow(getRowId(row), row);
     } else if (onRowClick) {
       // Only call onRowClick if not selectable
       onRowClick(row);
@@ -248,19 +327,7 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           )}
-          {!hidePageSize && (
-            <select
-              className="form-control"
-              style={{ width: '120px' }}
-              value={pageSize}
-              onChange={(e) => setPageSize(Number(e.target.value))}
-            >
-              <option value={5}>5 / page</option>
-              <option value={10}>10 / page</option>
-              <option value={15}>15 / page</option>
-              <option value={20}>20 / page</option>
-            </select>
-          )}
+          {!hidePageSize && renderPageSizeSelect({ width: '120px' })}
         </div>
       )}
 
@@ -269,8 +336,16 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
           <thead>
             <tr>
               {selectable && (
-                <th style={{ width: '50px' }}>
-                  {/* Header checkbox removed */}
+                <th style={{ width: '50px', textAlign: 'center' }}>
+                  <input
+                    ref={headerCheckboxRef}
+                    type="checkbox"
+                    checked={areAllPaginatedRowsSelected}
+                    disabled={paginatedSelectableIds.length === 0}
+                    onChange={handleSelectAllPaginatedRows}
+                    aria-label={selectAllLabel}
+                    title={paginatedSelectableIds.length === 0 ? 'No selectable calls on this page' : selectAllLabel}
+                  />
                 </th>
               )}
               {columns.map(col => (
@@ -283,20 +358,25 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
           </thead>
           <tbody>
             {paginatedData.map((row, idx) => {
-              const isSelected = selectable && selectedRows.includes(row.id);
+              const rowId = getRowId(row);
+              const rowSelectable = !selectable || isRowSelectable(row);
+              const isSelected = selectable && rowSelectable && selectedRows.includes(rowId);
               return (
                 <tr
-                  key={idx}
+                  key={rowId || idx}
                   onClick={(e) => handleRowClick(row, e)}
                   className={isSelected ? 'selected' : ''}
-                  style={{ cursor: selectable ? 'pointer' : 'default' }}
+                  style={{ cursor: selectable && rowSelectable ? 'pointer' : 'default' }}
                 >
                   {selectable && (
-                    <td onClick={(e) => e.stopPropagation()}>
+                    <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
-                        checked={selectedRows.includes(row.id)}
-                        onChange={() => handleSelectRow(row.id)}
+                        checked={isSelected}
+                        disabled={!rowSelectable}
+                        onChange={() => handleSelectRow(rowId, row)}
+                        aria-label={rowId ? `Select call ${rowId}` : 'Select row'}
+                        title={rowSelectable ? 'Select call' : 'Call cannot be reassigned in its current status'}
                       />
                     </td>
                   )}
@@ -353,17 +433,14 @@ const DataTable = ({ columns, data, onRowClick, actions, selectable, selectedRow
           }
         </div>
         <div className="pagination-controls">
-          <select
-            className="form-control"
-            style={{ width: '110px', height: '34px', padding: '0 10px', fontSize: '13px', minHeight: '34px' }}
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-          >
-            <option value={5}>5 / page</option>
-            <option value={10}>10 / page</option>
-            <option value={15}>15 / page</option>
-            <option value={20}>20 / page</option>
-          </select>
+          {!hidePageSize &&
+            renderPageSizeSelect({
+              width: '110px',
+              height: '34px',
+              padding: '0 10px',
+              fontSize: '13px',
+              minHeight: '34px'
+            })}
           <button
             className="btn btn-sm btn-outline"
             disabled={currentPage === 1 || totalPages === 0}

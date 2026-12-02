@@ -141,7 +141,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
             poiCode: '',
             ibsVendorCode: '',
             rio: '',
-            status: '',
+            status: 'Active',
             latitude: '',
             longitude: ''
         }
@@ -209,6 +209,12 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 ? [activeVendorRole === 'ERC Vendor' ? 'Vendor' : activeVendorRole] 
                 : parsedRoles;
 
+            setVendorUnits([]);
+            setSleeperUnit({ unitId: null, unitName: '', unitPinCode: '', cin: '', unitAddress: '', unitDistrict: '', unitState: '', poiCode: '' });
+            setSleeperPlants([]);
+            setRailpadUnit({ unitId: null, unitName: '', unitPinCode: '', cin: '', unitAddress: '', unitDistrict: '', unitState: '', poiCode: '' });
+            setRailpadPlants([]);
+
             let normalizedStatus = 'Active';
             if (user.status) {
                 normalizedStatus = user.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
@@ -259,24 +265,29 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 fetch(`${API_BASE_URL || ''}/api/auth/api/erc-vendor/${uid}`, {
                     headers: getAuthHeaders()
                 })
-                .then(r => r.json())
-                .then(res => {
-                    if (res?.responseData) {
-                        const data = res.responseData;
-                        setFormData(prev => ({
-                            ...prev,
-                            fullName: data.companyName || prev.fullName,
-                            employeeCode: data.vendorCode || prev.employeeCode,
-                            email: data.email || prev.email,
-                            vendorAddress: data.vendorAddress || prev.vendorAddress || '',
-                            status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
-                        }));
-                        if (data.units && data.units.length > 0) {
-                            setVendorUnits(data.units);
-                        }
-                    }
+                .then(r => {
+                    if (!r.ok) throw new Error(`Request failed (${r.status}).`);
+                    return r.json();
                 })
-                .catch(() => {})
+                .then(res => {
+                    if (!res?.responseData) throw new Error('No ERC vendor details were returned.');
+                    const data = res.responseData;
+                    setFormData(prev => ({
+                        ...prev,
+                        fullName: data.companyName || prev.fullName,
+                        employeeCode: data.vendorCode || prev.employeeCode,
+                        email: data.email || prev.email,
+                        vendorAddress: data.vendorAddress || prev.vendorAddress || '',
+                        status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
+                    }));
+                    setVendorUnits(Array.isArray(data.units)
+                        ? data.units.map(u => ({ ...u, status: u.status || 'Active' }))
+                        : []);
+                })
+                .catch(error => {
+                    console.error('Unable to load ERC vendor registration details.', error);
+                    showValidationToast('Unable to load ERC vendor details. Please reopen this form and try again.');
+                })
                 .finally(() => {
                     setIsVendorLoading(false);
                 });
@@ -293,35 +304,36 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 fetch(`${API_BASE_URL || ''}/api/auth/api/sleeper-vendor/${uid}`, {
                     headers: getAuthHeaders()
                 })
-                .then(r => r.json())
-                .then(res => {
-                    if (res?.responseData) {
-                        const data = res.responseData;
-                        setFormData(prev => ({
-                            ...prev,
-                            fullName: data.companyName || prev.fullName,
-                            employeeCode: data.vendorCode || prev.employeeCode,
-                            email: data.email || prev.email,
-                            status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
-                        }));
-                        if (data.unitName || data.unitPinCode || data.cin || data.unitAddress || data.poiCode) {
-                            setSleeperUnit({
-                                unitId: data.unitId || null,
-                                unitName: data.unitName || '',
-                                unitPinCode: data.unitPinCode || '',
-                                cin: data.cin || '',
-                                unitAddress: data.unitAddress || '',
-                                unitDistrict: data.unitDistrict || '',
-                                unitState: data.unitState || '',
-                                poiCode: data.poiCode || ''
-                            });
-                        }
-                        if (data.plants && data.plants.length > 0) {
-                            setSleeperPlants(data.plants);
-                        }
-                    }
+                .then(r => {
+                    if (!r.ok) throw new Error(`Request failed (${r.status}).`);
+                    return r.json();
                 })
-                .catch(() => {})
+                .then(res => {
+                    if (!res?.responseData) throw new Error('No Sleeper vendor details were returned.');
+                    const data = res.responseData;
+                    setFormData(prev => ({
+                        ...prev,
+                        fullName: data.companyName || prev.fullName,
+                        employeeCode: data.vendorCode || prev.employeeCode,
+                        email: data.email || prev.email,
+                        status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
+                    }));
+                    setSleeperUnit({
+                        unitId: data.unitId || null,
+                        unitName: data.unitName || '',
+                        unitPinCode: data.unitPinCode || '',
+                        cin: data.cin || '',
+                        unitAddress: data.unitAddress || '',
+                        unitDistrict: data.unitDistrict || '',
+                        unitState: data.unitState || '',
+                        poiCode: data.poiCode || ''
+                    });
+                    setSleeperPlants(Array.isArray(data.plants) ? data.plants : []);
+                })
+                .catch(error => {
+                    console.error('Unable to load Sleeper vendor registration details.', error);
+                    showValidationToast('Unable to load Sleeper vendor details. Please reopen this form and try again.');
+                })
                 .finally(() => {
                     setIsVendorLoading(false);
                 });
@@ -338,35 +350,36 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 fetch(`${API_BASE_URL || ''}/api/auth/api/railpad-vendor/${uid}`, {
                     headers: getAuthHeaders()
                 })
-                .then(r => r.json())
-                .then(res => {
-                    if (res?.responseData) {
-                        const data = res.responseData;
-                        setFormData(prev => ({
-                            ...prev,
-                            fullName: data.companyName || prev.fullName,
-                            employeeCode: data.vendorCode || prev.employeeCode,
-                            email: data.email || prev.email,
-                            status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
-                        }));
-                        if (data.unitName || data.unitPinCode || data.cin || data.unitAddress || data.poiCode) {
-                            setRailpadUnit({
-                                unitId: data.unitId || null,
-                                unitName: data.unitName || '',
-                                unitPinCode: data.unitPinCode || '',
-                                cin: data.cin || '',
-                                unitAddress: data.unitAddress || '',
-                                unitDistrict: data.unitDistrict || '',
-                                unitState: data.unitState || '',
-                                poiCode: data.poiCode || ''
-                            });
-                        }
-                        if (data.plants && data.plants.length > 0) {
-                            setRailpadPlants(data.plants);
-                        }
-                    }
+                .then(r => {
+                    if (!r.ok) throw new Error(`Request failed (${r.status}).`);
+                    return r.json();
                 })
-                .catch(() => {})
+                .then(res => {
+                    if (!res?.responseData) throw new Error('No Rail Pad vendor details were returned.');
+                    const data = res.responseData;
+                    setFormData(prev => ({
+                        ...prev,
+                        fullName: data.companyName || prev.fullName,
+                        employeeCode: data.vendorCode || prev.employeeCode,
+                        email: data.email || prev.email,
+                        status: data.status ? (data.status.toLowerCase() === 'inactive' ? 'Inactive' : 'Active') : prev.status
+                    }));
+                    setRailpadUnit({
+                        unitId: data.unitId || null,
+                        unitName: data.unitName || '',
+                        unitPinCode: data.unitPinCode || '',
+                        cin: data.cin || '',
+                        unitAddress: data.unitAddress || '',
+                        unitDistrict: data.unitDistrict || '',
+                        unitState: data.unitState || '',
+                        poiCode: data.poiCode || ''
+                    });
+                    setRailpadPlants(Array.isArray(data.plants) ? data.plants : []);
+                })
+                .catch(error => {
+                    console.error('Unable to load Rail Pad vendor registration details.', error);
+                    showValidationToast('Unable to load Rail Pad vendor details. Please reopen this form and try again.');
+                })
                 .finally(() => {
                     setIsVendorLoading(false);
                 });
@@ -486,7 +499,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 poiCode: '',
                 ibsVendorCode: '',
                 rio: '',
-                status: '',
+                status: 'Active',
                 latitude: '',
                 longitude: ''
             }
@@ -897,7 +910,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 poiCode: railpadUnit.poiCode,
 
                 // Multiple Plants
-                plants: railpadPlants
+                plants: railpadPlants.map(p => ({ ...p, status: p.status || 'Active' }))
             };
 
             onSubmit(railpadPayload);
@@ -1036,8 +1049,8 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                 password: formData.password || undefined,
                 status: formData.status || 'Active',
                 roleNames: ['Vendor'],
-                vendorAddress: formData.vendorAddress ? formData.vendorAddress.trim() : null,
-                units: vendorUnits
+                vendorAddress: formData.vendorAddress ? formData.vendorAddress.trim() : '',
+                units: vendorUnits.map(u => ({ ...u, status: u.status || 'Active' }))
             };
 
             onSubmit(vendorPayload);
@@ -1631,6 +1644,17 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                                                             style={{ borderColor: '#fde047' }}
                                                         />
                                                     </div>
+                                                    <div className="form-group">
+                                                        <label className="form-label">Plant Status</label>
+                                                        <select
+                                                            className="form-select"
+                                                            value={plant.status || 'Active'}
+                                                            onChange={(e) => handleRailpadPlantChange(idx, 'status', e.target.value)}
+                                                        >
+                                                            <option value="Active">Active</option>
+                                                            <option value="Inactive">Inactive</option>
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -2182,6 +2206,17 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                                                 step="any"
                                                 style={{ borderColor: '#fde047' }}
                                             />
+                                        </div>
+                                        <div className="form-group">
+                                            <label className="form-label">Unit Status</label>
+                                            <select
+                                                className="form-select"
+                                                value={unit.status || 'Active'}
+                                                onChange={(e) => handleUnitChange(idx, 'status', e.target.value)}
+                                            >
+                                                <option value="Active">Active</option>
+                                                <option value="Inactive">Inactive</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>

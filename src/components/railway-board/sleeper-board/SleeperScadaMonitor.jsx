@@ -8,25 +8,26 @@ const SCADA_MANUFACTURERS = [
 { label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
 { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
 { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' },
-{ label: 'Skyrail Buildcon Private Limited', value: 'SKY' }
+{ label: 'Skyrail Buildcon Private Limited', value: 'SKY' },
+{ label: 'Daya Engineering Works Private Limited', value: 'DAYA' }
 ];
 
 const SCADA_UNITS = [
     { label: 'Wadiyaram Unit', value: 'Wadiyaram Unit', code: 'WDM', manufacturer: 'PRIL' },
     { label: 'Thirumangalam', value: 'Thirumangalam', code: 'TMQ', manufacturer: 'PRIL' },
     { label: 'Pahtri', value: 'Pahtri', code: 'PAT', manufacturer: 'PRIL' },
-    { label: 'Hubli', value: 'Hubli', code: 'HUB', manufacturer: 'PRIL' },
     { label: 'Sholaka', value: 'Sholaka', code: 'SHO', manufacturer: 'PRIL' },
     { label: 'Anara', value: 'Anara', code: 'ANR', manufacturer: 'PRIL' },
-    { label: 'Mirza', value: 'Mirza', code: 'MRZ', manufacturer: 'PRIL' },
-    { label: 'Gaya', value: 'Gaya', code: 'GYA', manufacturer: 'PRIL' },
     { label: 'Kaipadar', value: 'Kaipadar', code: 'KPR', manufacturer: 'PRIL' },
     { label: 'Kargi', value: 'Kargi', code: 'KAR', manufacturer: 'PRIL' },
     { label: 'ACPL', value: 'ACPL', code: 'BUW', manufacturer: 'PRIL' },
     { label: 'Kondapalli', value: 'Kondapalli', code: 'KND', manufacturer: 'TCPCC' },
     { label: 'Khandwa', value: 'Khandwa', code: 'KNW', manufacturer: 'BSL' },
     { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
-    { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' }
+    { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' },
+    // Daya: SPLR/DAYA/GYA/U1/..., SPLR/DAYA/MIR/U1/... (Batching shed-1, line U1 only)
+    { label: 'Gaya', value: 'Gaya', code: 'GYA', manufacturer: 'DAYA', lines: ['U1'] },
+    { label: 'Mirza', value: 'Mirza', code: 'MIR', manufacturer: 'DAYA', lines: ['U1'] }
 ];
 
 const SCADA_LINES = [

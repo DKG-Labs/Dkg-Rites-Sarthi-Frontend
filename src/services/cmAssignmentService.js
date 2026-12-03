@@ -169,13 +169,16 @@ const bulkAssignFallback = async ({ callItems = [], callNumbers = [], targetIe, 
     const upper = String(callNo).toUpperCase();
 
     try {
-      let prevDisplay = callObj.ieName || 'Unassigned';
+      const currentIeDisplay =
+        (callObj.ieName && callObj.ieName !== '-' ? callObj.ieName : '') ||
+        (callObj.assignedIE && callObj.assignedIE !== '-' ? callObj.assignedIE : '');
+      let prevDisplay = currentIeDisplay || 'Unassigned';
 
       if (cat.product === 'Sleeper') {
         const res = await submitSleeperRemap({
           callNo,
-          plantId: null,
-          oldUserId: null,
+          plantId: callObj.plantId ?? null,
+          oldUserId: callObj.assignedToUser ?? null,
           newUserId: Number(targetUserId),
           updatePlantMapping: String(callObj.status || '').toLowerCase().includes('verification'),
         });
@@ -189,14 +192,19 @@ const bulkAssignFallback = async ({ callItems = [], callNumbers = [], targetIe, 
           const r = await fetch(`${API_BASE_URL}/api/railpad-workflow/remap-pending`, {
             method: 'POST',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ callNo, plantId: null, oldUserId: null, newUserId: Number(targetUserId) }),
+            body: JSON.stringify({
+              callNo,
+              plantId: callObj.plantId ?? null,
+              oldUserId: callObj.assignedToUser ?? null,
+              newUserId: Number(targetUserId),
+            }),
           });
           res = await parseJsonSafe(r);
         } else {
           res = await submitRailpadRemap({
             callNo,
-            plantId: null,
-            oldUserId: null,
+            plantId: callObj.plantId ?? null,
+            oldUserId: callObj.assignedToUser ?? null,
             newUserId: Number(targetUserId),
           });
         }
@@ -275,16 +283,39 @@ const bulkAssignFallback = async ({ callItems = [], callNumbers = [], targetIe, 
 
 export const isCallEligibleForCmAssign = (call) => {
   if (!call || !call.callNumber) return false;
-  const s = String(call.status || '').toLowerCase();
-  if (
-    s.includes('completed') ||
-    s.includes('cancel') ||
-    s.includes('withdraw') ||
-    s.includes('reject') ||
-    s.includes('ic issue') ||
-    s.includes('ic issuance')
-  ) {
-    return false;
+  const statusTokens = [
+    call.status,
+    call.originalStatus,
+    call.jobStatus,
+    call.action,
+  ]
+    .map((v) => String(v || '').trim().toLowerCase())
+    .filter(Boolean);
+
+  const blockedSubstrings = [
+    'completed',
+    'cancel',
+    'withdraw',
+    'reject',
+    'ic issue',
+    'ic issuance',
+    'ic_issue',
+    'ic_generation',
+    'ic_pending',
+    'billing_pending',
+    'payment_pending',
+    'send_call_to_ibs',
+    'sent_to_ibs',
+    'inspection_complete',
+    'generate_ic',
+    'dsc_sign_ic',
+    'disposed',
+  ];
+
+  for (const token of statusTokens) {
+    if (token === 'closed' || blockedSubstrings.some((b) => token.includes(b))) {
+      return false;
+    }
   }
   return true;
 };

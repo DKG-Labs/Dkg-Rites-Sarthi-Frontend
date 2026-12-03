@@ -7,8 +7,10 @@ import React, { useState, useMemo } from 'react';
 import DataTable from '../../../components/DataTable';
 import StatusBadge from '../../../components/StatusBadge';
 import CallsFilterSection from '../../../components/common/CallsFilterSection';
+import CallDeskBulkAssignBar from './CallDeskBulkAssignBar';
 import { formatDateTime } from '../utils/helpers';
 import { getDetailedStatus } from '../../../utils/statusMapper';
+import { isCallEligibleForCmAssign } from '../../../services/cmAssignmentService';
 
 const PendingVerificationTab = ({
   calls = [],
@@ -17,12 +19,15 @@ const PendingVerificationTab = ({
   onReturn,
   onReroute,
   onViewHistory,
-  onViewDetails
+  onViewDetails,
+  onRefresh,
+  showNotification
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showIEModal, setShowIEModal] = useState(false);
   const [selectedIENames, setSelectedIENames] = useState('');
   const [selectedCallNo, setSelectedCallNo] = useState('');
+  const [selectedCallNumbers, setSelectedCallNumbers] = useState([]);
 
   // Filter state
   const [showFilters, setShowFilters] = useState(false);
@@ -298,6 +303,11 @@ const PendingVerificationTab = ({
     requested_date: call.submissionDateTime
   }));
 
+  const filterResetKey = useMemo(
+    () => JSON.stringify({ searchTerm, filters }),
+    [searchTerm, filters]
+  );
+
   return (
     <div className="calldesk-tab-content">
       {/* KPI Tiles */}
@@ -384,6 +394,15 @@ const PendingVerificationTab = ({
         summaryLabel="pending verification calls"
       />
 
+      <CallDeskBulkAssignBar
+        calls={calls}
+        filteredCalls={filteredCalls}
+        selectedCallNumbers={selectedCallNumbers}
+        onSelectionChange={setSelectedCallNumbers}
+        onRefresh={onRefresh}
+        showNotification={showNotification}
+      />
+
       {/* Data Table */}
       <DataTable
         columns={columns}
@@ -392,6 +411,14 @@ const PendingVerificationTab = ({
         initialSortColumn="submissionDateTime"
         initialSortDirection="desc"
         hideSearch={true}
+        initialPageSize={50}
+        selectable={true}
+        selectedRows={selectedCallNumbers}
+        onSelectionChange={setSelectedCallNumbers}
+        getRowId={(row) => row.callNumber}
+        isRowSelectable={isCallEligibleForCmAssign}
+        filterResetKey={filterResetKey}
+        selectAllLabel="Select all eligible calls on this page"
       />
 
       {/* Assigned IE Modal for Process Calls */}

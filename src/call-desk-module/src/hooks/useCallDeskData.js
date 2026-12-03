@@ -1,6 +1,6 @@
 
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import axios from 'axios';
 import { CALL_STATUS } from '../utils/constants';
 import { getStoredUser, getAuthHeaders } from '../../../services/authService';
@@ -108,15 +108,17 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
   const [vendors] = useState([]);
   const [rioOffices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
-  // Track what has been loaded to avoid redundant fetches
+  // Track what has been loaded to avoid redundant fetches and distinguish initial load vs refresh
   const [dataLoaded, setDataLoaded] = useState({
     pending: false,
     verified: false,
     disposed: false,
     kpis: false
   });
+  const dataLoadedRef = useRef(dataLoaded);
 
   // API: Fetch Pending Verification Calls
   const fetchPendingVerificationCalls = useCallback(async () => {
@@ -166,11 +168,13 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
       }
 
       const { rlyShortName, actualPoNo, actualSerialNo } = parsePoInfo(item);
+      const mappedStage = getStageOfInspection(item, callType);
 
       return {
         id: item.workflowTransitionId,
         callNumber: item.requestId,
         vendor: { name: item.vendorName || item.vendorCode || '-' },
+        vendorName: item.vendorName || item.vendorCode || '',
         submissionDateTime: item.createdDate,
         poNumber: actualPoNo,
         poSerialNo: actualSerialNo,
@@ -178,7 +182,8 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
         rlyPoSr: item.rlyPoSrNo || item.poNo || '-',
         rawPoNo: item.rawPoNo || (actualPoNo !== '-' ? actualPoNo : ''),
         product: item.productType || (callType === 'SLEEPER' ? 'Sleeper' : callType === 'RAILPAD' ? 'Rail Pad' : '-'),
-        productStage: getStageOfInspection(item, callType),
+        productStage: mappedStage,
+        stage: mappedStage,
         desiredInspectionDate: item.desiredInspectionDate || item.createdDate,
         placeOfInspection: item.placeOfInspection || item.poiCode || '-',
         dpDate: item.dpDate,
@@ -198,7 +203,9 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
         assignedToUserName: item.assignedToUserName || item.ieName || null,
         assignedToUser: item.assignedToUser,
         assignedToUserEmployeeCode: item.assignedToUserEmployeeCode,
+        plantId: item.plantId,
         rio: item.rio,
+        ritesRio: item.rio || '',
         submissionCount: item.workflowSequence || 1,
         returnReason: internalStatus === CALL_STATUS.RETURN_TO_VENDOR ? item.remarks : null
       };
@@ -334,11 +341,13 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
       }
 
       const { rlyShortName, actualPoNo, actualSerialNo } = parsePoInfo(item);
+      const mappedStage = getStageOfInspection(item, callType);
 
       return {
         id: item.workflowTransitionId,
         callNumber: item.requestId,
         vendor: { name: item.vendorName || item.vendorCode || '-' },
+        vendorName: item.vendorName || item.vendorCode || '',
         submissionDateTime: item.createdDate,
         poNumber: actualPoNo,
         poSerialNo: actualSerialNo,
@@ -346,7 +355,8 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
         rlyPoSr: item.rlyPoSrNo || item.poNo || '-',
         rawPoNo: item.rawPoNo || (actualPoNo !== '-' ? actualPoNo : ''),
         product: item.productType || (callType === 'SLEEPER' ? 'Sleeper' : callType === 'RAILPAD' ? 'Rail Pad' : '-'),
-        productStage: getStageOfInspection(item, callType),
+        productStage: mappedStage,
+        stage: mappedStage,
         desiredInspectionDate: item.desiredInspectionDate || item.createdDate,
         dpDate: item.dpDate,
         extDpDate: item.extDpDate,
@@ -361,10 +371,12 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
         scheduleDate: item.scheduleDate || item.scheduledDate || null,
         ibsStatus: item.ibsStatus || null,
         assignedIE: item.assignedToUserName || item.ieName || '-',
+        ieName: item.ieName || item.assignedToUserName || '',
         assignedToUser: item.assignedToUser,
         assignedToUserEmployeeCode: item.assignedToUserEmployeeCode,
         plantId: item.plantId,
-        rio: item.rio
+        rio: item.rio,
+        ritesRio: item.rio || ''
       };
     });
 
@@ -489,10 +501,19 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
   // Fetch data from backend API
   const fetchData = useCallback(async (tabId = null) => {
     try {
-      setLoading(true);
       setError(null);
 
       const targetTab = tabId || activeTab;
+      const isTabAlreadyLoaded =
+        targetTab === 'pending' || targetTab === 'verified' || targetTab === 'disposed'
+          ? Boolean(dataLoadedRef.current?.[targetTab])
+          : Boolean(dataLoadedRef.current?.pending || dataLoadedRef.current?.verified || dataLoadedRef.current?.disposed);
+
+      if (isTabAlreadyLoaded) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       
       // Define fetch actions
       const fetchActions = [fetchDashboardKPIs()];
@@ -576,12 +597,17 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
       }
 
       // Use functional update to avoid 'dataLoaded' dependency
-      setDataLoaded(prev => ({ ...prev, ...newLoadedFlags }));
+      setDataLoaded((prev) => {
+        const next = { ...prev, ...newLoadedFlags };
+        dataLoadedRef.current = next;
+        return next;
+      });
 
     } catch (err) {
       setError(err.message || 'Failed to fetch Call Desk data');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [activeTab, fetchPendingVerificationCalls, fetchDashboardKPIs, fetchVerifiedCalls, fetchDisposedCalls]);
 
@@ -605,12 +631,15 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
     setVerifiedCalls([]);
     setDisposedCalls([]);
     setDashboardKPIs(null);
-    setDataLoaded({
+    const resetFlags = {
       pending: false,
       verified: false,
       disposed: false,
       kpis: false
-    });
+    };
+    dataLoadedRef.current = resetFlags;
+    setDataLoaded(resetFlags);
+    setLoading(true);
   }, [callType]);
 
   // Compute dynamic KPIs for RAILPAD / SLEEPER or when API KPIs are not available
@@ -696,6 +725,8 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
 
     // State
     loading,
+    refreshing,
+    dataLoaded,
     error,
 
     // Functions

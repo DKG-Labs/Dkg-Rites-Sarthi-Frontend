@@ -264,7 +264,7 @@ const App = () => {
             <Route
               path={ROUTES.CALL_DESK}
               element={
-                <ProtectedRoute allowedRoles={['CALL_DESK', 'RIO Help Desk']}>
+                <ProtectedRoute allowedRoles={['CALL_DESK', 'RIO Help Desk', 'CM', 'Control Manager', 'Controlling Manager', 'SBU Head']}>
                   <CallDeskDashboardWrapper />
                 </ProtectedRoute>
               }

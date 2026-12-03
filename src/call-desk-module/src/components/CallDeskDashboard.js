@@ -58,6 +58,8 @@ const CallDeskDashboard = () => {
     disposedCalls,
     dashboardKPIs,
     loading,
+    refreshing,
+    dataLoaded,
     error,
     refreshData
   } = useCallDeskData(activeTab, callType);
@@ -300,8 +302,10 @@ const CallDeskDashboard = () => {
     );
   };
 
-  // Loading state
-  if (loading) {
+  // Loading state: only block the full screen on initial load for the active tab,
+  // keeping active tab children mounted on refreshes so filters, search, and page are preserved.
+  const isInitialLoading = loading && !dataLoaded?.[activeTab];
+  if (isInitialLoading) {
     return (
       <AnnexureLoader
         title="Loading Call Desk"
@@ -336,7 +340,27 @@ const CallDeskDashboard = () => {
 
       {/* Page Title & Toggle */}
       <div className="dashboard-header-row">
-        <h1 className="page-title">Call Desk Dashboard</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <h1 className="page-title" style={{ margin: 0 }}>Call Desk Dashboard</h1>
+          {refreshing && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                background: '#ecfdf5',
+                border: '1px solid #a7f3d0',
+                color: '#166534',
+                fontSize: '12px',
+                fontWeight: 600,
+              }}
+            >
+              Refreshing calls...
+            </span>
+          )}
+        </div>
 
         <div className="call-type-switcher">
           <button
@@ -380,6 +404,8 @@ const CallDeskDashboard = () => {
           onReroute={handleReroute}
           onViewHistory={handleViewHistory}
           onViewDetails={handleViewDetails}
+          onRefresh={refreshData}
+          showNotification={showAppNotification}
         />
       )}
 
@@ -389,6 +415,8 @@ const CallDeskDashboard = () => {
           calls={verifiedCalls}
           kpis={dashboardKPIs?.verifiedOpen || {}}
           onViewHistory={handleViewHistory}
+          onRefresh={refreshData}
+          showNotification={showAppNotification}
         />
       )}
 

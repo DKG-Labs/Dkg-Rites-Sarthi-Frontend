@@ -10,15 +10,18 @@ import CallsFilterSection from '../../../components/common/CallsFilterSection';
 import RemapIEModal from './RemapIEModal';
 import SleeperRemapIEModal from './SleeperRemapIEModal';
 import RailpadRemapIEModal from './RailpadRemapIEModal';
+import CallDeskBulkAssignBar from './CallDeskBulkAssignBar';
 import { CALL_STATUS_CONFIG } from '../utils/constants';
 import { formatDateTime } from '../utils/helpers';
 import { getDetailedStatus } from '../../../utils/statusMapper';
+import { isCallEligibleForCmAssign } from '../../../services/cmAssignmentService';
 
-const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }) => {
+const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory, onRefresh, showNotification }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [showIEModal, setShowIEModal] = useState(false);
   const [selectedIENames, setSelectedIENames] = useState('');
   const [selectedCallNo, setSelectedCallNo] = useState('');
+  const [selectedCallNumbers, setSelectedCallNumbers] = useState([]);
 
   // Remapping state
   const [isRemapModalOpen, setIsRemapModalOpen] = useState(false);
@@ -473,6 +476,11 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
     status_label: getDetailedStatus(call.originalStatus || call.status, call.callNumber, call).combinedText || CALL_STATUS_CONFIG[call.status]?.label || call.status
   })), [filteredCalls]);
 
+  const filterResetKey = useMemo(
+    () => JSON.stringify({ searchTerm, filters }),
+    [searchTerm, filters]
+  );
+
   return (
     <div className="calldesk-tab-content">
       {/* Global Search and Status Dropdown Controls */}
@@ -599,6 +607,15 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
         <span>This is a read-only view of verified and open calls. Actions are managed by respective departments.</span>
       </div>
 
+      <CallDeskBulkAssignBar
+        calls={calls}
+        filteredCalls={filteredCalls}
+        selectedCallNumbers={selectedCallNumbers}
+        onSelectionChange={setSelectedCallNumbers}
+        onRefresh={onRefresh}
+        showNotification={showNotification}
+      />
+
       {/* Data Table */}
       <DataTable
         columns={columns}
@@ -607,6 +624,14 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
         initialSortColumn="submissionDateTime"
         initialSortDirection="desc"
         hideSearch={true}
+        initialPageSize={50}
+        selectable={true}
+        selectedRows={selectedCallNumbers}
+        onSelectionChange={setSelectedCallNumbers}
+        getRowId={(row) => row.callNumber}
+        isRowSelectable={isCallEligibleForCmAssign}
+        filterResetKey={filterResetKey}
+        selectAllLabel="Select all eligible calls on this page"
       />
 
       {/* Assigned IE Modal for Process Calls */}
@@ -649,9 +674,11 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
             setSelectedCallForRemap(null);
           }}
           onSuccess={() => {
+            const callNo = selectedCallForRemap.callNumber;
             setIsRemapModalOpen(false);
             setSelectedCallForRemap(null);
-            setTimeout(() => window.location.reload(), 500);
+            showNotification?.(`Reassigned call ${callNo} successfully.`, 'success');
+            onRefresh?.();
           }}
         />
       )}
@@ -665,10 +692,16 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
           currentIeUserId={selectedSleeperCallForRemap.assignedToUser}
           currentIeName={selectedSleeperCallForRemap.assignedIE || 'Assigned IE'}
           currentIeEmployeeCode={selectedSleeperCallForRemap.assignedToUserEmployeeCode}
-          onClose={() => setIsSleeperRemapModalOpen(false)}
-          onSuccess={() => {
+          onClose={() => {
             setIsSleeperRemapModalOpen(false);
-            window.location.reload();
+            setSelectedSleeperCallForRemap(null);
+          }}
+          onSuccess={() => {
+            const callNo = selectedSleeperCallForRemap.callNumber;
+            setIsSleeperRemapModalOpen(false);
+            setSelectedSleeperCallForRemap(null);
+            showNotification?.(`Reassigned call ${callNo} successfully.`, 'success');
+            onRefresh?.();
           }}
         />
       )}
@@ -682,10 +715,16 @@ const VerifiedOpenCallsTab = ({ callType, calls = [], kpis = {}, onViewHistory }
           currentIeUserId={selectedRailpadCallForRemap.assignedToUser}
           currentIeName={selectedRailpadCallForRemap.assignedIE || 'Assigned IE'}
           currentIeEmployeeCode={selectedRailpadCallForRemap.assignedToUserEmployeeCode}
-          onClose={() => setIsRailpadRemapModalOpen(false)}
-          onSuccess={() => {
+          onClose={() => {
             setIsRailpadRemapModalOpen(false);
-            window.location.reload();
+            setSelectedRailpadCallForRemap(null);
+          }}
+          onSuccess={() => {
+            const callNo = selectedRailpadCallForRemap.callNumber;
+            setIsRailpadRemapModalOpen(false);
+            setSelectedRailpadCallForRemap(null);
+            showNotification?.(`Reassigned call ${callNo} successfully.`, 'success');
+            onRefresh?.();
           }}
         />
       )}

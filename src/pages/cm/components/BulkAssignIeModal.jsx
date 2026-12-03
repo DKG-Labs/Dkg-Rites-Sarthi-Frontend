@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import './BulkAssignIeModal.css';
 import {
   bulkAssignCmCalls,
   fetchCmAvailableIes,
@@ -38,6 +39,7 @@ const BulkAssignIeModal = ({
   onKeepCategory,
   onKeepRio,
   onCompleted,
+  eyebrowLabel = 'Controlling Manager • Call Assignment',
 }) => {
   const [ies, setIes] = useState([]);
   const [loadingIes, setLoadingIes] = useState(false);
@@ -109,7 +111,11 @@ const BulkAssignIeModal = ({
   const effectiveFetchScopeKey = hasUnknownRioCalls ? `${singleRioDisplay}|${callNumbersKey}` : (singleRioDisplay || callNumbersKey);
 
   const underInspectionCount = useMemo(
-    () => uniqueCalls.filter((c) => String(c.status || '').toLowerCase().includes('under inspection')).length,
+    () =>
+      uniqueCalls.filter((c) => {
+        const s = `${c.status || ''} ${c.statusLabel || ''}`.toLowerCase();
+        return s.includes('under inspection') || s.includes('under_inspection');
+      }).length,
     [uniqueCalls]
   );
 
@@ -238,7 +244,7 @@ const BulkAssignIeModal = ({
         {/* Header */}
         <div className="cm-bulk-modal-header">
           <div>
-            <div className="cm-bulk-modal-eyebrow">Controlling Manager • Call Assignment</div>
+            <div className="cm-bulk-modal-eyebrow">{eyebrowLabel}</div>
             <h3 className="cm-modal-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <i className="fa-solid fa-user-check" style={{ color: '#059669' }} />
               <span>Assign / Reassign Inspection Engineer</span>
@@ -410,27 +416,35 @@ const BulkAssignIeModal = ({
                         </tr>
                       </thead>
                       <tbody>
-                        {uniqueCalls.map((call) => (
-                          <tr key={call.callNumber}>
-                            <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{call.callNumber}</td>
-                            <td>{call.stage || '-'}</td>
-                            <td title={call.vendorName}>{call.vendorName || '-'}</td>
-                            <td>{call.ieName || <span style={{ color: '#d97706', fontWeight: 600 }}>Unassigned</span>}</td>
-                            <td>
-                              <span className="cm-bulk-mini-tag">{call.status || '-'}</span>
-                            </td>
-                            <td style={{ textAlign: 'center' }}>
-                              <button
-                                type="button"
-                                className="cm-bulk-remove-row-btn"
-                                title={`Remove ${call.callNumber} from selection`}
-                                onClick={() => onRemoveCall && onRemoveCall(call.callNumber)}
-                              >
-                                ✕
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
+                        {uniqueCalls.map((call) => {
+                          const stageDisplay = call.stage || call.productStage || '-';
+                          const vendorDisplay = call.vendorName || call.vendor?.name || '';
+                          const ieDisplay =
+                            (call.ieName && call.ieName !== '-' ? call.ieName : '') ||
+                            (call.assignedIE && call.assignedIE !== '-' ? call.assignedIE : '');
+                          const statusDisplay = call.statusLabel || call.status || call.originalStatus || '-';
+                          return (
+                            <tr key={call.callNumber}>
+                              <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{call.callNumber}</td>
+                              <td>{stageDisplay}</td>
+                              <td title={vendorDisplay}>{vendorDisplay || '-'}</td>
+                              <td>{ieDisplay || <span style={{ color: '#d97706', fontWeight: 600 }}>Unassigned</span>}</td>
+                              <td>
+                                <span className="cm-bulk-mini-tag">{statusDisplay}</span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="cm-bulk-remove-row-btn"
+                                  title={`Remove ${call.callNumber} from selection`}
+                                  onClick={() => onRemoveCall && onRemoveCall(call.callNumber)}
+                                >
+                                  ✕
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

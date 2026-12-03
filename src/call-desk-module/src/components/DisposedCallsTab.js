@@ -307,6 +307,8 @@ const DisposedCallsTab = ({ calls = [], onViewHistory }) => {
         initialSortColumn="submissionDateTime"
         initialSortDirection="desc"
         hideSearch={true}
+        initialPageSize={50}
+        filterResetKey={JSON.stringify({ searchTerm, filters })}
       />
     </div>
   );

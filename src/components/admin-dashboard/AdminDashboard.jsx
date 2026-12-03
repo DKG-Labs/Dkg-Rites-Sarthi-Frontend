@@ -223,7 +223,10 @@ export const AdminDashboard = () => {
             };
 
             let responseData;
-            const activeRole = dataToSubmit.activeVendorRole || selectedItem?.activeVendorRole;
+            const activeRole = dataToSubmit.activeVendorRole
+                || (Array.isArray(dataToSubmit.roleNames) && dataToSubmit.roleNames.length === 1
+                    ? dataToSubmit.roleNames[0]
+                    : selectedItem?.activeVendorRole);
             const isRailpadVendor = activeRole 
                 ? (activeRole === 'Rail Vendor' || activeRole === 'Railpad Vendor')
                 : (dataToSubmit.roleNames?.some(r => r === 'Rail Vendor' || r === 'Railpad Vendor'));

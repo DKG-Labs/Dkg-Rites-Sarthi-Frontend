@@ -318,6 +318,10 @@ export const apiService = {
     deleteBatchWeighment: (id) => api.delete(`/batch-weighment/delete/${id}`),
     getBatchWeighmentTodayRecord: (params) => api.get('/batch-weighment/batchWeighmentData', { params }),
 
+    // ================= Sleeper plant calibration (vendor-registered, read-only for IE) =================
+    getSleeperPlantCalibration: (plantId) =>
+        api.get(`/vendor/calibration/by-vendor?vendorCode=${encodeURIComponent(plantId)}`),
+
     // ================= RM Inventory summary (IE cards) =================
     getRmInventorySummary: (plantId = '') =>
         getDeduped(`/sleeper-workflow/rm-inventory-summary${plantId ? `?plantId=${encodeURIComponent(plantId)}` : ''}`),

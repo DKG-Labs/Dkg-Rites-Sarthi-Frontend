@@ -749,7 +749,7 @@ const CompletedCallsTab = ({ setSelectedCall, setCurrentPage, onCallSentToIbs })
                     const cNo = String(row?.call_no || row?.callNumber || row?.requestId || '').toUpperCase();
                     const pType = String(row?.product_type || row?.productType || '').toUpperCase();
                     const stage = String(row?.stage || '').toUpperCase();
-                    const isProc = cNo.startsWith('RPP') || cNo.startsWith('EP') || pType.includes('PROCESS') || stage.includes('PROCESS') || pType.includes('RAIL');
+                    const isProc = cNo.startsWith('RPP') || pType.includes('RAIL') || (cNo.startsWith('RP') && (pType.includes('PROCESS') || stage.includes('PROCESS')));
                     
                     if (isProc) {
                       setAnnexureACall(row);
@@ -785,7 +785,7 @@ const CompletedCallsTab = ({ setSelectedCall, setCurrentPage, onCallSentToIbs })
                       const cNo = String(row?.call_no || row?.callNumber || row?.requestId || '').toUpperCase();
                       const pType = String(row?.product_type || row?.productType || '').toUpperCase();
                       const stage = String(row?.stage || '').toUpperCase();
-                      return (cNo.startsWith('RPP') || cNo.startsWith('EP') || pType.includes('PROCESS') || stage.includes('PROCESS') || pType.includes('RAIL'))
+                      return (cNo.startsWith('RPP') || pType.includes('RAIL') || (cNo.startsWith('RP') && (pType.includes('PROCESS') || stage.includes('PROCESS'))))
                         ? 'Annexure (Daily Report)'
                         : 'Annexures';
                     })()}

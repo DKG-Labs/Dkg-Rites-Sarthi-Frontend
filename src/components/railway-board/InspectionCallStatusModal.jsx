@@ -279,6 +279,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
         { label: 'Inspection Call Number', key: 'inspectionCallNumber' },
         { label: 'Vendor', key: 'vendor' },
         { label: 'Call Submission Date', key: 'callSubmissionDate' },
+        { label: 'Desired Date of Inspection', key: 'desiredInspectionDate' },
         { label: 'Stage of Inspection', key: 'stageOfInspection' },
         { label: 'Call QTY', key: 'callQty' },
         { label: 'PO Sr.No.', key: 'poSrNo' },
@@ -294,6 +295,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
             ...item,
             slNo: index + 1,
             callSubmissionDate: formatCallSubmissionDate(item.callSubmissionDateTime),
+            desiredInspectionDate: item.desiredInspectionDate || '-',
             callQty: formatCallQty(item.callQty, item.stageOfInspection, item.inspectionCallNumber, item.railPadType),
             poSrNo: formatPoSrNo(item.poSrNo),
             ieNameAndNumber: ieDisplay,
@@ -340,6 +342,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                 item.inspectionCallNumber,
                 item.vendor,
                 item.callSubmissionDate || '-',
+                item.desiredInspectionDate || '-',
                 item.stageOfInspection,
                 item.callQty,
                 item.poSrNo,
@@ -664,6 +667,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                                                                     <th style={{ width: '40px' }}>#</th>
                                                                     <th>Call Number</th>
                                                                     <th>Submission Date</th>
+                                                                    <th>Desired Date of Inspection</th>
                                                                     <th>Stage</th>
                                                                     <th>Call QTY</th>
                                                                     <th>PO Sr.No.</th>
@@ -682,6 +686,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                                                                                 {c.inspectionCallNumber}
                                                                             </td>
                                                                             <td>{formatCallSubmissionDate(c.callSubmissionDateTime)}</td>
+                                                                            <td>{c.desiredInspectionDate || '-'}</td>
                                                                             <td>
                                                                                 <span className={`ic-stage-pill ${getStageClass(c.stageOfInspection)}`} style={{ fontSize: '10px', padding: '2px 7px' }}>
                                                                                     {c.stageOfInspection}
@@ -743,6 +748,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                                         <th>Call Number</th>
                                         <th>Vendor</th>
                                         <th>Submission Date</th>
+                                        <th>Desired Date of Inspection</th>
                                         <th>Stage</th>
                                         <th>Call QTY</th>
                                         <th>PO Sr.No.</th>
@@ -785,6 +791,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                                                         )}
                                                     </td>
                                                     <td>{formatCallSubmissionDate(item.callSubmissionDateTime)}</td>
+                                                    <td>{item.desiredInspectionDate || '-'}</td>
                                                     <td>
                                                         <span className={`ic-stage-pill ${getStageClass(item.stageOfInspection)}`}>
                                                             {item.stageOfInspection}
@@ -820,7 +827,7 @@ const InspectionCallStatusModal = ({ isOpen, onClose, data, title, isLoading }) 
                                         })
                                     ) : (
                                         <tr>
-                                            <td colSpan="10" className="text-center" style={{ padding: '48px', color: '#94a3b8' }}>
+                                            <td colSpan="11" className="text-center" style={{ padding: '48px', color: '#94a3b8' }}>
                                                 <i className="fa-solid fa-folder-open" style={{ fontSize: '32px', display: 'block', marginBottom: '8px' }}></i>
                                                 No active inspection calls found
                                             </td>

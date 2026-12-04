@@ -600,6 +600,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
             { label: 'Inspection Certificate Number', key: 'icNumber' },
             { label: 'Stage of Inspection', key: 'stage' },
             { label: 'Call Submission Date', key: 'callSubmissionDate' },
+            { label: 'Desired Date of Inspection', key: 'desiredInspectionDate' },
             { label: 'Acceptance Qty (Set / MT)', key: 'acceptanceQtySet' },
             { label: 'Acceptance Qty (Nos)', key: 'acceptanceQtyNos' },
             { label: 'IC Issued Date', key: 'icIssuedDate' },
@@ -616,6 +617,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                 icNumber: record.icNumber || 'Pending',
                 stage: record.stage || '-',
                 callSubmissionDate: formatCallSubmissionDate(record.callSubmissionDateTime),
+                desiredInspectionDate: record.desiredInspectionDate || '-',
                 acceptanceQtySet: qtySet,
                 acceptanceQtyNos: qtyNos,
                 icIssuedDate: record.icIssuedDate ? new Date(record.icIssuedDate).toLocaleDateString('en-GB') : '-',
@@ -669,6 +671,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
             'Inspection Certificate No.',
             'Stage',
             'Call Date',
+            'Desired Date of Inspection',
             'Accepted Qty (Set/MT)',
             'Accepted Qty (Nos)',
             'IC Issued Date'
@@ -684,6 +687,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                 record.icNumber || 'Pending',
                 record.stage || '-',
                 formatCallSubmissionDate(record.callSubmissionDateTime),
+                record.desiredInspectionDate || '-',
                 qtySet,
                 qtyNos,
                 record.icIssuedDate ? new Date(record.icIssuedDate).toLocaleDateString('en-GB') : '-'
@@ -972,6 +976,9 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                             <th onClick={() => handleSort('callSubmissionDateTime')} style={{ cursor: 'pointer', whiteSpace: 'nowrap', textAlign: 'center' }}>
                                 Call Date {renderSortIcon('callSubmissionDateTime')}
                             </th>
+                            <th style={{ whiteSpace: 'normal', textAlign: 'center', minWidth: '84px', lineHeight: 1.25 }}>
+                                Desired Date of Inspection
+                            </th>
                             <th onClick={() => handleSort('callQtySet')} style={{ cursor: 'pointer', whiteSpace: 'nowrap', textAlign: 'center' }}>
                                 Acceptance Qty (Set/MT) {renderSortIcon('callQtySet')}
                             </th>
@@ -988,7 +995,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                         {loading ? (
                             <>
                                 <tr className="ica-loading-banner">
-                                    <td colSpan="11">
+                                    <td colSpan="12">
                                         <div className="ica-loading-pill">
                                             <span className="ica-loading-dots"><span></span><span></span><span></span></span>
                                             Fetching inspection certificates
@@ -1031,6 +1038,9 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                                         <td style={{ fontSize: '11.5px', whiteSpace: 'nowrap', textAlign: 'center' }}>
                                             {formatCallSubmissionDate(record.callSubmissionDateTime)}
                                         </td>
+                                        <td style={{ fontSize: '11.5px', whiteSpace: 'nowrap', textAlign: 'center' }}>
+                                            {record.desiredInspectionDate || '-'}
+                                        </td>
                                         <td style={{ fontWeight: '600', color: '#0f766e', whiteSpace: 'nowrap', textAlign: 'center' }}>
                                             {qtySet}
                                         </td>
@@ -1071,7 +1081,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                             })
                         ) : (
                             <tr>
-                                <td colSpan="11" className="text-center p-8 text-slate-400">
+                                <td colSpan="12" className="text-center p-8 text-slate-400">
                                     No records found matching the filters.
                                 </td>
                             </tr>
@@ -1080,7 +1090,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                     {totalCount > 0 && (
                         <tfoot>
                             <tr style={{ background: '#f1f5f9', fontWeight: 'bold', borderTop: '2px solid #cbd5e1' }}>
-                                <td colSpan="7" style={{ textAlign: 'right', padding: '10px 14px', color: '#1e293b', fontSize: '12px' }}>
+                                <td colSpan="8" style={{ textAlign: 'right', padding: '10px 14px', color: '#1e293b', fontSize: '12px' }}>
                                     Total Accepted Quantity:
                                 </td>
                                 <td style={{ textAlign: 'center', color: '#0f766e', fontWeight: '700', fontSize: '12px', whiteSpace: 'nowrap' }}>

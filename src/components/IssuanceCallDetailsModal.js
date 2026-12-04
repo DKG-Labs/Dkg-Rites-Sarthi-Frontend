@@ -26,7 +26,7 @@ const IssuanceCallDetailsModal = ({
   const cNo = String(call.call_no || call.callNumber || call.requestId || '').toUpperCase();
   const pType = String(call.product_type || call.productType || '').toUpperCase();
   const stage = String(call.stage || '').toUpperCase();
-  const isProcess = cNo.startsWith('RPP') || cNo.startsWith('EP') || pType.includes('PROCESS') || stage.includes('PROCESS') || pType.includes('RAIL');
+  const isProcess = cNo.startsWith('RPP') || pType.includes('RAIL') || (cNo.startsWith('RP') && (pType.includes('PROCESS') || stage.includes('PROCESS')));
 
   return (
     <div

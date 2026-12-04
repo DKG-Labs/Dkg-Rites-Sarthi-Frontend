@@ -930,7 +930,7 @@
 
 /* Table: rounded shell, pastel header, softer rows */
 .ic-annexures-container .ic-table-wrapper {
-  border-radius: 18px !important; overflow: hidden;
+  border-radius: 18px !important; overflow-x: auto; overflow-y: hidden;
   border: 1px solid rgba(226, 232, 240, 0.9) !important;
   background: rgba(255, 255, 255, 0.9) !important;
   box-shadow: 0 14px 30px -24px rgba(15, 23, 42, 0.3) !important;

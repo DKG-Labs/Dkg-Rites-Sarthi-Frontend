@@ -664,11 +664,7 @@ const RailwayBoardDashboard = () => {
                     <div style={{ padding: '0 0 20px', flex: 1, overflowY: 'auto' }}>
                         {isRitesAdmin ? (
                             <>
-<<<<<<< HEAD
-                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
-=======
-                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
->>>>>>> 3987eff2 (aandpassive)
+                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
                                     setIsRailwayNavOpen(!isRailwayNavOpen);
                                     if (!isRailwayNavOpen) setIsCmDropdownOpen(false);
                                 }}>
@@ -1066,15 +1062,11 @@ const RailwayBoardDashboard = () => {
                                 <UdmRejectionDashboard
                                     mode={(localStorage.getItem('roleName') || '').trim().toLowerCase() === 'railway board' ? 'rb' : 'board'} />
                             ) : activeMainCard === 'active-login' ? (
-<<<<<<< HEAD
-                                <ActiveLoginDashboard />
-                            ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
-                                <ErcMonthlyReport />
-=======
                                 <ActiveLoginDashboard mode="ACTIVE" />
                             ) : activeMainCard === 'passive-login' ? (
                                 <ActiveLoginDashboard mode="PASSIVE" />
->>>>>>> 3987eff2 (aandpassive)
+                            ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
+                                <ErcMonthlyReport />
                             ) : activeMainCard === 'rejection-scrap' ? (
                                 <RailwayBoardRejectionScrap selectedProduct={selectedProduct} />
                             ) : activeMainCard === 'org-structure' ? (

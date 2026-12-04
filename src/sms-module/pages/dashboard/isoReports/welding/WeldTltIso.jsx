@@ -1,7 +1,6 @@
 /* eslint-disable */
 import React, { useRef, useState } from "react";
-import IsoHeader from "../../../../components/DKG_IsoHeader";
-import Subheading from "../sms/Subheading";
+import WeldIsoHeader from "./WeldIsoHeader";
 import { Button, message } from "antd";
 import { useReactToPrint } from "react-to-print";
 import { useSelector } from "react-redux";
@@ -23,7 +22,7 @@ const WeldTltIso = () => {
   const repRef = useRef();
   const handlePrint = useReactToPrint({
     contentRef: repRef,   // react-to-print v3
-    documentTitle: "sms_chemical_analysis", // Set custom filename
+    documentTitle: "weld_transverse_load_test", // Set custom filename
   });
 
   const onFinish = async (formData) => {
@@ -49,24 +48,16 @@ const WeldTltIso = () => {
   return (
     <>
       <SearchFilter showJn onFinish={onFinish} />
-      <div className="a4-container" ref={repRef}>
-        <IsoHeader
-          hinTitle=" वेल्ड किए गए जोड़ों के अनुप्रस्थ भार (ट्रांसवर्स लोड) परीक्षण के लिए प्रारूप"
-          engTitle="FORMAT FOR TRANSVERSE  LOAD TESTING OF WELDED JOINTS <br /> Clause No. 8.5 of ISO:9001:2015"
-          col3AdtnlLine="APPROVED DIVIONAL HEAD"
+      <div className="vi-iso iso-portrait" ref={repRef}>
+        <WeldIsoHeader
+          hinTitle="वेल्ड किए गए जोड़ों के अनुप्रस्थ भार (ट्रांसवर्स लोड) परीक्षण के लिए प्रारूप"
+          engTitle="FORMAT FOR TRANSVERSE LOAD TESTING OF WELDED JOINTS"
+          formatNo="F/CR-BSP/7.5/20/03"
         />
-        <Subheading formatNo=" F/CR-BSP/7.5/20/03" />
+        <div className="vi-iso-fmt">FORMAT NO. F/CR-BSP/7.5/20/03</div>
 
-        <div style={{ overflowX: "auto" }} className="iso-table">
-          <table
-            className="iso-table"
-            border="1"
-            style={{
-              borderCollapse: "collapse",
-              width: "100%",
-              textAlign: "center",
-            }}
-          >
+        <div>
+          <table className="vi-iso-grid">
             <thead>
               <tr>
                 <th colSpan={4} className="cell-style">
@@ -109,7 +100,7 @@ const WeldTltIso = () => {
             </thead>
             <tbody>
               <tr>
-                <td className="cell-style text-left">01.</td>
+                <td className="cell-style text-left">01</td>
                 <td className="cell-style text-left">
                   तिथि, माह और वर्ष /Date, Month and Year
                 </td>
@@ -117,7 +108,7 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">02.</td>
+                <td className="cell-style text-left">02</td>
                 <td className="cell-style text-left">
                   जोड़ (जॉइंट)संख्या /Joint No.
                 </td>
@@ -125,7 +116,7 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">03.</td>
+                <td className="cell-style text-left">03</td>
                 <td className="cell-style text-left">
                   रेल सेक्शन और यू.टी.एस./ Rail Section & UTS
                 </td>
@@ -133,7 +124,7 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">04.</td>
+                <td className="cell-style text-left">04</td>
                 <td className="cell-style text-left">
                   मशीन जिस पर वेल्ड किया गया /Machine on which Welded{" "}
                 </td>
@@ -143,7 +134,7 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">05.</td>
+                <td className="cell-style text-left">05</td>
                 <td className="cell-style text-left">
                   लोड एप्लाइड (टन)/ Load Applied (T){" "}
                 </td>
@@ -151,7 +142,7 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">06.</td>
+                <td className="cell-style text-left">06</td>
                 <td className="cell-style text-left">
                   विक्षेपण (मि.मी.)/ Deflection (mm){" "}
                 </td>
@@ -159,13 +150,13 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">07.</td>
+                <td className="cell-style text-left">07</td>
                 <td className="cell-style text-left">स्पैन (मीटर)/Span (m)</td>
                 <td className="cell-style text-left">{formData.span}</td>
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">08.</td>
+                <td className="cell-style text-left">08</td>
                 <td className="cell-style text-left">
                   टूटा है या नहीं /Broken or not{" "}
                 </td>
@@ -173,9 +164,15 @@ const WeldTltIso = () => {
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
-                <td className="cell-style text-left">09.</td>
+                <td className="cell-style text-left">09</td>
                 <td className="cell-style text-left">टिप्पणियां /Remarks</td>
                 <td className="cell-style text-left">{formData.remark}</td>
+                <td className="cell-style text-left"></td>
+              </tr>
+              <tr>
+                <td className="cell-style text-left">10</td>
+                <td className="cell-style text-left">हस्ताक्षर /Signature</td>
+                <td className="cell-style text-left"></td>
                 <td className="cell-style text-left"></td>
               </tr>
               <tr>
@@ -229,13 +226,13 @@ const WeldTltIso = () => {
           </table>
         </div>
 
-        <Button
-          onClick={handlePrint}
-          className="my-8 w-full mx-auto bg-darkBlueHover text-white"
-        >
-          Print
-        </Button>
       </div>
+      <Button
+        onClick={handlePrint}
+        className="my-8 w-full mx-auto bg-darkBlueHover text-white"
+      >
+        Print
+      </Button>
     </>
   );
 };

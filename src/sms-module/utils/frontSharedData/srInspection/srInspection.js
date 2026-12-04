@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { FileSearchOutlined, EyeOutlined }from '@ant-design/icons';
+import { FileSearchOutlined, EyeOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const SrInspectionHomeTabs = [
     {
@@ -11,7 +11,12 @@ const SrInspectionHomeTabs = [
         title: 'Other Work Station Remarks',
         icon: <FileSearchOutlined />,
         link: "/sms/srInspection/wsRemarks"
-      }
+      },
+    {
+      title: 'ISO Report',
+      icon: <FileTextOutlined />,
+      link: "/sms/iso/sri"
+    },
 ]
 
 export default SrInspectionHomeTabs;

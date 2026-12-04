@@ -21,13 +21,14 @@ import ProcessDefectSummaryCard from '../ProcessDefectSummaryCard';
 import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
+import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
 import TemporaryDpChange from './TemporaryDpChange';
 
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
-const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
+const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report',
     'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
@@ -596,6 +597,15 @@ export const AdminDashboard = () => {
                             <span>Process Defect Summary</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'monthly-report' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('monthly-report')}
+                        >
+                            <i className="fa-solid fa-calendar-days nav-ico" aria-hidden="true"></i>
+                            <span>Monthly Report</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -660,6 +670,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'certificates' && 'Inspection Certificates'}
                         {activeModule === 'ibs-data' && 'IBS Inspection Data'}
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
+                        {activeModule === 'monthly-report' && 'Monthly Report'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -731,6 +742,8 @@ export const AdminDashboard = () => {
                     )}
                     {/* Process Defect Summary: all EP calls, edit/delete without the Process IE limits */}
                     {activeModule === 'process-defect-summary' && <ProcessDefectSummaryCard adminMode />}
+                    {/* ERC Monthly Report: view only here (upload / delete is RITES Admin, checked in backend) */}
+                    {activeModule === 'monthly-report' && <ErcMonthlyReport readOnly />}
 
                     {/* Super Admin only */}
                     {isSuperAdmin && activeModule === 'ic-dates' && <ManageIcDatesForm />}

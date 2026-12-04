@@ -326,22 +326,10 @@ const VisualInspectionForm = () => {
     }
 
     if (fieldName === "serialNo") {
-      if (value.length > 3) {
-        message.error("Serial number should be of length 3.");
-        return;
-      }
-
-      if (value.length < 3) {
-        message.error("Serial number should be of length 3.");
-        return;
-      }
-
-      if (value === "") {
-        setFormData((prev) => ({
-          ...prev,
-          serialNo: "",
-          railId: "",
-        }));
+      // No toast while typing: the field shows "S.No. must be 3 digits" inline (rule on the input).
+      // Rail ID is built only from a complete 3-digit serial number.
+      if ((value || "").length !== 3) {
+        setFormData((prev) => ({ ...prev, serialNo: value, railId: "" }));
         return;
       }
     }
@@ -626,11 +614,15 @@ useEffect(() => {
 
         totalAcceptedLength = totalAcceptedLength + acceptedNo * acceptedLength;
         console.log("TOTACCEPTED LENTH: ", totalAcceptedLength, formData?.stdOffLength)
-        if (totalAcceptedLength > formData?.actualOfferedLength ) {
+        // compare only once Act. Offered Len. is entered (empty was treated as 0, so any acceptance "exceeded" it)
+        const offered = parseFloat(formData?.actualOfferedLength);
+        if (offered > 0 && totalAcceptedLength > offered) {
           // console.log("INSIE IFFFFF")
-          message.error(
-            "Total accepted length is greater than actual offered length. Please check."
-          );
+          // fixed key: one toast that is refreshed, not a new one per keystroke / render
+          message.error({
+            key: "vi-accepted-length-exceeds",
+            content: "Total accepted length is greater than actual offered length. Please check.",
+          });
           setSubmitBtnDisabled(true);
         } else {
           setSubmitBtnDisabled(false);
@@ -903,6 +895,7 @@ useEffect(() => {
               maxLength={3}
               name="serialNo"
               onChange={handleChange}
+              rules={[{ len: 3, message: "S.No. must be 3 digits" }]}
               required
             />
           </div>

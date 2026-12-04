@@ -4,6 +4,7 @@ import {LineChartOutlined, MessageOutlined, ToolOutlined, ExperimentOutlined, Ey
 import FormContainer from '../../../../components/DKG_FormContainer';
 import SubHeader from '../../../../components/DKG_SubHeader';
 import ViOnlineInspection from './ViOnlineInspection';
+import ViDefectAnalysisIso from './ViDefectAnalysisIso';
 import Tab from '../../../../components/DKG_Tab';
 
 const ViIsoMain = () => {
@@ -12,6 +13,11 @@ const ViIsoMain = () => {
             title: "Online Inspection of Long Rails",
             icon: <LineChartOutlined />,
             activeTab: 0
+        },
+        {
+            title: "Defect Analysis (RSM/URM)",
+            icon: <AuditOutlined />,
+            activeTab: 1
         },
         // {
         //     title: "Chemical Analysis ISO Report - 1",
@@ -49,6 +55,14 @@ const ViIsoMain = () => {
                 <div>
                     <h1 className="text-2xl font-semibold text-center">Online Inspection of Long Rails</h1>
                 <ViOnlineInspection />
+                </div>
+            )
+        }
+        {
+            activeTab === 1 && (
+                <div>
+                    <h1 className="text-2xl font-semibold text-center">Defect Analysis For Long Rail Visual Inspection</h1>
+                <ViDefectAnalysisIso />
                 </div>
             )
         }

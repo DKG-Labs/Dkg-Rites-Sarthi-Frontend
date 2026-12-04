@@ -14,7 +14,9 @@ import { endCalibrationDuty } from '../../../../../store/slice/calibrationDutySl
 import { apiCall } from "../../../../../utils/CommonFunctions";
 import GeneralInfo from '../../../../../components/DKG_GeneralInfo';
 import dayjs from "dayjs";
-import { startCalibrationDuty } from '../../../../../store/slice/calibrationDutySlice';
+import { selectCalibrationPlant } from '../../../../../store/slice/calibrationDutySlice';
+import { ORGANISATION_LIST } from '../../../../../utils/railMillDutyRules';
+import { consumeKeepCalibrationPlant } from '../calibrationPlant';
 
 const { instrumentMapping: sampleData } = data;
 
@@ -32,13 +34,6 @@ const CalibrationList = () => {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
 
-  const determineShift = () => {
-    const currentHour = new Date().getHours();
-    if (currentHour >= 6 && currentHour < 14) return 'A';
-    if (currentHour >= 14 && currentHour < 22) return 'B';
-    return 'C';
-  };
-
   const calibrationGeneralInfo = useSelector((state) => state.calibrationDuty);
   const { token, userType } = useSelector((state) => state.auth);
 
@@ -46,25 +41,22 @@ const CalibrationList = () => {
   const canCreateNewCalibration = userType === 'MAIN_ADMIN' || userType === 'LOCAL_ADMIN';
 
 
-  useEffect(() => {
-    const autoStartDuty = async () => {
-      if (!calibrationGeneralInfo?.dutyId) {
-        const currentDate = dayjs().format("DD/MM/YYYY");
-        const shift = determineShift();
-  
-        try {
-          await dispatch(startCalibrationDuty({
-            startDate: currentDate,
-            shift: shift
-          })).unwrap();
-        } catch (error) {
-          console.error("Failed to start duty:", error);
-        }
-      }
-    };
-  
-    autoStartDuty();
-  }, [dispatch, calibrationGeneralInfo?.dutyId]);
+  // Plant is asked every time the tab is opened (kept when coming back from New / Bulk calibration)
+  const plant = calibrationGeneralInfo?.organisation;
+  const [plantPickerOpen, setPlantPickerOpen] = useState(() => !(consumeKeepCalibrationPlant() && plant));
+  const [plantSaving, setPlantSaving] = useState(false);
+
+  const choosePlant = async (organisation) => {
+    setPlantSaving(true);
+    try {
+      await dispatch(selectCalibrationPlant(organisation)).unwrap();
+      setPlantPickerOpen(false);
+    } catch (error) {
+      message.error(error?.message || 'Could not select the plant');
+    } finally {
+      setPlantSaving(false);
+    }
+  };
 
   const populateData = useCallback(async () => {
     const instrumentCategoryList = Object.keys(sampleData).map(inst => {
@@ -76,17 +68,21 @@ const CalibrationList = () => {
 
     setInstrumentCategoryList([...instrumentCategoryList]);
 
+    if (plantPickerOpen || !plant) {
+      setFormData([]);
+      return;
+    }
     try {
       const { data } = await apiCall(
         "GET",
-        `/calibration/getAllLatestCalibrations`,
+        `/calibration/getAllLatestCalibrations?organisation=${encodeURIComponent(plant)}`,
         token
       );
       const { responseData } = data;
 
       setFormData(responseData || [])
     } catch (error) {}
-  }, [token, calibrationGeneralInfo.dutyId]);
+  }, [token, calibrationGeneralInfo.dutyId, plant, plantPickerOpen]);
 
   useEffect(()=> {
     populateData()
@@ -252,6 +248,30 @@ const CalibrationList = () => {
     <FormContainer>
       <SubHeader title="Calibration - List" link="/" />
       <GeneralInfo data={calibrationGeneralInfo} />
+      {plant && !plantPickerOpen && (
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="text-sm text-gray-600">Manufacturing plant: <strong className="text-gray-900">{plant}</strong></span>
+          <button type="button" className="text-sm text-teal-700 underline" onClick={() => setPlantPickerOpen(true)}>Change plant</button>
+        </div>
+      )}
+
+      <Modal
+        title="Select manufacturing plant"
+        open={plantPickerOpen}
+        closable={!!plant}
+        maskClosable={false}
+        keyboard={false}
+        onCancel={() => (plant ? setPlantPickerOpen(false) : navigate('/sms'))}
+        footer={null}
+        width={360}
+      >
+        <p className="text-sm text-gray-600 mb-4">Calibration list and every calibration you save will be for this plant.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {ORGANISATION_LIST.map(o => (
+            <Btn key={o.key} onClick={() => choosePlant(o.key)} disabled={plantSaving} loading={plantSaving}>{o.value}</Btn>
+          ))}
+        </div>
+      </Modal>
 
       <Table
         dataSource={formData}

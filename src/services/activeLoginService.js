@@ -1,7 +1,8 @@
 import { API_BASE_URL, getAuthHeaders, handleResponse } from './apiConfig';
 
-export const getActiveLogins = ({ page = 0, size = 10, search = '' } = {}) => {
-    const params = new URLSearchParams({ page, size });
+// mode: 'ACTIVE' (within 500 m of the mapped plant), 'PASSIVE' (further, or not measurable) or 'ALL'
+export const getActiveLogins = ({ page = 0, size = 10, search = '', mode = 'ACTIVE' } = {}) => {
+    const params = new URLSearchParams({ page, size, mode });
     if (search) params.set('search', search);
     return fetch(`${API_BASE_URL}/api/active-logins?${params}`, { headers: getAuthHeaders() }).then(handleResponse);
 };
@@ -9,12 +10,12 @@ export const getActiveLogins = ({ page = 0, size = 10, search = '' } = {}) => {
 /**
  * Fetches all active logins by paginating through the backend in batches of 100.
  */
-export const getAllActiveLogins = async ({ search = '' } = {}) => {
+export const getAllActiveLogins = async ({ search = '', mode = 'ACTIVE' } = {}) => {
     const all = [];
     let page = 0;
     const size = 100;
     while (true) {
-        const data = await getActiveLogins({ page, size, search });
+        const data = await getActiveLogins({ page, size, search, mode });
         const content = data?.content || [];
         all.push(...content);
         if (!data || page + 1 >= (data.totalPages || 1) || content.length === 0) {

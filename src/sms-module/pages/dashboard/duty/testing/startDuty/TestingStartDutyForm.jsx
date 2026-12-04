@@ -13,6 +13,7 @@ import { message } from 'antd';
 import dayjs from "dayjs";
 import { startQctDuty } from "../../../../../store/slice/qctDutySlice";
 import { startTestingDuty } from "../../../../../store/slice/testingDutySlice";
+import { ORGANISATION_LIST, disableNonDutyDates, shiftsForDate } from "../../../../../utils/railMillDutyRules";
 
 const { shiftList } = data;
 
@@ -23,7 +24,7 @@ const TestingStartDutyForm = () => {
   const dispatch = useDispatch();
   const {dutyId}  = useSelector(state => state.testingDuty);
   const [formData, setFormData] = useState({
-      startDate: currentDate.format(dateFormat), shift: ''
+      startDate: currentDate.format(dateFormat), shift: '', organisation: ''
   });
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
@@ -61,9 +62,15 @@ const TestingStartDutyForm = () => {
         <SubHeader title="Testing - Start Duty" link="/" />
         <FormBody initialValues={formData} onFinish={handleFormSubmit}>
             <div className="grid grid-cols-2 gap-x-2">
-              <CustomDatePicker label="Date" name="startDate" defaultValue={formData.startDate} onChange={handleChange} required />
-                <FormDropdownItem label="Shift" name="shift" formField="shift" dropdownArray={shiftList} visibleField="value" valueField="key" onChange={handleChange} required />
+              <CustomDatePicker label="Date" name="startDate" defaultValue={formData.startDate} disabledDate={disableNonDutyDates} onChange={(fieldName, value) => {
+                // Yesterday allows only shift C: clear a shift that is no longer allowed
+                const allowed = shiftsForDate(value, shiftList).map(s => s.key);
+                setFormData(prev => ({ ...prev, [fieldName]: value, shift: allowed.includes(prev.shift) ? prev.shift : '' }));
+              }} required />
+              <FormDropdownItem label="Shift" name="shift" formField="shift" dropdownArray={shiftsForDate(formData.startDate, shiftList)} visibleField="value" valueField="key" onChange={handleChange} required />
             </div>
+
+            <FormDropdownItem label="Manufacturer" name="organisation" formField="organisation" dropdownArray={ORGANISATION_LIST} visibleField="value" valueField="key" onChange={handleChange} required />
 
             <Btn htmlType="submit" className="flex justify-center mx-auto" loading={submitting} disabled={submitting}>
               {submitting ? "Starting Duty..." : "Start Duty"}

@@ -1,5 +1,5 @@
 /* eslint-disable */
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import SubHeader from "../../../../../components/DKG_SubHeader";
 import data from "../../../../../utils/frontSharedData/VisualInspection/VI.json";
 import FormBody from "../../../../../components/DKG_FormBody";
@@ -14,18 +14,21 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import dayjs from "dayjs"
 import { useDispatch, useSelector } from "react-redux";
 import { startViDuty } from "../../../../../store/slice/viDutySlice";
+import { ORGANISATION_LIST, millsForOrg } from "../../../../../utils/railMillDutyRules";
 
 const { millMaping: sampleData, millsMaping: secSampleData, shiftList, railGradeList, railSectionList } = data;
 
 const currentDate = dayjs();
+const LINE_NUMBERS = ["1", "2", "3", "4", "5", "6"].map(v => ({ key: v, value: v }));
+const JSPL_STD_LENGTH = [{ key: "117", value: "117" }];
 const dateFormat = "DD/MM/YYYY";
 
 const ShiftDetailsForm = () => {
   const [form] = Form.useForm();
     const [millDropdownList, setMillDropdownList] = useState([]);
-    const [lineNumberDropdownList, setLineNumberDropdownList] = useState([]);
     const [stdRailLengthList, setStdRailLengthList] = useState([])
     const navigate = useNavigate();
+    const [submitting, setSubmitting] = useState(false);
 
     const dispatch = useDispatch();
     const { dutyId } = useSelector((state) => state.viDuty);
@@ -33,6 +36,7 @@ const ShiftDetailsForm = () => {
     const [formData, setFormData] = useState({
         startDate: currentDate.format(dateFormat),
         shift: '',
+        organisation: '',
         mill: '',
         lineNo: '',
         railGrade: '',
@@ -60,29 +64,26 @@ const ShiftDetailsForm = () => {
       populateData()
     }, [])
     
-    useEffect(()=>{
-    if(sampleData[formData.mill]){
-        const lineNumberDropdownList = sampleData[formData.mill].map(mill => {
-        return {
-            key: mill,
-            value: mill
-        }
-        })
-        setLineNumberDropdownList([...lineNumberDropdownList])
-    }
-    }, [formData.mill, millDropdownList])
 
     const handleFormSubmit = async () => {
+        if (submitting) return;
+        setSubmitting(true);
         try{
           // Map startDate to date for API compatibility
           const payload = { ...formData, date: formData.startDate };
           await dispatch(startViDuty(payload)).unwrap();
           navigate('/sms/visual/home');
-        }catch(error){}
+        }catch(error){
+          message.error(error?.message || (typeof error === "string" ? error : "Failed to start duty."));
+        }finally{
+          setSubmitting(false);
+        }
     };
 
     useEffect(()=>{
-        if(secSampleData[formData.mill]){
+        if(formData.organisation === "JSPL"){
+          setStdRailLengthList(JSPL_STD_LENGTH)
+        } else if(secSampleData[formData.mill]){
           const stdRailLengthList = secSampleData[formData.mill].map(mill => {
             return {
               key: mill,
@@ -91,17 +92,23 @@ const ShiftDetailsForm = () => {
           })
           setStdRailLengthList([...stdRailLengthList])
         }
-    }, [formData.mill, millDropdownList])
+    }, [formData.mill, formData.organisation, millDropdownList])
 
     const handleChange = (fieldName, value) => {
+
+      if(fieldName === "organisation"){
+        // JSPL: only the URM mill and 117 m std. offered length
+        const jspl = value === "JSPL";
+        setFormData((prev) => ({ ...prev, organisation: value, mill: jspl ? "URM" : "", stdOffLength: jspl ? "117" : null }));
+        return;
+      }
 
       if(fieldName === "mill"){
         setFormData((prev) => {
           return {
             ...prev,
             [fieldName]: value,
-            lineNo: null,
-            stdOffLength: null
+            stdOffLength: prev.organisation === "JSPL" ? "117" : null
           };
         });
         return;
@@ -135,9 +142,11 @@ const ShiftDetailsForm = () => {
                 <FormDropdownItem label="Shift" name="shift" formField="shift" dropdownArray={shiftList} visibleField="value" valueField="key" onChange={handleChange} required />
             </div>
 
+            <FormDropdownItem label="Manufacturer" name="organisation" formField="organisation" dropdownArray={ORGANISATION_LIST} valueField="key" visibleField="value" onChange={handleChange} required />
+
             <div className="grid grid-cols-2 gap-x-2">
-                <FormDropdownItem label='Mill' name='mill' formField="mill" dropdownArray={millDropdownList} valueField={'key'} visibleField={'value'} onChange={handleChange} required />
-                <FormDropdownItem label ='Line Number' name='lineNo' formField="lineNo" dropdownArray={lineNumberDropdownList} valueField={'key'} visibleField={'value'} onChange = {handleChange} required />
+                <FormDropdownItem label='Mill' name='mill' formField="mill" dropdownArray={millsForOrg(formData.organisation, millDropdownList)} disabled={!formData.organisation} valueField={'key'} visibleField={'value'} onChange={handleChange} required />
+                <FormDropdownItem label ='Line Number' name='lineNo' formField="lineNo" dropdownArray={LINE_NUMBERS} valueField={'key'} visibleField={'value'} onChange = {handleChange} required />
             </div>
 
             <div className="grid grid-cols-2 gap-x-2">
@@ -147,36 +156,30 @@ const ShiftDetailsForm = () => {
 
             <div className="grid grid-cols-2 gap-x-2">
                 <FormDropdownItem label="Std. offered Rail Length" name='stdOffLength' formField="stdOffLength" dropdownArray={stdRailLengthList} visibleField={'value'} valueField={'key'} onChange={handleChange} required />
-// eslint-disable-next-line react/jsx-pascal-case
                 <DKG_UserDropdownItem
                     label='Add Other RITES IE'
                     name='ieName1'
                     formField='ieName1'
                     onChange={handleChange}
-                    value={formData.ieName1}
-                    excludeUserIds={[formData.ieName2, formData.ieName3].filter(Boolean)}
+                    excludeValues={[formData.ieName2, formData.ieName3].filter(Boolean)}
                     required
                 />
             </div>
 
             <div className="grid grid-cols-2 gap-x-2">
-// eslint-disable-next-line react/jsx-pascal-case
                 <DKG_UserDropdownItem
                     label='Add Other RITES IE (2)'
                     name='ieName2'
                     formField='ieName2'
                     onChange={handleChange}
-                    value={formData.ieName2}
-                    excludeUserIds={[formData.ieName1, formData.ieName3].filter(Boolean)}
+                    excludeValues={[formData.ieName1, formData.ieName3].filter(Boolean)}
                 />
-// eslint-disable-next-line react/jsx-pascal-case
                 <DKG_UserDropdownItem
                     label='Add Other RITES IE (3)'
                     name='ieName3'
                     formField='ieName3'
                     onChange={handleChange}
-                    value={formData.ieName3}
-                    excludeUserIds={[formData.ieName1, formData.ieName2].filter(Boolean)}
+                    excludeValues={[formData.ieName1, formData.ieName2].filter(Boolean)}
                 />
             </div>
             
@@ -186,8 +189,8 @@ const ShiftDetailsForm = () => {
             </div>
 
             <FormInputItem label='Add Name of RCL IE (3)' name='rclIeName3' onChange={handleChange}/>
-            <Btn htmlType="submit" className="flex justify-center mx-auto">
-                Start Duty
+            <Btn htmlType="submit" className="flex justify-center mx-auto" loading={submitting} disabled={submitting}>
+                {submitting ? "Starting Duty..." : "Start Duty"}
             </Btn>
         </Form>
     </FormContainer>

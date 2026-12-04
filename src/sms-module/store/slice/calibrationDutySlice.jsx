@@ -8,6 +8,7 @@ const initialState = {
     date: null,
     startTime: null,
     shift: null,
+    organisation: null,
 }
 
 const calibrationDutySlice = createSlice({
@@ -25,6 +26,7 @@ const calibrationDutySlice = createSlice({
             state.date = payload?.date;
             state.startTime = payload?.startTime;
             state.shift = payload?.shift;
+            state.organisation = payload?.organisation;
             state.dutyId = payload?.dutyId
         })
         .addCase(startCalibrationDuty.rejected, (state, action) => {
@@ -40,11 +42,20 @@ const calibrationDutySlice = createSlice({
             state.date = null;
             state.startTime = null;
             state.shift = null;
+            state.organisation = null;
             state.dutyId = null;
         })
         .addCase(endCalibrationDuty.rejected, (state, action) => {
             state.loading = false;
             state.error = action.error.message;
+        })
+        .addCase(selectCalibrationPlant.fulfilled, (state, action) => {
+            const {payload} = action;
+            state.date = payload?.date;
+            state.startTime = payload?.startTime;
+            state.shift = payload?.shift;
+            state.organisation = payload?.organisation;
+            state.dutyId = payload?.dutyId;
         })
         .addCase(getOngoingCalibrationDutyDtls.pending, (state) => {
             state.loading = true;
@@ -56,6 +67,7 @@ const calibrationDutySlice = createSlice({
             state.date = payload?.date;
             state.startTime = payload?.startTime;
             state.shift = payload?.shift;
+            state.organisation = payload?.organisation;
             state.dutyId = payload?.dutyId
         })
         .addCase(getOngoingCalibrationDutyDtls.rejected, (state, action) => {
@@ -92,6 +104,16 @@ export const endCalibrationDuty = createAsyncThunk(
         catch(error){
 
         }
+    }
+)
+
+/** Plant (BSP / JSPL) for this Calibration session; starts a duty when none is open. */
+export const selectCalibrationPlant = createAsyncThunk(
+    "calibrationDuty/selectCalibrationPlant",
+    async (organisation, {getState}) => {
+        const {token} = getState().auth;
+        const {data} = await apiCall("POST", "/calibration/selectPlant", token, { organisation });
+        return data?.responseData;
     }
 )
 

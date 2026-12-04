@@ -108,12 +108,11 @@ export const UserList = ({ users = [], roles = [], loading, onEdit, onDelete, on
                 return userRoles.some(r => {
                     const rLower = r.toLowerCase();
                     const mappedLower = (ROLE_MAPPING[r] || r).toLowerCase();
-                    return rLower === targetRole 
-                        || mappedLower === targetRole 
-                        || rLower === targetMapped 
-                        || mappedLower === targetMapped 
-                        || rLower.includes(targetRole) 
-                        || mappedLower.includes(targetRole);
+                    // exact role only: "IE" must not also match "Process IE", "Main IE", "R Main IE" …
+                    return rLower === targetRole
+                        || mappedLower === targetRole
+                        || rLower === targetMapped
+                        || mappedLower === targetMapped;
                 });
             });
         }

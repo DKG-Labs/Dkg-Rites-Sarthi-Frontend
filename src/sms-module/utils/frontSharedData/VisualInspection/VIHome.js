@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { FileSearchOutlined, EyeOutlined }from '@ant-design/icons';
+import { FileSearchOutlined, EyeOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const visualHomeTabs = [
     {
@@ -22,6 +22,11 @@ const visualHomeTabs = [
     //   icon: <PieChartOutlined />,
     //   link: "/sms/stage/testSampleMarkingList"
     // },
+    {
+      title: 'ISO Report',
+      icon: <FileTextOutlined />,
+      link: "/sms/iso/vi"
+    },
 ]
 
 export default visualHomeTabs;

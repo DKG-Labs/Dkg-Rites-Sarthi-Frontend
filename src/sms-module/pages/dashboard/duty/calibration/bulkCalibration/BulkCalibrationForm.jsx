@@ -1,5 +1,6 @@
 /* eslint-disable */
 import React, { useState, useEffect, useCallback } from "react";
+import { keepCalibrationPlant } from "../calibrationPlant";
 import FormContainer from "../../../../../components/DKG_FormContainer";
 import SubHeader from "../../../../../components/DKG_SubHeader";
 import GeneralInfo from "../../../../../components/DKG_GeneralInfo";
@@ -77,6 +78,7 @@ const BulkCalibrationForm = () => {
   }, [populateData]);
 
   const calibrationGeneralInfo = useSelector((state) => state.calibrationDuty);
+  useEffect(() => { keepCalibrationPlant(); }, []); // back to the list keeps the plant
   const { token } = useSelector((state) => state.auth);
 
   const [form] = Form.useForm();
@@ -157,7 +159,7 @@ const BulkCalibrationForm = () => {
     try {
       const { data } = await apiCall(
         "GET",
-        "/calibration/getAllLatestCalibrations",
+        `/calibration/getAllLatestCalibrations?organisation=${encodeURIComponent(calibrationGeneralInfo?.organisation || '')}`,
         token
       );
 

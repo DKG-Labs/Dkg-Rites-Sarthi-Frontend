@@ -86,7 +86,7 @@ const ChemicalAnalysis = () => {
     contentRef: repRef,   // react-to-print v3
     documentTitle: "sms_chemical_analysis_page1",
     // print on A4 landscape, same layout with or without data
-    pageStyle: "@page { size: A4 landscape; margin: 8mm; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+    pageStyle: "@page { size: A4 landscape; margin: 0; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
   });
 
   return (

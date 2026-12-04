@@ -10,6 +10,28 @@ import './LoginPage.css';
  * Redesigned Login Page Component
  * Matches the requested landing page UI
  */
+const ROLE_ICONS = {
+  'user-tie': '<circle cx="12" cy="7" r="4"/><path d="M5 21v-1a7 7 0 0 1 14 0v1"/><path d="M12 14l-1.5 4L12 20l1.5-2z"/>',
+  'building': '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+  'clipboard-check': '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/>',
+  'headset': '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1"/><rect x="17" y="13" width="4" height="6" rx="1"/><path d="M19 19a3 3 0 0 1-3 3h-3"/>',
+  'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>',
+  'chart-line': '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  'train': '<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 14h.01M15 14h.01M8 21l2-4M16 21l-2-4"/>',
+  'industry': '<path d="M3 21V10l6 4V10l6 4V5h6v16z"/><path d="M7 17h2M12 17h2M17 17h2"/>',
+  'chart-column': '<path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/>',
+  'inbox': '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+  'user-gear': '<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a7 7 0 0 1 10-6.3"/><circle cx="18" cy="17" r="2.5"/><path d="M18 13v1.5M18 19.5V21M14 17h1.5M20.5 17H22"/>',
+  'user-shield': '<circle cx="10" cy="8" r="4"/><path d="M3 21v-1a7 7 0 0 1 9-6.7"/><path d="M18 13l4 1.5V17c0 2.5-2 4-4 4.5-2-.5-4-2-4-4.5v-2.5z"/>',
+};
+
+/** Line icon for a workspace card (inline SVG – the login page does not load an icon font). */
+const RoleIcon = ({ name }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: ROLE_ICONS[name] || ROLE_ICONS.user }} />
+);
+
 const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -319,9 +341,9 @@ const LoginPage = () => {
       const foundRole = roles.find(r => r === 'CM' || r === 'Control Manager' || r === 'Controlling Manager');
       options.push({
         id: 'cm_option',
-        label: 'Controlling Manager Dashboard',
-        description: 'Access Controlling Manager modules',
-        icon: '📊',
+        label: 'Controlling Manager',
+        description: 'Calls, IE allocation, approvals and reports',
+        icon: 'user-tie',
         roleToStore: foundRole
       });
       seenConsolidated.add('CM');
@@ -333,9 +355,9 @@ const LoginPage = () => {
     if (roles.includes('SBU Head')) {
       options.push({
         id: 'sbu_head_option',
-        label: 'SBU Head Dashboard',
-        description: 'Access SBU Head modules',
-        icon: '🏢',
+        label: 'SBU Head',
+        description: 'Diversion approvals and business-unit reports',
+        icon: 'building',
         roleToStore: 'SBU Head'
       });
       seenConsolidated.add('SBU Head');
@@ -349,8 +371,8 @@ const LoginPage = () => {
       options.push({
         id: 'ie_option',
         label: ercLabel,
-        description: ieRole === 'Process IE' ? 'Access ERC Process IE modules' : 'Access ERC Main IE modules',
-        icon: '🛠️',
+        description: ieRole === 'Process IE' ? 'ERC process inspection calls' : 'ERC raw material and final inspection calls',
+        icon: 'clipboard-check',
         roleToStore: ieRole
       });
       seenConsolidated.add('IE');
@@ -361,9 +383,9 @@ const LoginPage = () => {
     if (roles.includes('RIO Help Desk')) {
       options.push({
         id: 'rio_option',
-        label: 'Call Desk Dashboard',
-        description: 'Access RIO Help Desk / Call Desk modules',
-        icon: '📞',
+        label: 'Call Desk',
+        description: 'Verify, register and assign inspection calls',
+        icon: 'headset',
         roleToStore: 'RIO Help Desk'
       });
       seenConsolidated.add('RIO Help Desk');
@@ -376,8 +398,8 @@ const LoginPage = () => {
       options.push({
         id: 'sleeper_option',
         label: sleeperLabel,
-        description: sleeperRole === 'Main IE' ? 'Access Sleeper Main IE modules' : 'Access Sleeper Process IE modules',
-        icon: '🚄',
+        description: sleeperRole === 'Main IE' ? 'Sleeper inspection calls' : 'Sleeper process inspection',
+        icon: 'clipboard-check',
         roleToStore: sleeperRole
       });
       seenConsolidated.add('Sleeper Process IE');
@@ -393,8 +415,8 @@ const LoginPage = () => {
       options.push({
         id: 'railpad_option',
         label: isDual ? 'Rail Pad Main IE & Rail Pad Process IE' : (isProcessOnly ? 'Rail Pad Process IE' : 'Rail Pad Main IE'),
-        description: isDual ? 'Access Rail Pad Main IE & Process IE modules' : (isProcessOnly ? 'Access Rail Pad Process IE platform' : 'Access Rail Pad Main IE modules'),
-        icon: '🛤️',
+        description: isDual ? 'Rail Pad main and process inspection' : (isProcessOnly ? 'Rail Pad process inspection' : 'Rail Pad inspection calls'),
+        icon: 'clipboard-check',
         roleToStore: (railpadRoles.length > 0 ? railpadRoles : ['Railpad IE']).join(',')
       });
       seenConsolidated.add('Railpad IE');
@@ -405,34 +427,42 @@ const LoginPage = () => {
     // Handle any other roles that aren't part of the specific consolidation requirement
     roles.forEach(r => {
       if (!seenConsolidated.has(r) && r) {
-        let label = `${r} Dashboard`;
-        let description = `Access ${r} platform`;
-        let icon = '👤';
+        let label = r;
+        let description = 'Open workspace';
+        let icon = 'user';
         if (r === 'Rites Admin' || r === 'Rites ADMin') {
-          label = 'Railway Board Dashboard';
-          description = 'Access Railway Board Dashboard as Administrator';
-          icon = '🛤️';
+          label = 'Rites Management';
+          description = 'All-India ERC, Sleeper and Rail Pad dashboards';
+          icon = 'chart-line';
         } else if (r === 'RAILWAY_BOARD' || r === 'Railway Board' || r === 'ZONAL RAILWAY' || r === 'Zonal Railway') {
-          label = 'Railway Board Dashboard';
-          description = 'Access Railway Board Dashboard';
-          icon = '🛤️';
+          label = 'Railway Board';
+          description = 'Inspection status, quality and PO reports';
+          icon = 'train';
         } else if (r === 'R Process IE' || r === 'Rail SMS') {
           // Rail-mill process role: stored as 'R Process IE', shown as 'Rail Process IE' (not the Rail Pad role)
-          label = 'Rail Process IE Dashboard';
-          description = 'Access Rail Process IE platform';
-          icon = '🛤️';
+          label = 'Rail Process IE';
+          description = 'Rail mill duty records (SMS)';
+          icon = 'industry';
         } else if (r === 'R Main IE') {
-          label = 'Rail Main IE Dashboard';
-          description = 'Access Rail Main IE platform';
-          icon = '🛤️';
+          label = 'Rail Main IE';
+          description = 'Rail mill inspection';
+          icon = 'industry';
         } else if (r === 'R Analyst') {
-          label = 'Rail Analyst Dashboard';
-          description = 'View rail-mill reports (SMS records and ISO reports)';
-          icon = '📊';
+          label = 'Rail Analyst';
+          description = 'Rail mill SMS records and ISO reports';
+          icon = 'chart-column';
         } else if (r === 'Complaint Cell') {
-          label = 'Complaint Cell Dashboard';
-          description = 'UDM / IMMS consignee rejections — forward to CM or close';
-          icon = '📮';
+          label = 'Complaint Cell';
+          description = 'UDM / IMMS consignee rejections';
+          icon = 'inbox';
+        } else if (r === 'Admin') {
+          label = 'Admin';
+          description = 'Users, IE mapping and certificates';
+          icon = 'user-gear';
+        } else if (r === 'Super Admin') {
+          label = 'Super Admin';
+          description = 'Admin plus IC date, DP and quantity corrections';
+          icon = 'user-shield';
         }
         options.push({
           id: r,
@@ -446,7 +476,7 @@ const LoginPage = () => {
 
     if (options.length > 1) {
       // Multiple valid dashboard options found, show selection UI
-      setRoleOptions(options);
+      setRoleOptions([...options].sort((x, y) => x.label.localeCompare(y.label)));
       setPendingUserData(userData);
       setShowRoleSelection(true);
     } else if (options.length === 1) {
@@ -773,12 +803,12 @@ const LoginPage = () => {
                           className="role-option-card"
                           onClick={() => handleSelectRole(option)}
                         >
-                          <div className="role-option-icon">{option.icon}</div>
+                          <div className="role-option-icon" aria-hidden="true"><RoleIcon name={option.icon} /></div>
                           <div className="role-option-info">
                             <span className="role-option-label">{option.label}</span>
                             <span className="role-option-desc">{option.description}</span>
                           </div>
-                          <div className="role-option-arrow">→</div>
+                          <div className="role-option-arrow" aria-hidden="true" />
                         </button>
                       ))}
                     </div>

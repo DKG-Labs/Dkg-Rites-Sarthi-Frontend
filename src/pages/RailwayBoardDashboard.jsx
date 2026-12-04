@@ -870,6 +870,11 @@ const RailwayBoardDashboard = () => {
                                     </div>
                                 )}
                                 {selectedProduct === 'ERC' && (
+                                    <div className={`nav-item ${activeMainCard === 'monthly-report' ? 'active' : ''}`} onClick={() => handleSwitchTab('monthly-report')}>
+                                        <i className="fa-solid fa-calendar-days"></i> {!isSidebarCollapsed && <span>Monthly Report</span>}
+                                    </div>
+                                )}
+                                {selectedProduct === 'ERC' && (
                                     <div className={`nav-item ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')}>
                                         <i className="fa-solid fa-chart-line"></i> {!isSidebarCollapsed && <span>SQC Analysis</span>}
                                     </div>
@@ -1066,7 +1071,7 @@ const RailwayBoardDashboard = () => {
                             ) : activeMainCard === 'passive-login' ? (
                                 <ActiveLoginDashboard mode="PASSIVE" />
                             ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
-                                <ErcMonthlyReport />
+                                <ErcMonthlyReport readOnly={!isRitesAdmin} />
                             ) : activeMainCard === 'rejection-scrap' ? (
                                 <RailwayBoardRejectionScrap selectedProduct={selectedProduct} />
                             ) : activeMainCard === 'org-structure' ? (

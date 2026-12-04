@@ -130,7 +130,7 @@ const VerificationIso = () => {
     contentRef: repRef,   // react-to-print v3
     documentTitle: "sms_verification_iso_report",
     // print on A4 portrait, same layout with or without data
-    pageStyle: "@page { size: A4 portrait; margin: 10mm; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+    pageStyle: "@page { size: A4 portrait; margin: 0; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
   });
 
   const {token} = useSelector(state => state.auth);

@@ -1,5 +1,5 @@
 /* eslint-disable */
-import { FileSearchOutlined, EyeOutlined, PieChartOutlined }from '@ant-design/icons';
+import { FileSearchOutlined, EyeOutlined, PieChartOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const weldingHomeTabs = [
     {
@@ -21,6 +21,11 @@ const weldingHomeTabs = [
         title: 'Shift Summary',
         icon: <PieChartOutlined />,
         link: "/sms/welding/shiftSummary"
+    },
+    {
+      title: 'ISO Report',
+      icon: <FileTextOutlined />,
+      link: "/sms/iso/welding"
     },
 ]
 

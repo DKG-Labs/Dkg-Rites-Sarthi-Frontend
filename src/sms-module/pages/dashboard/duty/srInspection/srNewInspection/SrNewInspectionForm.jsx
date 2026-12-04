@@ -14,6 +14,7 @@ import { PlusOutlined } from '@ant-design/icons';
 import { regexMatch } from "../../../../../utils/Constants";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiCall } from '../../../../../utils/CommonFunctions';
+import { ORGANISATION_LIST } from '../../../../../utils/railMillDutyRules';
 import { FilterFilled, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 
 const { railSectionList, railGradeList, defectList } = data;
@@ -31,7 +32,9 @@ const SrNewInspectionForm = () => {
 
   const edittable = Object.keys(data).length !== 0;
   const navigate = useNavigate();
+  const sriDuty = useSelector((state) => state.sriDuty);
   const [formData, setFormData] = useState({
+    organisation: sriDuty?.organisation || null, // manufacturer, defaults to the duty's
     railSectionInspected: null,
     railGradeInspected: null, 
     remarks: null, 
@@ -358,6 +361,7 @@ const SrNewInspectionForm = () => {
         <div className='grid grid-cols-1 md:grid-cols-2 sm:grid-cols-2 gap-x-4'>
           <FormDropdownItem label='Rail Section Inspected' name='railSectionInspected' formField="railSectionInspected" dropdownArray={railSectionList} valueField='key' visibleField='value' onChange={handleChange} className='w-full'  disabled={edittable} />
           <FormDropdownItem label ='Rail Grade Inspected' name='railGradeInspected' formField="railGradeInspected" dropdownArray={railGradeList} valueField='key' visibleField='value' onChange = {handleChange} className='w-full'  disabled={edittable} />
+          <FormDropdownItem label='Manufacturer' name='organisation' formField="organisation" dropdownArray={ORGANISATION_LIST} valueField='key' visibleField='value' onChange={handleChange} className='w-full' required />
         </div>
 
         <h3 className="font-semibold !text-xl mb-2">

@@ -30,7 +30,7 @@ const RawMaterialInventory = ({ displayMode = 'inline', onBack }) => {
             const aggregateStock = (data, name, unit, capacity, color) => {
                 const items = data.responseData || [];
                 const latest = items[0] || {};
-                const totalStock = items.reduce((sum, item) => sum + (parseFloat(item.quantity) || 0), 0);
+                const totalStock = items.reduce((sum, item) => sum + (parseFloat(item.quantity ?? item.totalQtyReceived ?? item.totalQuantity) || 0), 0);
 
                 return {
                     id: name,

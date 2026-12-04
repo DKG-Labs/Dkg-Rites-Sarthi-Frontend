@@ -14,81 +14,45 @@ const RM_CATEGORIES = [
 ];
 
 const RMInventoryManagement = () => {
-    const { dutyUnit, userId } = useShift();
-    const effectiveUserId = userId || localStorage.getItem('userId');
+    const { dutyUnit } = useShift();
     const [loading, setLoading] = useState(false);
     const [inventoryData, setInventoryData] = useState([]);
-    const [pendingVerifications, setPendingVerifications] = useState({});
     const [selectedRm, setSelectedRm] = useState(null);
+    const [loadError, setLoadError] = useState(null);
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [dutyUnit]); // eslint-disable-line
 
+    // Single lightweight call: stock (SQL SUM) + pending incoming / consumption counts per material.
     const loadData = async () => {
         setLoading(true);
+        setLoadError(null);
         try {
-            // 1. Fetch stock data (fast)
-            const [cementRes, htsRes, aggregateRes, sgciRes] = await Promise.all([
-                apiService.getAllCementInventory().catch(() => ({ responseData: [] })),
-                apiService.getAllHtsWireInventory().catch(() => ({ responseData: [] })),
-                apiService.getAllAggregateInventory().catch(() => ({ responseData: [] })),
-                apiService.getAllSgciInventory().catch(() => ({ responseData: [] })),
-            ]);
-
-            const calcStock = (res) => {
-                const items = res?.responseData || [];
-                return items.reduce((sum, item) => sum + (parseFloat(item.quantity) || 0), 0);
-            };
-
-            const stockMap = {
-                'cement': calcStock(cementRes),
-                'hts': calcStock(htsRes),
-                'aggregate': calcStock(aggregateRes),
-                'sgci': calcStock(sgciRes),
-                'dowel': 4500, // Mock for missing API
-                'admixture': 2300 // Mock for missing API
-            };
-
-            // Set initial data with stocks (pending = 0)
-            const initialData = RM_CATEGORIES.map(cat => {
-                const stock = stockMap[cat.id] || 0;
+            const res = await apiService.getRmInventorySummary(dutyUnit);
+            const summary = res?.responseData || {};
+            setInventoryData(RM_CATEGORIES.map(cat => {
+                const s = summary[cat.id] || {};
+                const stock = Number(s.currentStock) || 0;
                 return {
                     ...cat,
-                    currentStock: stock,
-                    pendingProcurement: 0,
-                    pendingConsumption: Math.floor(Math.random() * 3), // Mock data for missing Consumption API
+                    currentStock: Math.round(stock * 100) / 100,
+                    pendingProcurement: Number(s.pendingProcurement) || 0,
+                    pendingConsumption: Number(s.pendingConsumption) || 0,
                     status: stock < (cat.capacity * 0.2) ? 'Low' : 'OK'
                 };
-            });
-            setInventoryData(initialData);
-            setLoading(false); // Render immediately!
-
-            // 2. Fetch pending workflow transitions asynchronously
-            (async () => {
-                try {
-                    const pendingRes = await apiService.getAllPendingWorkflowTransitions('IE', effectiveUserId, dutyUnit);
-                    const pendingList = Array.isArray(pendingRes) ? pendingRes : (pendingRes?.responseData || []);
-                    
-                    const pendingCounts = {};
-                    pendingList.forEach(item => {
-                        pendingCounts[item.moduleId] = (pendingCounts[item.moduleId] || 0) + 1;
-                    });
-
-                    setInventoryData(prev => prev.map(cat => ({
-                        ...cat,
-                        pendingProcurement: pendingCounts[cat.moduleId] || 0
-                    })));
-                } catch (error) {
-                    console.error("Failed to load pending transitions:", error);
-                }
-            })();
-
+            }));
         } catch (error) {
-            console.error("Failed to load inventory data:", error);
+            setInventoryData([]);
+            setLoadError(error.message || 'Failed to load RM inventory summary.');
+        } finally {
             setLoading(false);
         }
     };
+
+    if (loadError) {
+        return <div style={{ padding: '3rem', textAlign: 'center', color: '#dc2626' }}>⚠️ {loadError}</div>;
+    }
 
     if (loading) {
         return <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>Loading Inventory Data...</div>;

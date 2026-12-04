@@ -664,7 +664,7 @@ const RailwayBoardDashboard = () => {
                     <div style={{ padding: '0 0 20px', flex: 1, overflowY: 'auto' }}>
                         {isRitesAdmin ? (
                             <>
-                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
+                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
                                     setIsRailwayNavOpen(!isRailwayNavOpen);
                                     if (!isRailwayNavOpen) setIsCmDropdownOpen(false);
                                 }}>
@@ -745,6 +745,9 @@ const RailwayBoardDashboard = () => {
                                         </div>
                                         <div className={`report-link ${activeMainCard === 'active-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('active-login')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-id-card" style={{ marginRight: '8px' }}></i>Active Login
+                                        </div>
+                                        <div className={`report-link ${activeMainCard === 'passive-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('passive-login')} style={{ fontSize: '15px' }}>
+                                            <i className="fa-solid fa-user-clock" style={{ marginRight: '8px' }}></i>Passive Login
                                         </div>
                                     </div>
                                 )}
@@ -889,6 +892,9 @@ const RailwayBoardDashboard = () => {
                                 <div className={`nav-item ${activeMainCard === 'active-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('active-login')}>
                                     <i className="fa-solid fa-id-card"></i> {!isSidebarCollapsed && <span>Active Login</span>}
                                 </div>
+                                <div className={`nav-item ${activeMainCard === 'passive-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('passive-login')}>
+                                    <i className="fa-solid fa-user-clock"></i> {!isSidebarCollapsed && <span>Passive Login</span>}
+                                </div>
                             </>
                         )}
 
@@ -903,7 +909,7 @@ const RailwayBoardDashboard = () => {
                 {/* MAIN */}
                 <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* GLOBAL PRODUCT SELECTION - Above everything */}
-                    {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' ? (
+                    {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' && activeMainCard !== 'passive-login' ? (
                         <div className="sub-tabs rb-glass-bar" style={{ padding: '0 24px', marginTop: '24px', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button className={`sub-tab-btn ${selectedProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedProduct('ERC')}>ERC</button>
@@ -1056,7 +1062,9 @@ const RailwayBoardDashboard = () => {
                                 <UdmRejectionDashboard
                                     mode={(localStorage.getItem('roleName') || '').trim().toLowerCase() === 'railway board' ? 'rb' : 'board'} />
                             ) : activeMainCard === 'active-login' ? (
-                                <ActiveLoginDashboard />
+                                <ActiveLoginDashboard mode="ACTIVE" />
+                            ) : activeMainCard === 'passive-login' ? (
+                                <ActiveLoginDashboard mode="PASSIVE" />
                             ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
                                 <ErcMonthlyReport />
                             ) : activeMainCard === 'rejection-scrap' ? (

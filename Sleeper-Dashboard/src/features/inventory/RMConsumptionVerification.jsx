@@ -190,6 +190,8 @@ const RMConsumptionVerification = ({ rmCategory }) => {
     const [error, setError] = useState(null);
     const [records, setRecords] = useState([]);
     const [totalItems, setTotalItems] = useState(0);
+    const [pendingTotal, setPendingTotal] = useState(null);
+    const [verifiedTotal, setVerifiedTotal] = useState(null);
 
     // Pagination
     const [page, setPage] = useState(0);
@@ -219,6 +221,8 @@ const RMConsumptionVerification = ({ rmCategory }) => {
         }
     };
 
+    // One API per tab: Pending → pending workflow API, Verified → completed workflow API.
+    // The backend attaches the consumption details (date, RM, qty …) to each workflow row.
     const loadData = useCallback(async () => {
         if (!effectivePlantId) {
             setError('Plant ID not found. Please ensure your duty is active.');
@@ -227,81 +231,35 @@ const RMConsumptionVerification = ({ rmCategory }) => {
         setLoading(true);
         setError(null);
         try {
-            const materialName = getMaterialNameForCategory(rmCategory?.id);
-            const consumptionModuleId = getModuleIdForMaterial(materialName);
+            const moduleId = getModuleIdForMaterial(getMaterialNameForCategory(rmCategory?.id));
+            const res = activeTab === 'pending'
+                ? await apiService.getAllPendingWorkflowTransitionsModuleWise('IE', moduleId, effectivePlantId, page, pageSize)
+                : await apiService.getAllCompletedWorkflowTransitionsModuleWise(moduleId, effectivePlantId, page, pageSize);
 
-            // Fetch consumption records for THIS material + pending/completed transitions for THIS module
-            const [consumptionRes, pendingTransitionsRes, completedTransitionsRes] = await Promise.all([
-                apiService.getRMConsumptionByPlantAndMaterial(effectivePlantId, materialName, page, pageSize),
-                apiService.getAllPendingWorkflowTransitionsModuleWise('IE', consumptionModuleId, 0, 1000)
-                    .catch(() => ({ responseData: [] })),
-                apiService.getAllCompletedWorkflowTransitionsModuleWise(consumptionModuleId, 0, 1000)
-                    .catch(() => ({ responseData: [] })),
-            ]);
-
-            const parseList = (res) => {
-                if (Array.isArray(res)) return res;
-                if (Array.isArray(res?.responseData)) return res.responseData;
-                if (Array.isArray(res?.responseData?.content)) return res.responseData.content;
-                return [];
-            };
-
-            const pendingList = parseList(pendingTransitionsRes);
-            const completedList = parseList(completedTransitionsRes);
-
-            // Build map: requestId -> workflowTransitionId (for pending)
-            const pendingTransitionMap = {};
-            pendingList.forEach(t => {
-                if (t.requestId != null) {
-                    pendingTransitionMap[String(t.requestId)] = {
-                        workflowTransitionId: t.workflowTransitionId,
-                        moduleId: t.moduleId,
-                    };
-                }
-            });
-
-            // Build set: requestIds that are COMPLETED (verified/rejected)
-            const completedRequestIds = new Set();
-            const completedInfoMap = {}; // requestId -> { action, remarks }
-            completedList.forEach(t => {
-                if (t.requestId != null) {
-                    completedRequestIds.add(String(t.requestId));
-                    completedInfoMap[String(t.requestId)] = {
-                        action: t.action,
-                        verifiedStatus: t.action === 'REQUEST_BACK' ? 'Rejected' : 'Verified',
-                    };
-                }
-            });
-
-            // Enrich each record with workflow info
-            const data = (consumptionRes?.responseData ?? []).map(r => {
-                const key = String(r.numericId);
-                const isCompleted = completedRequestIds.has(key);
-                const completedInfo = completedInfoMap[key];
-                return {
-                    ...r,
-                    workflowTransitionId: pendingTransitionMap[key]?.workflowTransitionId ?? null,
-                    // Derive workflow-aware status:
-                    // - 'verified'  → appears in Verified tab
-                    // - 'pending'   → appears in Pending tab (has a workflow in progress)
-                    // - 'none'      → appears in Pending tab (no workflow yet, Awaiting Submission)
-                    workflowStatus: isCompleted
-                        ? 'verified'
-                        : pendingTransitionMap[key]
-                            ? 'pending'
-                            : 'none',
-                    verifiedStatus: completedInfo?.verifiedStatus ?? null,
-                };
-            });
-
-            setRecords(data);
-            setTotalItems(consumptionRes?.totalItems ?? data.length);
+            const rows = res?.responseData?.content ?? [];
+            setRecords(rows.map(t => ({
+                id: `USED-${String(t.rawMaterial || 'RM').toUpperCase().slice(0, 3)}-ID-${t.requestId}`,
+                numericId: Number(t.requestId),
+                workflowTransitionId: t.workflowTransitionId,
+                moduleId: t.moduleId,
+                date: t.dateOfUse,
+                rawMaterial: t.rawMaterial,
+                subType: t.subType,
+                usedFor: t.usedFor,
+                sleepersMade: t.sleepersMade,
+                estimatedQty: t.estimatedQty,
+                qty: t.actualQty,
+                verifiedStatus: t.action === 'REQUEST_BACK' ? 'Rejected' : 'Verified',
+            })));
+            setTotalItems(res?.responseData?.totalElements ?? 0);
+            if (activeTab === 'pending') setPendingTotal(res?.responseData?.totalElements ?? 0);
+            else setVerifiedTotal(res?.responseData?.totalElements ?? 0);
         } catch (err) {
             setError(err.message || 'Failed to load records.');
         } finally {
             setLoading(false);
         }
-    }, [effectivePlantId, page, pageSize]);
+    }, [effectivePlantId, page, pageSize, rmCategory?.id, activeTab]);
 
     useEffect(() => {
         loadData();
@@ -309,15 +267,13 @@ const RMConsumptionVerification = ({ rmCategory }) => {
 
     // Reset page when tab changes
     const handleTabChange = (tab) => {
+        if (tab === activeTab) return;
+        setRecords([]);
         setActiveTab(tab);
         setPage(0);
     };
 
-    // Filter by workflow-derived status (not the raw DB status field)
-    // workflowStatus: 'verified' | 'pending' | 'none'
-    const pendingRecords  = records.filter(r => r.workflowStatus !== 'verified');
-    const verifiedRecords = records.filter(r => r.workflowStatus === 'verified');
-    const displayRecords  = activeTab === 'pending' ? pendingRecords : verifiedRecords;
+    const displayRecords = records;
 
     // Open workflow modal
     const openModal = (record, action) => {
@@ -344,7 +300,7 @@ const RMConsumptionVerification = ({ rmCategory }) => {
                 action,                                              // 'VERIFY' or 'REQUEST_BACK'
                 actionBy: Number(effectiveUserId),                   // must be Long
                 remarks,
-                moduleId: getModuleIdForMaterial(record.rawMaterial), // must be Long (number)
+                moduleId: record.moduleId,
             };
             await apiService.performTransitionAction(payload);
             showToast(
@@ -380,8 +336,8 @@ const RMConsumptionVerification = ({ rmCategory }) => {
                     onClick={() => handleTabChange('pending')}
                 >
                     Pending Verification
-                    {pendingRecords.length > 0 && (
-                        <span className="tab-badge pending-badge">{pendingRecords.length}</span>
+                    {pendingTotal > 0 && (
+                        <span className="tab-badge pending-badge">{pendingTotal}</span>
                     )}
                 </button>
                 <button
@@ -389,8 +345,8 @@ const RMConsumptionVerification = ({ rmCategory }) => {
                     onClick={() => handleTabChange('verified')}
                 >
                     Verified
-                    {verifiedRecords.length > 0 && (
-                        <span className="tab-badge">{verifiedRecords.length}</span>
+                    {verifiedTotal > 0 && (
+                        <span className="tab-badge">{verifiedTotal}</span>
                     )}
                 </button>
             </div>

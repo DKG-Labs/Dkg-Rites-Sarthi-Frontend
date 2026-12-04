@@ -56,7 +56,16 @@ const typeBadge = t => {
     return <span style={{ background: bg, color: col, padding: '2px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 700 }}>{t}</span>;
 };
 
-export default function ActiveLoginDashboard() {
+// ACTIVE = logged in within 500 m of the mapped plant; PASSIVE = further away, or not measurable
+const MODE_BADGE = {
+    ACTIVE: { background: '#dcfce7', color: '#166534' },
+    PASSIVE: { background: '#fee2e2', color: '#b91c1c' },
+};
+
+// mode = 'ACTIVE' -> Active Login page, 'PASSIVE' -> Passive Login page
+export default function ActiveLoginDashboard({ mode = 'ACTIVE' }) {
+    const isPassive = mode === 'PASSIVE';
+    const label = isPassive ? 'Passive' : 'Active';
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -78,7 +87,7 @@ export default function ActiveLoginDashboard() {
         setLoading(true);
         setError(null);
         setPlantMap({});
-        getActiveLogins({ page, size, search: query })
+        getActiveLogins({ page, size, search: query, mode })
             .then(data => {
                 const content = data.content || [];
                 setRows(content);
@@ -104,9 +113,12 @@ export default function ActiveLoginDashboard() {
                         });
                 });
             })
-            .catch(e => setError(e.message || 'Failed to load active logins'))
+            .catch(e => setError(e.message || `Failed to load ${isPassive ? 'passive' : 'active'} logins`))
             .finally(() => setLoading(false));
-    }, [page, size, query]);
+    }, [page, size, query, mode, isPassive]);
+
+    // Switching between the Active and Passive pages starts again at page 1
+    useEffect(() => { setPage(0); }, [mode]);
 
     useEffect(() => { load(); }, [load]);
 
@@ -185,9 +197,9 @@ export default function ActiveLoginDashboard() {
     const handleExportExcel = async () => {
         setExportingExcel(true);
         try {
-            const allLogins = await getAllActiveLogins({ search: query });
+            const allLogins = await getAllActiveLogins({ search: query, mode });
             if (!allLogins || allLogins.length === 0) {
-                alert('No active logins found to export.');
+                alert(`No ${label.toLowerCase()} logins found to export.`);
                 return;
             }
             const enriched = await enrichWithPlants(allLogins);
@@ -197,7 +209,7 @@ export default function ActiveLoginDashboard() {
                 return {
                     'S.No': i + 1,
                     'Name': r.userName || '—',
-                    'Status': r.status || 'AUTHENTICATED',
+                    'Mode': r.loginMode || 'PASSIVE',
                     'Login Time': fmtDateTime(r.verifiedAt),
                     'Latitude': r.latitude != null ? r.latitude : '—',
                     'Longitude': r.longitude != null ? r.longitude : '—',
@@ -214,7 +226,7 @@ export default function ActiveLoginDashboard() {
 
             const ws = XLSX.utils.json_to_sheet(exportData);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Active Logins');
+            XLSX.utils.book_append_sheet(wb, ws, `${label} Logins`);
 
             // Auto-size columns
             const colWidths = Object.keys(exportData[0] || {}).map(key => {
@@ -227,7 +239,7 @@ export default function ActiveLoginDashboard() {
             ws['!cols'] = colWidths;
 
             const dateStr = new Date().toISOString().slice(0, 10);
-            XLSX.writeFile(wb, `Active_Logins_${dateStr}.xlsx`);
+            XLSX.writeFile(wb, `${label}_Logins_${dateStr}.xlsx`);
         } catch (err) {
             console.error('Failed to export Excel:', err);
             alert('Failed to export Excel: ' + (err.message || 'Unknown error'));
@@ -239,9 +251,9 @@ export default function ActiveLoginDashboard() {
     const handleExportPdf = async () => {
         setExportingPdf(true);
         try {
-            const allLogins = await getAllActiveLogins({ search: query });
+            const allLogins = await getAllActiveLogins({ search: query, mode });
             if (!allLogins || allLogins.length === 0) {
-                alert('No active logins found to export.');
+                alert(`No ${label.toLowerCase()} logins found to export.`);
                 return;
             }
             const enriched = await enrichWithPlants(allLogins);
@@ -252,7 +264,7 @@ export default function ActiveLoginDashboard() {
             doc.setFontSize(14);
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(22, 101, 52); // #166534
-            doc.text('SARTHI - Active Login Details', 30, 32);
+            doc.text(`SARTHI - ${label} Login Details`, 30, 32);
 
             // Subtitle
             doc.setFontSize(9);
@@ -263,11 +275,11 @@ export default function ActiveLoginDashboard() {
                 day: '2-digit', month: 'short', year: 'numeric',
                 hour: '2-digit', minute: '2-digit'
             });
-            const subtitle = `Generated on: ${genDate} IST  |  Total Active Users: ${enriched.length}${query ? `  |  Filter: "${query}"` : ''}`;
+            const subtitle = `Generated on: ${genDate} IST  |  Total ${label} Users: ${enriched.length}${query ? `  |  Filter: "${query}"` : ''}`;
             doc.text(subtitle, 30, 46);
 
             const tableHead = [[
-                '#', 'Name', 'Status', 'Login Time', 'Latitude', 'Longitude', 'Nearest Plant / Unit', 'Distance', 'Selfie'
+                '#', 'Name', 'Mode', 'Login Time', 'Latitude', 'Longitude', 'Nearest Plant / Unit', 'Distance', 'Selfie'
             ]];
 
             const tableBody = enriched.map((r, i) => {
@@ -278,7 +290,7 @@ export default function ActiveLoginDashboard() {
                 return [
                     i + 1,
                     r.userName || '—',
-                    r.status || 'AUTHENTICATED',
+                    r.loginMode || 'PASSIVE',
                     fmtDateTime(r.verifiedAt),
                     r.latitude != null ? String(r.latitude) : '—',
                     r.longitude != null ? String(r.longitude) : '—',
@@ -323,7 +335,7 @@ export default function ActiveLoginDashboard() {
             }
 
             const dateStr = new Date().toISOString().slice(0, 10);
-            doc.save(`Active_Logins_${dateStr}.pdf`);
+            doc.save(`${label}_Logins_${dateStr}.pdf`);
         } catch (err) {
             console.error('Failed to export PDF:', err);
             alert('Failed to export PDF: ' + (err.message || 'Unknown error'));
@@ -336,9 +348,14 @@ export default function ActiveLoginDashboard() {
         <div style={{ padding: '24px' }}>
             <style>{SKELETON_CSS}</style>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '12px', flexWrap: 'wrap' }}>
-                <h2 style={{ margin: 0, fontSize: '20px', display: 'flex', alignItems: 'center' }}>
-                    <i className="fa-solid fa-id-card" style={{ marginRight: '8px' }}></i>
-                    Active Login ({total})
+                <h2 style={{ margin: 0, fontSize: '20px' }}>
+                    <i className={`fa-solid ${isPassive ? 'fa-user-clock' : 'fa-id-card'}`} style={{ marginRight: '8px' }}></i>
+                    {label} Login ({total})
+                    <span style={{ display: 'block', fontSize: '12px', fontWeight: 400, color: '#6b7280', marginTop: '4px' }}>
+                        {isPassive
+                            ? 'Logged in more than 500 m from the mapped plant, or the distance could not be measured'
+                            : 'Logged in within 500 m of the mapped plant'}
+                    </span>
                 </h2>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <input
@@ -410,7 +427,7 @@ export default function ActiveLoginDashboard() {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                         <tr>
-                            {['#', 'Name', 'Status', 'Login Time', 'Latitude', 'Longitude', 'Plant', 'Selfie'].map(h => <th key={h} style={th}>{h}</th>)}
+                            {['#', 'Name', 'Mode', 'Login Time', 'Latitude', 'Longitude', 'Plant', 'Selfie'].map(h => <th key={h} style={th}>{h}</th>)}
                         </tr>
                     </thead>
                     <tbody>
@@ -424,7 +441,7 @@ export default function ActiveLoginDashboard() {
                                 <td colSpan={8} style={{ ...td, textAlign: 'center', padding: '40px 12px', color: '#6b7280' }}>
                                     <i className="fa-solid fa-user-clock" style={{ fontSize: '28px', color: '#86efac', marginBottom: '10px', display: 'block' }}></i>
                                     <div style={{ fontWeight: 600, color: '#374151' }}>
-                                        {query ? `No active users match "${query}"` : 'No users are logged in right now'}
+                                        {query ? `No ${label.toLowerCase()} users match "${query}"` : `No ${label.toLowerCase()} logins right now`}
                                     </div>
                                 </td>
                             </tr>
@@ -437,7 +454,11 @@ export default function ActiveLoginDashboard() {
                                     <td style={td}>{page * size + i + 1}</td>
                                     <td style={{ ...td, fontWeight: 600 }}>{r.userName || '—'}</td>
                                     <td style={td}>
-                                        <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: 600 }}>{r.status}</span>
+                                        <span
+                                            title={r.modeReason || (r.distanceMeters != null ? `${r.distanceMeters} m from ${r.plantName || r.plantId || 'mapped plant'}` : '')}
+                                            style={{ ...(MODE_BADGE[r.loginMode] || MODE_BADGE.PASSIVE), padding: '2px 8px', borderRadius: '999px', fontSize: '12px', fontWeight: 600 }}>
+                                            {r.loginMode || 'PASSIVE'}
+                                        </span>
                                     </td>
                                     <td style={td}>{fmtDateTime(r.verifiedAt)}</td>
                                     <td style={td}>{r.latitude ?? '—'}</td>

@@ -153,6 +153,15 @@ const getWithCache = (url, options, cacheId) => {
     return promise;
 };
 
+// Shares one network call between identical GETs that are in flight at the same time
+// (e.g. React StrictMode's double effect run). Nothing is reused once the call settles.
+const inFlightGets = new Map();
+const getDeduped = (url) => {
+    if (inFlightGets.has(url)) return inFlightGets.get(url);
+    const promise = api.get(url).finally(() => inFlightGets.delete(url));
+    inFlightGets.set(url, promise);
+    return promise;
+};
 
 // Response interceptor for standardized error handling
 // A finished write also marks data stale, so a refresh that started while the save was running cannot hide it
@@ -309,22 +318,30 @@ export const apiService = {
     deleteBatchWeighment: (id) => api.delete(`/batch-weighment/delete/${id}`),
     getBatchWeighmentTodayRecord: (params) => api.get('/batch-weighment/batchWeighmentData', { params }),
 
+    // ================= Sleeper plant calibration (vendor-registered, read-only for IE) =================
+    getSleeperPlantCalibration: (plantId) =>
+        api.get(`/vendor/calibration/by-vendor?vendorCode=${encodeURIComponent(plantId)}`),
+
+    // ================= RM Inventory summary (IE cards) =================
+    getRmInventorySummary: (plantId = '') =>
+        getDeduped(`/sleeper-workflow/rm-inventory-summary${plantId ? `?plantId=${encodeURIComponent(plantId)}` : ''}`),
+
     // ================= Inventory – Cement =================
-    getAllCementInventory: () => api.get('/inventory/cement/all'),
+    getAllCementInventory: () => api.get('/cement'),
     getCementInventoryById: (id) => api.get(`/inventory/cement/${id}`),
     createCementInventory: (payload) => api.post('/inventory/cement/create', payload),
     updateCementInventory: (id, payload) => api.put(`/inventory/cement/update/${id}`, payload),
     deleteCementInventory: (id) => api.delete(`/inventory/cement/delete/${id}`),
 
     // ================= Inventory – HTS Wire =================
-    getAllHtsWireInventory: () => api.get('/inventory/hts-wire/all'),
+    getAllHtsWireInventory: () => api.get('/hts-wire'),
     getHtsWireInventoryById: (id) => api.get(`/inventory/hts-wire/${id}`),
     createHtsWireInventory: (payload) => api.post('/inventory/hts-wire/create', payload),
     updateHtsWireInventory: (id, payload) => api.put(`/inventory/hts-wire/update/${id}`, payload),
     deleteHtsWireInventory: (id) => api.delete(`/inventory/hts-wire/delete/${id}`),
 
     // ================= Inventory – Aggregate =================
-    getAllAggregateInventory: () => api.get('/inventory/aggregate/all'),
+    getAllAggregateInventory: () => api.get('/aggregates'),
     getAggregateInventoryById: (id) => api.get(`/inventory/aggregate/${id}`),
     createAggregateInventory: (payload) => api.post('/inventory/aggregate/create', payload),
     updateAggregateInventory: (id, payload) => api.put(`/inventory/aggregate/update/${id}`, payload),
@@ -338,7 +355,8 @@ export const apiService = {
     // deleteAdmixtureInventory: (id) => api.delete(`/inventory/admixture/delete/${id}`),
 
     // ================= Inventory – SGCI Insert =================
-    getAllSgciInventory: () => api.get('/inventory/sgci/all'),
+    getAllSgciInventory: () => api.get('/sgci-insert'),
+    getAllAdmixtureInventory: () => api.get('/admixture'),
     getSgciInventoryById: (id) => api.get(`/inventory/sgci/${id}`),
     createSgciInventory: (payload) => api.post('/inventory/sgci/create', payload),
     updateSgciInventory: (id, payload) => api.put(`/inventory/sgci/update/${id}`, payload),
@@ -365,10 +383,10 @@ export const apiService = {
         api.get(`/sleeper-workflow/allPendingWorkflowTransition?roleName=${roleName}${userId ? `&assignedTo=${userId}` : ''}${plantId ? `&plantId=${plantId}` : ''}`),
 
     getAllPendingWorkflowTransitionsModuleWise: (roleName = 'IE', moduleId, plantId, page = 0, size = 10) =>
-        api.get(`/sleeper-workflow/allPendingWorkflowTransitionModuelWise?roleName=${roleName}&moduleId=${moduleId}${plantId ? `&plantId=${plantId}` : ''}&page=${page}&size=${size}`),
+        getDeduped(`/sleeper-workflow/allPendingWorkflowTransitionModuelWise?roleName=${roleName}&moduleId=${moduleId}${plantId ? `&plantId=${plantId}` : ''}&page=${page}&size=${size}`),
 
     getAllCompletedWorkflowTransitionsModuleWise: (moduleId, plantId, page = 0, size = 10) =>
-        api.get(`/sleeper-workflow/allCompletedWorkflowTransitionModuleWise?moduleId=${moduleId}${plantId ? `&plantId=${plantId}` : ''}&page=${page}&size=${size}`),
+        getDeduped(`/sleeper-workflow/allCompletedWorkflowTransitionModuleWise?moduleId=${moduleId}${plantId ? `&plantId=${plantId}` : ''}&page=${page}&size=${size}`),
 
     /**
      * IE Action: Verify or Request Change on a workflow transition.

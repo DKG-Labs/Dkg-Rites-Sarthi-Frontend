@@ -7,6 +7,8 @@ import CallCancellationModal from '../../../components/CallCancellationModal';
 import ImageCaptureComponent from '../../../components/ImageCaptureComponent';
 import CallResultDispatchModal from '../../../components/CallResultDispatchModal';
 import PauseInspectionModal from '../../../components/PauseInspectionModal';
+import { createPortal } from 'react-dom';
+import IECalibrationView from '../../../features/calibration/IECalibrationView';
 import { getQtyUomRule, roundQty, parseQty, computeAcceptedQty, sanitizeQtyInput } from '../../../utils/uomQuantity';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../../utils/caseRioCheck';
 
@@ -112,6 +114,7 @@ const FinalInspectionScreen = ({ call, onBack }) => {
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [showCallResultModal, setShowCallResultModal] = useState(false);
     const [showPauseModal, setShowPauseModal] = useState(false);
+    const [showCalibration, setShowCalibration] = useState(false);
 
     useEffect(() => {
         // Handle Resuming from Pause or previously initiated steps
@@ -1016,14 +1019,20 @@ const FinalInspectionScreen = ({ call, onBack }) => {
             exit: ['1E', '2E', '3E', '4E']
         },
         '1 in 8.5 DCS: RT-6493': {
-            approach: ['160S', '160-4A'],
-            turnout: Array.from({ length: 83 }, (_, i) => (i + 1).toString()),
-            exit: ['1E', '2E', '3E', '4E']
+            approach: ['60S'],
+            turnout: Array.from({ length: 54 }, (_, i) => {
+                const n = i + 1;
+                return (n === 48 || n === 49) ? `${n}D` : String(n);
+            }),
+            exit: ['1E', '2E']
         },
         '1 in 8.5 DCS: RT-6494': {
-            approach: ['170S', '170-4A', '170-3A'],
-            turnout: Array.from({ length: 83 }, (_, i) => (i + 1).toString()),
-            exit: ['1E', '2E', '3E', '4E']
+            approach: ['60S'],
+            turnout: Array.from({ length: 54 }, (_, i) => {
+                const n = i + 1;
+                return (n === 48 || n === 49 || n === 50) ? `${n}D` : String(n);
+            }),
+            exit: ['1E', '2E']
         }
     };
 
@@ -1896,6 +1905,14 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                             <span className="pill-badge date-badge">
                                 Date: {summaryData?.callDate ? new Date(summaryData.callDate).toLocaleDateString('en-GB') : (call.date || icForm.callDate || new Date().toLocaleDateString('en-GB'))}
                             </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowCalibration(true)}
+                                title="View plant calibration register & certificates"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', borderRadius: '999px', border: '1px solid #0369a1', background: '#e0f2fe', color: '#0369a1', fontWeight: 700, fontSize: '13px', cursor: 'pointer' }}
+                            >
+                                ⚖ Calibration
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1904,6 +1921,24 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                     <span className="timer">00:45:12</span>
                 </div>
             </header>
+
+            {showCalibration && createPortal(
+                <div
+                    onClick={() => setShowCalibration(false)}
+                    style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', boxSizing: 'border-box' }}
+                >
+                    <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: '1400px', maxHeight: '92vh', overflowY: 'auto', background: '#f8fafc', borderRadius: '16px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.3)' }}>
+                        <div style={{ position: 'sticky', top: 0, zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px', background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
+                            <strong style={{ fontSize: '16px', color: '#13343b' }}>⚖ Plant Calibration — Documents, Instruments &amp; Gauges</strong>
+                            <button onClick={() => setShowCalibration(false)} style={{ border: 'none', background: '#f1f5f9', borderRadius: '8px', padding: '6px 12px', cursor: 'pointer', fontSize: '13px', color: '#475569' }}>✕ Close</button>
+                        </div>
+                        <div style={{ padding: '16px' }}>
+                            <IECalibrationView plantId={call?.plantId} />
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
 
             <main className="inspection-layout">
                 <CaseRioBanner mismatch={getCaseRioMismatch(call)} />

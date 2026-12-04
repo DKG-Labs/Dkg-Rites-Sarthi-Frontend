@@ -264,6 +264,11 @@ const MomentOfResistance = () => {
                     return declById.get(String(m[1]).trim());
                 }
 
+                // The record names its production batch, and that batch is not loaded (cast outside the selected
+                // range). Batch numbers are reused, so matching by number here would pin it on a newer batch.
+                const hasValue = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v) !== 'null' && String(v) !== 'undefined';
+                if (hasValue(pId) || (m && hasValue(m[1]))) return null;
+
                 const bNo = String(record?.batchNumber || declaredMatch?.batchNumber || '').trim();
                 if (!bNo) return null;
 
@@ -340,6 +345,8 @@ const MomentOfResistance = () => {
                 if (decl && decl.id) return String(decl.id);
                 const direct = record?.productionDeclarationId || declaredMatch?.productionDeclarationId;
                 if (direct && String(direct) !== 'null' && String(direct) !== 'undefined') return String(direct);
+                const tag = `${record?.remarks || ''} ${declaredMatch?.remarks || ''}`.match(/\[DeclId:\s*([^\]]+)\]/i);
+                if (tag && tag[1] && tag[1].trim()) return tag[1].trim();
                 return null;
             };
 

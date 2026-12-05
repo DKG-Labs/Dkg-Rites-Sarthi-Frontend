@@ -764,7 +764,7 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcRmIC
               data={rmIcPages.length > 1
-                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}` }
+                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}`, continuationSheets: rmIcPages.length - 1 }
                 : dataToPass}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}

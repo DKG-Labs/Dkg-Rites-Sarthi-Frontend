@@ -54,6 +54,7 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
     lots = [],
     lotPage = null,   // { from, to, index, count } when the IC is split into pages (more than 5 lots)
     pageLabel = "",   // "Page X of N" on a split IC
+    continuationSheets = 0,   // pages after the first (N - 1) on a split IC
     reference = "",
     callDate = "",
     inspectionDate = "",
@@ -404,7 +405,7 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
             </div>
             <div className="text-right leading-tight">
               <div className="text-[9.5px] font-bold">निरंतरता पत्रक शामिल</div>
-              <div className="text-[8.5px] font-bold">Contains 0 Continuation Sheets</div>
+              <div className="text-[8.5px] font-bold">Contains {continuationSheets} Continuation Sheets</div>
             </div>
           </div>
         </div>

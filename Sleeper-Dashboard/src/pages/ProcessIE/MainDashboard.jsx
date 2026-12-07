@@ -3,6 +3,7 @@ import { useShift } from '../../context/ShiftContext';
 import { getCompanyMappingByUser, getShedsByVendorCode } from '../../services/workflowService';
 import { apiService } from '../../services/api';
 import DutyMetaInfo from '../../features/duty/components/DutyMetaInfo';
+import useLoginMode, { passiveMessage } from '../../hooks/useLoginMode';
 import './MainDashboard.css';
 
 /**
@@ -126,6 +127,8 @@ const MainDashboard = () => {
     } = useShift();
 
     const [showDutyForm, setShowDutyForm] = useState(false);
+    // PASSIVE IEs (logged in > 500 m from their plant) cannot start duty
+    const loginMode = useLoginMode(showDutyForm);
     const [companyNames, setCompanyNames] = useState([]);
     const [availableUnitNames, setAvailableUnitNames] = useState([]);
     const [unitVendorMap, setUnitVendorMap] = useState({});
@@ -315,6 +318,7 @@ const MainDashboard = () => {
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (loginMode.loading || loginMode.isPassive) return;
 
         // Update Context State
         setDutyStarted(true);
@@ -535,6 +539,13 @@ const MainDashboard = () => {
 
                                 {/* Production Location removed as per request */}
 
+                                {!loginMode.loading && loginMode.isPassive && (
+                                    <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', lineHeight: 1.45, marginTop: '4px' }}>
+                                        <strong>PASSIVE login — duty cannot be started.</strong><br />
+                                        {loginMode.error || passiveMessage(loginMode.info)}
+                                    </div>
+                                )}
+
                                 <div className="modal-actions">
                                     <button
                                         type="button"
@@ -543,8 +554,14 @@ const MainDashboard = () => {
                                     >
                                         Cancel
                                     </button>
-                                    <button type="submit" className="btn-submit">
-                                        Begin Logging
+                                    <button
+                                        type="submit"
+                                        className="btn-submit"
+                                        disabled={loginMode.loading || loginMode.isPassive}
+                                        title={loginMode.isPassive ? 'PASSIVE login: start duty from within 500 m of your plant' : undefined}
+                                        style={loginMode.loading || loginMode.isPassive ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                                    >
+                                        {loginMode.loading ? 'Checking location…' : 'Begin Logging'}
                                     </button>
                                 </div>
                             </form>

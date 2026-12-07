@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import CMDashboardPage from './cm/CMDashboardPage';
 
 import reportService from '../services/reportService';
@@ -22,6 +22,7 @@ import ErcMonthlyReport from '../components/ercMonthlyReport/ErcMonthlyReport';
 import OrgStructureViewer, { getOrgStructurePdf } from '../components/railway-board/OrgStructureViewer';
 import { exportDashboardScreenToPdf } from '../utils/dashboardPdfExport';
 import { extractVendorName } from '../utils/helpers';
+const ProductionStatusReport = lazy(() => import('../components/productionStatus/ProductionStatusReport'));
 
 
 const RailwayBoardDashboard = () => {
@@ -664,7 +665,7 @@ const RailwayBoardDashboard = () => {
                     <div style={{ padding: '0 0 20px', flex: 1, overflowY: 'auto' }}>
                         {isRitesAdmin ? (
                             <>
-                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
+                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'production-status', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
                                     setIsRailwayNavOpen(!isRailwayNavOpen);
                                     if (!isRailwayNavOpen) setIsCmDropdownOpen(false);
                                 }}>
@@ -722,6 +723,10 @@ const RailwayBoardDashboard = () => {
                                                 <i className="fa-solid fa-calendar-days" style={{ marginRight: '8px' }}></i>Monthly Report
                                             </div>
                                         )}
+
+                                        <div className={`report-link ${activeMainCard === 'production-status' ? 'active' : ''}`} onClick={() => handleSwitchTab('production-status')} style={{ fontSize: '15px' }}>
+                                            <i className="fa-solid fa-industry" style={{ marginRight: '8px' }}></i>Production Status
+                                        </div>
 
                                         {selectedProduct === 'ERC' && (
                                             <div className={`report-link ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')} style={{ fontSize: '15px' }}>
@@ -874,6 +879,9 @@ const RailwayBoardDashboard = () => {
                                         <i className="fa-solid fa-calendar-days"></i> {!isSidebarCollapsed && <span>Monthly Report</span>}
                                     </div>
                                 )}
+                                <div className={`nav-item ${activeMainCard === 'production-status' ? 'active' : ''}`} onClick={() => handleSwitchTab('production-status')}>
+                                    <i className="fa-solid fa-industry"></i> {!isSidebarCollapsed && <span>Production Status</span>}
+                                </div>
                                 {selectedProduct === 'ERC' && (
                                     <div className={`nav-item ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')}>
                                         <i className="fa-solid fa-chart-line"></i> {!isSidebarCollapsed && <span>SQC Analysis</span>}
@@ -1006,7 +1014,7 @@ const RailwayBoardDashboard = () => {
                     )}
 
                     {/* TOPBAR / FILTERS - Hidden on Dashboard (summary), Quality, Lifecycle, Feedback, Scada Monitor, SQC tabs, and ERC/Sleeper SWP Reports, and Lot Wise Closed Loop Reports, and IC Annexures */}
-                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
+                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
                         <div id="prof-topbar" className="rbf-bar">
                             <div className="rbf-field">
                                 <label htmlFor="rbf-from"><i className="fa-regular fa-calendar"></i>From</label>
@@ -1072,6 +1080,10 @@ const RailwayBoardDashboard = () => {
                                 <ActiveLoginDashboard mode="PASSIVE" />
                             ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
                                 <ErcMonthlyReport readOnly={!isRitesAdmin} />
+                            ) : activeMainCard === 'production-status' ? (
+                                <Suspense fallback={<div className="ps-state">Loading…</div>}>
+                                    <ProductionStatusReport key={selectedProduct} selectedProduct={selectedProduct} />
+                                </Suspense>
                             ) : activeMainCard === 'rejection-scrap' ? (
                                 <RailwayBoardRejectionScrap selectedProduct={selectedProduct} />
                             ) : activeMainCard === 'org-structure' ? (

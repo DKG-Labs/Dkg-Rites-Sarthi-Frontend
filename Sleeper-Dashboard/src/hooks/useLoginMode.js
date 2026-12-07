@@ -8,7 +8,10 @@ import { apiService } from '../services/api';
  *
  * Returns { loading, error, isPassive, info }.
  */
-const useLoginMode = (enabled = true) => {
+const useLoginMode = (enabledProp = true) => {
+    // Only Process IEs are checked; Main IEs are never blocked.
+    const isProcessIE = /process/i.test(localStorage.getItem('roleName') || '');
+    const enabled = enabledProp && isProcessIE;
     const [state, setState] = useState({ loading: enabled, error: null, isPassive: false, info: null });
 
     useEffect(() => {

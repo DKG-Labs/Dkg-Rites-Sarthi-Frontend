@@ -292,9 +292,11 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
   // ── PASSIVE login block ──
   // An IE logged in more than 500 m from their mapped unit (or whose location can't be verified)
   // cannot start, reschedule or cancel calls. Same rule as the Railway Board Active/Passive pages.
-  const [loginMode, setLoginMode] = useState({ loading: true, isPassive: false, info: null, error: null });
-  const fetchLoginMode = useCallback(() =>
-    fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
+  // Only Process IEs are checked; Main IEs are never blocked.
+  const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
+  const fetchLoginMode = useCallback(() => !isProcessIE
+    ? Promise.resolve({ loading: false, isPassive: false, info: null, error: null })
+    : fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
       .then(async res => {
         if (!res.ok) throw new Error(`Could not check your login location (HTTP ${res.status}).`);
         return res.json();
@@ -308,7 +310,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
         const next = { loading: false, isPassive: true, info: null, error: err.message };
         setLoginMode(next);
         return next;
-      }), []);
+      }), [isProcessIE]);
   useEffect(() => { fetchLoginMode(); }, [fetchLoginMode]);
 
   const passiveLoginMessage = (mode) => {

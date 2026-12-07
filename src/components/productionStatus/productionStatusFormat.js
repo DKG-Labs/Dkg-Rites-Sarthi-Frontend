@@ -30,11 +30,12 @@ export const formatDate = (value) => {
 /** Indian grouping, whole Nos. */
 export const formatNos = (value) => Math.round(Number(value) || 0).toLocaleString('en-IN');
 
+// wrap: combined lists of a plant (comma-separated types / drawings / railways) wrap instead of one long line
 export const SUMMARY_COLUMNS = [
   { key: 'plantName', label: 'Manufacturing Plant', text: true },
-  { key: 'productType', label: 'Product Type', text: true },
-  { key: 'drawingNo', label: 'Drawing No.', text: true },
-  { key: 'railway', label: 'Zonal Rly', text: true },
+  { key: 'productType', label: 'Product Type', text: true, wrap: true },
+  { key: 'drawingNo', label: 'Drawing No.', text: true, wrap: true },
+  { key: 'railway', label: 'Zonal Rly', text: true, wrap: true },
   { key: 'produced', label: 'Total Production (Nos.)' },
   { key: 'accepted', label: 'Accepted & IC Issued (Nos.)' },
   { key: 'pending', label: 'Pending for IC (Nos.)' },

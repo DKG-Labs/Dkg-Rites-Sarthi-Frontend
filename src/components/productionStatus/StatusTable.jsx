@@ -57,7 +57,7 @@ export default function StatusTable({ columns, rows, rowKey, loading, error, onR
             >
               <td className="ps-sno">{startIndex + i + 1}</td>
               {columns.map((c) => (
-                <td key={c.key} className={c.text ? '' : 'ps-num'}>{cellText(c, r)}</td>
+                <td key={c.key} className={c.wrap ? 'ps-wrap' : (c.text ? '' : 'ps-num')}>{cellText(c, r)}</td>
               ))}
             </tr>
           ))}

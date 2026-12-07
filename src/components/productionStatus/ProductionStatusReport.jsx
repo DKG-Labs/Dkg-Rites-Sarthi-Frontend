@@ -15,11 +15,10 @@ export default function ProductionStatusReport({ selectedProduct }) {
   const [plant, setPlant] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [toast, setToast] = useState(null);
-  // a summary row is one plant x type x railway: open the detail with those filters, restore the summary's on Back
+  // a summary row is one plant (all its railways / types combined, or the filtered slice):
+  // open the detail with the same filters, restore them on Back
   const openPlant = (row) => {
     setPlant({ ...row, prevFilters: filters });
-    setFilters({ ...filters, productType: row.productType && row.productType !== '-' ? [row.productType] : [],
-      zone: row.railway ? [row.railway] : [], drawingNo: row.drawingNo ? [row.drawingNo] : [] });
   };
   const closePlant = () => {
     setFilters(plant.prevFilters);

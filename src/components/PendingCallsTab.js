@@ -218,7 +218,7 @@ const CallTypeSelect = ({ value, onChange }) => {
   );
 };
 
-const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSchedule, onBulkStart, onEnterShiftDetails, isLoading = false, selectionResetKey = 0 }) => {
+const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSchedule, onBulkStart, onEnterShiftDetails, isLoading = false, selectionResetKey = 0, canStartCalls = true, passiveLoginNotice = null }) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
   const [filterSearch, setFilterSearch] = useState('');
@@ -1350,18 +1350,25 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
               </button>
             )}
             {/* Show RESCHEDULE if any call is already scheduled */}
-            {scheduledCallsData.length > 0 && (
+            {canStartCalls && scheduledCallsData.length > 0 && (
               <button className="btn btn-outline" onClick={() => onBulkSchedule(scheduledCallsData)} style={{ minHeight: '44px' }}>
                 RESCHEDULE ({scheduledCallsData.length})
               </button>
             )}
             {/* Show START only if ALL calls are scheduled */}
-            {unscheduledCallsData.length === 0 && (
+            {canStartCalls && unscheduledCallsData.length === 0 && (
               <button className="btn btn-primary" onClick={handleBulkStart} style={{ minHeight: '44px' }}>
                 START FOR ALL
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {passiveLoginNotice && (
+        <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', lineHeight: 1.45, margin: '0 0 12px' }}>
+          <strong>Start, Reschedule and Cancel are disabled.</strong><br />
+          {passiveLoginNotice}
         </div>
       )}
 

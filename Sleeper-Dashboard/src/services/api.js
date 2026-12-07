@@ -318,6 +318,9 @@ export const apiService = {
     deleteBatchWeighment: (id) => api.delete(`/batch-weighment/delete/${id}`),
     getBatchWeighmentTodayRecord: (params) => api.get('/batch-weighment/batchWeighmentData', { params }),
 
+    // ================= Login mode (ACTIVE within 500 m of a mapped plant, else PASSIVE) =================
+    getMyLoginMode: () => api.get('/active-logins/me'),
+
     // ================= Sleeper plant calibration (vendor-registered, read-only for IE) =================
     getSleeperPlantCalibration: (plantId) =>
         api.get(`/vendor/calibration/by-vendor?vendorCode=${encodeURIComponent(plantId)}`),

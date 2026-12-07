@@ -15,6 +15,32 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
   const [isLoadingUnits, setIsLoadingUnits] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // PASSIVE IEs (logged in > 500 m from their mapped plant, or location not verifiable) cannot start duty.
+  // Same rule as the Railway Board Active/Passive Login pages: GET /active-logins/me
+  const [loginMode, setLoginMode] = useState({ loading: true, isPassive: false, info: null, error: null });
+  useEffect(() => {
+    let cancelled = false;
+    const user = getStoredUser();
+    fetch(`${getBaseUrl()}/active-logins/me`, { headers: getDefaultHeaders(user?.token) })
+      .then(async res => {
+        if (!res.ok) throw new Error(`Could not check your login location (HTTP ${res.status}).`);
+        return res.json();
+      })
+      .then(info => { if (!cancelled) setLoginMode({ loading: false, isPassive: info?.loginMode !== 'ACTIVE', info, error: null }); })
+      .catch(err => { if (!cancelled) setLoginMode({ loading: false, isPassive: true, info: null, error: err.message }); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const passiveMessage = () => {
+    const info = loginMode.info;
+    const radius = info?.activeRadiusMeters ?? 500;
+    if (loginMode.error) return loginMode.error;
+    if (info?.distanceMeters != null) {
+      return `You are logged in ${info.distanceMeters} m from your mapped plant${info.plantName ? ` (${info.plantName})` : ''}. Duty can only be started within ${radius} m of the plant.`;
+    }
+    return `${info?.modeReason || 'Your login location could not be verified'}. Duty can only be started when you log in within ${radius} m of your mapped plant.`;
+  };
+
   useEffect(() => {
     if (hideCompanyAndUnit) return;
 
@@ -81,7 +107,7 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || loginMode.loading || loginMode.isPassive) return;
 
     const isCompanyValid = hideCompanyAndUnit || formData.company;
     const isUnitValid = hideCompanyAndUnit || formData.unit;
@@ -263,6 +289,13 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
             margin: '16px 0 12px 0'
           }} />
 
+          {!loginMode.loading && loginMode.isPassive && (
+            <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', lineHeight: 1.45, marginBottom: '12px' }}>
+              <strong>PASSIVE login — duty cannot be started.</strong><br />
+              {passiveMessage()}
+            </div>
+          )}
+
           <div style={{
             display: 'flex',
             gap: '10px',
@@ -278,9 +311,11 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
             <button
               type="submit"
               className="btn-submit-premium"
-              disabled={isSubmitting}
+              disabled={isSubmitting || loginMode.loading || loginMode.isPassive}
+              title={loginMode.isPassive ? 'PASSIVE login: start duty from within 500 m of your plant' : undefined}
+              style={loginMode.loading || loginMode.isPassive ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
             >
-              {isSubmitting ? 'Verifying...' : 'Begin Logging'}
+              {loginMode.loading ? 'Checking location…' : isSubmitting ? 'Verifying...' : 'Begin Logging'}
             </button>
           </div>
         </form>

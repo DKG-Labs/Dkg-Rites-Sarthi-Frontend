@@ -45,7 +45,8 @@ export const buildRmClearedQtyPages = (heatDetails, nosFromMt) => {
   };
   const lines = heats.map(line);
   const totalMt = lines.reduce((s, l) => s + l.mt, 0);
-  const nos = totalMt > 0 && nosFromMt ? nosFromMt(totalMt) : 0;
+  // No. of ERC = sum of pieces of each heat (factor applied per heat, not to the summed weight)
+  const nos = totalMt > 0 && nosFromMt ? lines.reduce((s, l) => s + (l.mt > 0 ? nosFromMt(l.mt) : 0), 0) : 0;
   const overall = totalMt > 0
     ? [`Total${NB}Qty${NB}${NBH}${NB}${totalMt.toFixed(3)}MT`, ...(nos > 0 ? [`${nos}${NB}NOs${NB}(Approx.)`] : [])]
     : [`Total${NB}Qty${NB}${NBH}${NB}Nill`];

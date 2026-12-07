@@ -381,7 +381,11 @@ const PROCESS_FIELD_MAP = {
   manDays:              'Man-Days',
   noOfVisits:           'No. of Visits',
   sealingPattern:       'Sealing / Stamping Pattern',
+  qtyRejected:          'Qty. Rejected',
 };
+
+// Listed even when the IC has no value (e.g. Process: rejected qty is lot-wise) – user types Read As / Instead Of
+const ALWAYS_LISTED_KEYS = ['qtyRejected', 'qtyNowRejected'];
 
 const FINAL_FIELD_MAP = {
   certificateNo:          'Certificate No.',
@@ -642,7 +646,6 @@ const HIDDEN_DROPDOWN_KEYS = [
   'contractRef',
   'qtyNowOffered',
   'qtyNowPassed',
-  'qtyNowRejected',
   'rmIcNo',
   'processIcNo',
   'quantityNowPassedText'
@@ -847,10 +850,11 @@ const CorrectionSlipModal = ({ row, onClose, viewOnly = false, isViewOnly = fals
     ? Object.entries(fieldMap)
         .filter(([key]) => {
           const val = icData[key];
+          if (ALWAYS_LISTED_KEYS.includes(key) && !Array.isArray(val)) return true;
           // include if value exists and is not empty (allow 0 and false)
           return val !== undefined && val !== null && val !== '' && !Array.isArray(val);
         })
-        .map(([key, label]) => ({ key, label, value: String(icData[key]) }))
+        .map(([key, label]) => ({ key, label, value: icData[key] === undefined || icData[key] === null ? '' : String(icData[key]) }))
     : [];
 
   /* ── row helpers ── */

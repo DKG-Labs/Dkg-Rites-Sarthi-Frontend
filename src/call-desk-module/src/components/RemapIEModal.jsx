@@ -6,6 +6,8 @@ import {
   submitRemapIe,
 } from '../services/remapIeApi';
 import SearchableEmployeeSelect from './SearchableEmployeeSelect';
+import useCallValueConfirm, { isCallValueConfirm } from '../hooks/useCallValueConfirm';
+import { getStoredUser } from '../../../services/authService';
 import { getEffectiveCallDeskRio, isRioMatching, isProductAndIeRoleMatching } from '../utils/helpers';
 
 
@@ -124,6 +126,7 @@ const InfoCard = ({ label, value }) => (
 const RemapIEModal = ({ callNo, stage, rio, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const { ask: askValueConfirm, dialog: valueConfirmDialog } = useCallValueConfirm();
   const [details, setDetails] = useState(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -175,7 +178,9 @@ const RemapIEModal = ({ callNo, stage, rio, onClose, onSuccess }) => {
     fetchDetails();
   }, [callNo, stageCode, rio]);
 
-  const handleSubmit = async () => {
+  // confirm === true only from the call value dialog (onClick passes the event)
+  const handleSubmit = async (confirm) => {
+    const overrideConfirmed = confirm === true;
     if (!selectedNewEmpCode) { setError('Please select a new employee to reassign.'); return; }
     if (selectedNewEmpCode === details.currentMappedEmployeeCode) { setError('Selected employee is already assigned to this call.'); return; }
     try {
@@ -186,10 +191,14 @@ const RemapIEModal = ({ callNo, stage, rio, onClose, onSuccess }) => {
         previousEmpCode: details.currentMappedEmployeeCode,
         newEmpCode: selectedNewEmpCode,
         stage: stageCode,
+        actionBy: Number(getStoredUser()?.userId) || null,
+        overrideConfirmed,
       });
       if (data.responseStatus?.statusCode === 0) {
         setSuccessMsg('Inspection Engineer reassigned successfully!');
         setTimeout(() => onSuccess(), 1500);
+      } else if (isCallValueConfirm(data)) {
+        askValueConfirm(data.responseStatus.message, () => handleSubmit(true));
       } else if (data.status === 'error') {
         setError(data.message || 'Reassignment failed');
       } else {
@@ -212,6 +221,7 @@ const RemapIEModal = ({ callNo, stage, rio, onClose, onSuccess }) => {
         @keyframes fadeIn { from { opacity:0; transform:scale(0.96); } to { opacity:1; transform:scale(1); } }
         @keyframes slideDown { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
       `}</style>
+      {valueConfirmDialog}
       <div style={styles.overlay}>
         <div style={{ ...styles.modal, animation: 'fadeIn 0.2s ease-out' }}>
 

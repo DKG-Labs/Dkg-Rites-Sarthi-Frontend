@@ -108,7 +108,6 @@ const HIDDEN_DROPDOWN_KEYS = [
   'contractRef',
   'qtyNowOffered',
   'qtyNowPassed',
-  'qtyNowRejected',
   'rmIcNo',
   'processIcNo'
 ];

@@ -7,6 +7,7 @@ import {
   getCallRioInfo,
 } from '../../../services/cmAssignmentService';
 import { toDisplayRioName } from '../../../call-desk-module/src/utils/helpers';
+import useCallValueConfirm, { isCallValueConfirmMessage } from '../../../call-desk-module/src/hooks/useCallValueConfirm';
 
 const CM_IE_ROLE_LABELS = {
   IE: 'ERC Main IE',
@@ -44,6 +45,7 @@ const BulkAssignIeModal = ({
   const [ies, setIes] = useState([]);
   const [loadingIes, setLoadingIes] = useState(false);
   const [ieLoadError, setIeLoadError] = useState('');
+  const { ask: askValueConfirm, dialog: valueConfirmDialog } = useCallValueConfirm();
   const [scopeMode, setScopeMode] = useState('team'); // 'team' | 'all'
   const [ieSearch, setIeSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState(null);
@@ -203,18 +205,33 @@ const BulkAssignIeModal = ({
 
   if (!isOpen) return null;
 
-  const handleConfirm = async () => {
+  // confirm === true only from the call value dialog (onClick passes the event); onlyCalls = re-send subset
+  const handleConfirm = async (confirm, onlyCalls) => {
     if (!singleCategory || hasMixedRios || !selectedIe || uniqueCalls.length === 0) return;
+    const overrideConfirmed = confirm === true;
+    const calls = Array.isArray(onlyCalls) ? onlyCalls : uniqueCalls;
     setSubmitting(true);
     setSubmitError('');
     try {
       const response = await bulkAssignCmCalls({
-        callNumbers: uniqueCalls.map((c) => c.callNumber),
-        callItems: uniqueCalls,
+        callNumbers: calls.map((c) => c.callNumber),
+        callItems: calls,
         targetUserId: selectedIe.userId,
         targetIe: selectedIe,
         remarks: remarks.trim(),
+        overrideConfirmed,
       });
+
+      // Call value rule: high-value calls for a non-regular IE need confirmation, then only those are re-sent
+      const needConfirm = overrideConfirmed ? [] : (response?.results || [])
+        .filter((item) => !item.success && isCallValueConfirmMessage(item.message));
+      if (needConfirm.length > 0) {
+        const numbers = new Set(needConfirm.map((item) => item.callNumber));
+        askValueConfirm(
+          needConfirm.map((item) => `${item.callNumber}: ${item.message}`).join('\n'),
+          () => handleConfirm(true, calls.filter((c) => numbers.has(c.callNumber)))
+        );
+      }
 
       if (response?.failureCount === 0) {
         onCompleted({ response, targetIe: selectedIe, keepOpen: false });
@@ -237,6 +254,7 @@ const BulkAssignIeModal = ({
         if (!submitting) onClose();
       }}
     >
+      {valueConfirmDialog}
       <div
         className="cm-modal cm-modal-wide cm-bulk-assign-modal"
         onClick={(e) => e.stopPropagation()}

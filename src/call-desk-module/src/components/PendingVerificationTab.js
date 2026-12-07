@@ -11,6 +11,9 @@ import CallDeskBulkAssignBar from './CallDeskBulkAssignBar';
 import { formatDateTime } from '../utils/helpers';
 import { getDetailedStatus } from '../../../utils/statusMapper';
 import { isCallEligibleForCmAssign } from '../../../services/cmAssignmentService';
+import CallValueInfoModal from './CallValueInfoModal';
+import { formatRupees, isParkedCall } from '../services/callValueApi';
+import '../styles/CallValueInfo.css';
 
 const PendingVerificationTab = ({
   calls = [],
@@ -28,6 +31,10 @@ const PendingVerificationTab = ({
   const [selectedIENames, setSelectedIENames] = useState('');
   const [selectedCallNo, setSelectedCallNo] = useState('');
   const [selectedCallNumbers, setSelectedCallNumbers] = useState([]);
+  // Call value rule: show only parked calls / info modal for one parked call
+  const [parkedOnly, setParkedOnly] = useState(false);
+  const [valueInfoCall, setValueInfoCall] = useState(null);
+  const parkedCount = useMemo(() => calls.filter(isParkedCall).length, [calls]);
 
   // Filter state
   const [showFilters, setShowFilters] = useState(false);
@@ -123,6 +130,14 @@ const PendingVerificationTab = ({
       sortable: true
     },
     {
+      key: 'callValue',
+      label: 'Call Value (incl. GST)',
+      sortable: true,
+      render: (value) => (
+        <span className={`cvi-value${value !== null && Number(value) >= 5000000 ? ' is-high' : ''}`}>{formatRupees(value)}</span>
+      )
+    },
+    {
       key: 'assignedIE',
       label: 'Assigned IE',
       render: (value, row) => {
@@ -168,7 +183,16 @@ const PendingVerificationTab = ({
       label: 'Status',
       render: (_value, row) => {
         const { mainStatus, combinedText } = getDetailedStatus(row.originalStatus || row.status, row.callNumber, row);
-        return <StatusBadge status={mainStatus} text={combinedText} />;
+        return (
+          <>
+            <StatusBadge status={mainStatus} text={combinedText} />
+            {isParkedCall(row) && (
+              <button type="button" className="cvi-parked-badge" title={row.parkReason} onClick={() => setValueInfoCall(row)}>
+                <i className="fa-solid fa-pause" /> Parked – high value
+              </button>
+            )}
+          </>
+        );
       }
     },
     {
@@ -197,7 +221,7 @@ const PendingVerificationTab = ({
 
   // Apply filters to data - convert Call Desk data structure to match filter expectations
   const filteredCalls = useMemo(() => {
-    let result = [...calls];
+    let result = parkedOnly ? calls.filter(isParkedCall) : [...calls];
 
     // Product Type filter
     if (filters.productTypes.length > 0) {
@@ -265,7 +289,7 @@ const PendingVerificationTab = ({
     }
 
     return result;
-  }, [calls, filters, searchTerm]);
+  }, [calls, filters, searchTerm, parkedOnly]);
 
   // Filter handlers
   const handleFilterChange = (key, value) => {
@@ -367,7 +391,19 @@ const PendingVerificationTab = ({
             onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
           />
         </div>
+        {parkedCount > 0 && (
+          <button
+            type="button"
+            className={`cvi-toggle${parkedOnly ? ' active' : ''}`}
+            aria-pressed={parkedOnly}
+            onClick={() => setParkedOnly((v) => !v)}
+            title="Calls of ₹50 lakh or more (incl. GST) whose mapped IE is not Regular – assign manually"
+          >
+            <i className="fa-solid fa-pause" /> Parked – high value ({parkedCount})
+          </button>
+        )}
       </div>
+      {valueInfoCall && <CallValueInfoModal call={valueInfoCall} onClose={() => setValueInfoCall(null)} />}
 
       {/* Filter Section */}
       <CallsFilterSection

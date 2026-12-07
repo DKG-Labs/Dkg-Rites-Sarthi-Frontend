@@ -1014,15 +1014,16 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
   }, [consolidatedHeats]);
 
   /**
-   * Calculate No. of ERC (Finished) based on product model
-   * MK-V:   (Weight * 1000) / 1.14
-   * ERC-J:  (Weight * 1000) / 0.915
-   * MK-III: (Weight * 1000) / 0.91
+   * Calculate No. of ERC (Finished) based on product model — sum of pieces of each heat
+   * (factor applied per heat, not to the summed heat weight):
+   * MK-V:   (Heat Weight * 1000) / 1.14
+   * ERC-J:  (Heat Weight * 1000) / 0.915
+   * MK-III: (Heat Weight * 1000) / 0.91
    */
   const numberOfERC = useMemo(() => {
-    const weightMT = parseFloat(totalQuantity) || 0;
-    return Math.floor((weightMT * 1000) / divisor);
-  }, [totalQuantity, divisor]);
+    return consolidatedHeats.reduce(
+      (sum, heat) => sum + Math.floor(((parseFloat(heat.weight) || 0) * 1000) / divisor), 0);
+  }, [consolidatedHeats, divisor]);
 
   // Sync consolidated heats and productModel to parent for submodule pages
   useEffect(() => {

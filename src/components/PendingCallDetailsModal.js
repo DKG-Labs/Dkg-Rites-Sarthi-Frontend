@@ -31,9 +31,11 @@ const PendingCallDetailsModal = ({
 
   // PASSIVE IEs (logged in > 500 m from their mapped unit, or location not verifiable) cannot
   // start, reschedule or cancel a call. Same rule as the Railway Board Active/Passive Login pages.
-  const [loginMode, setLoginMode] = useState({ loading: true, isPassive: false, info: null, error: null });
+  // Only Process IEs are checked; Main IEs are never blocked.
+  const isProcessIE = (localStorage.getItem('roleName') || '').toLowerCase().includes('process');
+  const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !isProcessIE) return;
     let cancelled = false;
     setLoginMode(m => ({ ...m, loading: true }));
     fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
@@ -44,7 +46,7 @@ const PendingCallDetailsModal = ({
       .then(info => { if (!cancelled) setLoginMode({ loading: false, isPassive: info?.loginMode !== 'ACTIVE', info, error: null }); })
       .catch(err => { if (!cancelled) setLoginMode({ loading: false, isPassive: true, info: null, error: err.message }); });
     return () => { cancelled = true; };
-  }, [isOpen]);
+  }, [isOpen, isProcessIE]);
   const blockCallActions = loginMode.loading || loginMode.isPassive;
   const passiveMessage = () => {
     const info = loginMode.info;

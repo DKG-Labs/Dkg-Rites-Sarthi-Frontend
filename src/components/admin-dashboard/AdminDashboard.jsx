@@ -27,9 +27,10 @@ import TemporaryDpChange from './TemporaryDpChange';
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
 const ProductionStatusPanel = React.lazy(() => import('../productionStatus/ProductionStatusPanel'));
+const ProcessCallAutoWithdraw = React.lazy(() => import('./ProcessCallAutoWithdraw'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
-const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status',
+const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status', 'process-auto-withdraw',
     'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
@@ -616,6 +617,15 @@ export const AdminDashboard = () => {
                             <span>Production Status</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'process-auto-withdraw' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('process-auto-withdraw')}
+                        >
+                            <i className="fa-solid fa-clock-rotate-left nav-ico" aria-hidden="true"></i>
+                            <span>Process Call Auto-Withdraw</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -682,6 +692,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
                         {activeModule === 'monthly-report' && 'Monthly Report'}
                         {activeModule === 'production-status' && 'Production Status'}
+                        {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -758,6 +769,11 @@ export const AdminDashboard = () => {
                     {activeModule === 'production-status' && (
                         <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
                             <ProductionStatusPanel />
+                        </React.Suspense>
+                    )}
+                    {activeModule === 'process-auto-withdraw' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <ProcessCallAutoWithdraw />
                         </React.Suspense>
                     )}
 

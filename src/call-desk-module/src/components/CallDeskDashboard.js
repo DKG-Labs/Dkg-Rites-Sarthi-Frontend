@@ -18,6 +18,7 @@ import '../styles/CallDeskDashboard.css';
 import { generateCallLetterPDF } from '../utils/generateCallLetterPDF';
 import { fetchCallLetterDetails } from '../services/callLetterApi';
 import AnnexureLoader from '../../../components/annexures/AnnexureLoader';
+import useCallValueConfirm from '../hooks/useCallValueConfirm';
 
 const CallDeskDashboard = () => {
   const [pdfLoading, setPdfLoading] = useState(false);
@@ -36,6 +37,8 @@ const CallDeskDashboard = () => {
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [showRerouteModal, setShowRerouteModal] = useState(false);
   const [selectedCall, setSelectedCall] = useState(null);
+  // Call value rule: confirm a high-value call going to a non-regular IE
+  const { ask: askValueConfirm, dialog: valueConfirmDialog } = useCallValueConfirm();
   const [actionRemarks, setActionRemarks] = useState('');
   const [selectedRIO, setSelectedRIO] = useState('');
   const [flaggedFields, setFlaggedFields] = useState([]);
@@ -164,17 +167,20 @@ const CallDeskDashboard = () => {
     setShowDetailsModal(true);
   };
 
-  const handleVerifyAccept = async (call, remarks, newIeId) => {
+  const handleVerifyAccept = async (call, remarks, newIeId, overrideConfirmed = false) => {
     setSelectedCall(call);
-    const result = await verifyAndAccept(call.id, call, remarks, newIeId, callType);
+    const result = await verifyAndAccept(call.id, call, remarks, newIeId, callType, overrideConfirmed === true);
     if (result.success) {
       showAppNotification('Call verified and registered successfully!', 'success');
       setShowDetailsModal(false);
       refreshData();
+    } else if (result.needsConfirm) {
+      askValueConfirm(result.message, () => handleVerifyAccept(call, remarks, newIeId, true));
     } else {
       showAppNotification(result.message, 'error');
     }
   };
+
 
   const handleReturn = async (call, remarks) => {
     if (!remarks || !remarks.trim()) {
@@ -480,7 +486,12 @@ const CallDeskDashboard = () => {
                                 "{row.remarks}"
                               </div>
                             ) : (
-                              <span className="text-gray-300">-</span>
+                              !row.parkReason && <span className="text-gray-300">-</span>
+                            )}
+                            {row.parkReason && (
+                              <div className="history-remarks-box" style={{ marginTop: 4, background: '#fffbeb', color: '#92400e' }}>
+                                {row.parkReason}
+                              </div>
                             )}
                           </td>
                           <td>
@@ -528,6 +539,8 @@ const CallDeskDashboard = () => {
         onRemap={refreshData}
         updatePlantMappingOnRemap={activeTab === 'pending'}
       />
+
+      {valueConfirmDialog}
 
       {/* Verify & Accept Modal */}
       {showVerifyModal && selectedCall && (

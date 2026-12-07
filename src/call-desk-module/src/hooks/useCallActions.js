@@ -24,7 +24,8 @@ export const useCallActions = () => {
   /**
  * Verify and accept a call (REAL API)
  */
-  const verifyAndAccept = async (workflowTransitionId, selectedCall, remarks, newIeId, callType = 'ERC') => {
+  // overrideConfirmed: user confirmed a >= ₹50 lakh call going to a non-regular IE (call value rule)
+  const verifyAndAccept = async (workflowTransitionId, selectedCall, remarks, newIeId, callType = 'ERC', overrideConfirmed = false) => {
     try {
       setLoading(true);
       setError(null);
@@ -41,7 +42,8 @@ export const useCallActions = () => {
           requestId: selectedCall.callNumber,
           action: 'VERIFY',
           remarks: remarks || null,
-          actionBy: Number(user.userId)
+          actionBy: Number(user.userId),
+          overrideConfirmed
         };
         endpoint = `${API_BASE_URL}/api/sleeper-workflow/performTransitionAction`;
       } else if (callType === 'RAILPAD') {
@@ -50,7 +52,8 @@ export const useCallActions = () => {
           requestId: selectedCall.callNumber,
           action: 'VERIFY',
           remarks: remarks || null,
-          actionBy: Number(user.userId)
+          actionBy: Number(user.userId),
+          overrideConfirmed
         };
         endpoint = `${API_BASE_URL}/api/railpad-workflow/performTransitionAction`;
       } else {
@@ -61,7 +64,8 @@ export const useCallActions = () => {
           remarks: remarks || null,
           actionBy: Number(user.userId),
           pincode: null,
-          assignUserId: newIeId ? Number(newIeId) : null
+          assignUserId: newIeId ? Number(newIeId) : null,
+          overrideConfirmed
         };
         endpoint = `${API_BASE_URL}/performTransitionAction`;
       }
@@ -93,10 +97,13 @@ export const useCallActions = () => {
 
     } catch (err) {
       const errorMsg = err.response?.data?.responseStatus?.message || err.message || 'Failed to verify call';
-      setError(errorMsg);
+      // Call value rule: backend asks to confirm assigning a high-value call to a non-regular IE
+      const needsConfirm = err.response?.data?.responseStatus?.errorType === 'CALL_VALUE_CONFIRM';
+      if (!needsConfirm) setError(errorMsg);
       return {
         success: false,
         message: errorMsg,
+        needsConfirm,
       };
     } finally {
       setLoading(false);

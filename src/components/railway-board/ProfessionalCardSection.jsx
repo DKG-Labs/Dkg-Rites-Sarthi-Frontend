@@ -28,7 +28,7 @@ import SleeperQualityReport from './sleeper-board/SleeperQualityReport';
 import RailPadSummary from './railpad-board/RailPadSummary';
 import CountUp from '../common/CountUp';
 import LakhsValue from '../common/LakhsValue';
-import RailPadQuality from './railpad-board/RailPadQuality';
+import RailPadProcessQuality from './railpad-board/processQuality/RailPadProcessQuality';
 import RailPadLifecycle from './railpad-board/RailPadLifecycle';
 import RailPadPerformance from './railpad-board/RailPadPerformance';
 import RailPadMprReport from './railpad-board/RailPadMprReport';
@@ -1480,9 +1480,10 @@ const ProfessionalCardSection = ({
                                 />;
                             }
                             if (isRailPad) {
-                                return <RailPadQuality
+                                return <RailPadProcessQuality
                                     paretoData={paretoAnalysisData}
                                     rejectionTrendData={monthlyRejectionTrendData}
+                                    refreshTick={refreshTick}
                                 />;
                             }
                             return (

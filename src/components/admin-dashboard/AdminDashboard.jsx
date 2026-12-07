@@ -26,9 +26,10 @@ import TemporaryDpChange from './TemporaryDpChange';
 
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
+const ProductionStatusPanel = React.lazy(() => import('../productionStatus/ProductionStatusPanel'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
-const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report',
+const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status',
     'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
@@ -594,6 +595,15 @@ export const AdminDashboard = () => {
                             <span>Monthly Report</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'production-status' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('production-status')}
+                        >
+                            <i className="fa-solid fa-industry nav-ico" aria-hidden="true"></i>
+                            <span>Production Status</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -659,6 +669,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'ibs-data' && 'IBS Inspection Data'}
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
                         {activeModule === 'monthly-report' && 'Monthly Report'}
+                        {activeModule === 'production-status' && 'Production Status'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -732,6 +743,11 @@ export const AdminDashboard = () => {
                     {activeModule === 'process-defect-summary' && <ProcessDefectSummaryCard adminMode />}
                     {/* ERC Monthly Report: view only here (upload / delete is RITES Admin, checked in backend) */}
                     {activeModule === 'monthly-report' && <ErcMonthlyReport readOnly />}
+                    {activeModule === 'production-status' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <ProductionStatusPanel />
+                        </React.Suspense>
+                    )}
 
                     {/* Super Admin only */}
                     {isSuperAdmin && activeModule === 'ic-dates' && <ManageIcDatesForm />}

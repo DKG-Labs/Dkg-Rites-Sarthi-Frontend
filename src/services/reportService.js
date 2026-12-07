@@ -1350,8 +1350,23 @@ const reportService = {
         url.searchParams.append('poNo', poNo);
         const response = await fetch(url.toString(), { headers: getAuthHeaders() });
         return handleResponse(response);
-    }
+    },
+
+    // Railway Board → Rail Pad → Process Inspection Quality (plant + UOM rows, popups)
+    getRailPadProcessQuality: (params) => fetchRailPadProcessQuality('', params),
+    getRailPadProcessQualityMonthWise: (params) => fetchRailPadProcessQuality('/month-wise', params),
+    getRailPadProcessQualityPoDetails: (params) => fetchRailPadProcessQuality('/po-details', params),
+    getRailPadProcessQualityOpenCalls: (params) => fetchRailPadProcessQuality('/open-calls', params)
 };
+
+async function fetchRailPadProcessQuality(path, params = {}) {
+    const url = new URL(`${API_BASE_URL}/api/rail-dashboard/process-quality${path}`);
+    Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') url.searchParams.append(k, v);
+    });
+    const response = await fetch(url.toString(), { headers: getAuthHeaders() });
+    return handleResponse(response);
+}
 
 export default reportService;
 

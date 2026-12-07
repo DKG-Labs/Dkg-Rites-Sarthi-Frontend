@@ -197,14 +197,17 @@ const FinalInspectionScreen = ({ call, onBack }) => {
 
         const uomStr = String(
             icForm?.qtyUnit ||
-            poForm?.poQty ||
             summaryData?.uom ||
             summaryData?.unit ||
             call?.uom ||
             call?.unit ||
             call?.callUnit ||
             ''
-        ).toLowerCase();
+        ).trim().toLowerCase();
+
+        // The call's own UOM decides: a call raised in Nos is never a Set call, even for a
+        // turnout / PnC sleeper type. The type keywords are used only when no UOM is known.
+        if (uomStr) return uomStr.includes('set');
 
         const sleeperTypeStr = String(
             icForm?.ercType ||
@@ -1022,9 +1025,9 @@ const FinalInspectionScreen = ({ call, onBack }) => {
             approach: ['60S'],
             turnout: Array.from({ length: 54 }, (_, i) => {
                 const n = i + 1;
-                return (n === 48 || n === 49) ? `${n}D` : String(n);
+                return (n === 48 || n === 49 || n === 50) ? `${n}D` : String(n);
             }),
-            exit: ['1E', '2E']
+            exit: ['1E', '2E', '3E', '4E']
         },
         '1 in 8.5 DCS: RT-6494': {
             approach: ['60S'],
@@ -1032,7 +1035,7 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                 const n = i + 1;
                 return (n === 48 || n === 49 || n === 50) ? `${n}D` : String(n);
             }),
-            exit: ['1E', '2E']
+            exit: ['1E', '2E', '3E', '4E']
         }
     };
 

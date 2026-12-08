@@ -351,8 +351,53 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
         (plant.rio || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const fyStartYear = new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1;
-    const fyLabel = `Cumulative for FY ${String(fyStartYear).slice(2)}-${String(fyStartYear + 1).slice(2)} (upto Current Month)`;
+    // Zone-wise grouping: plants of a zone together, followed by a zone sub-total row, then a grand total.
+    // Zones are ordered A→Z (Z→A when sorting by Zonal Railway descending); plants keep the chosen sort.
+    const sumRows = (rows) => {
+        const t = {};
+        ['fy', 'month'].forEach(p => {
+            ['Inspected', 'Acceptance', 'ProcessRejection', 'FinalRejection'].forEach(f => {
+                t[`${p}${f}`] = rows.reduce((s, r) => s + (Number(r[`${p}${f}`]) || 0), 0);
+            });
+            const insp = t[`${p}Inspected`];
+            t[`${p}RejectionPercentage`] = insp > 0 ? ((t[`${p}ProcessRejection`] + t[`${p}FinalRejection`]) / insp) * 100 : 0;
+        });
+        return t;
+    };
+    const zoneOf = (r) => String(r.zonalRailway || '').trim() || '-';
+    const zoneNames = [...new Set(filteredData.map(zoneOf))].sort((a, b) => a.localeCompare(b));
+    if (sortConfig.key === 'zonalRailway' && sortConfig.direction === 'desc') zoneNames.reverse();
+    const zoneGroups = zoneNames.map(zone => {
+        const rows = filteredData.filter(r => zoneOf(r) === zone);
+        return { zone, rows, total: sumRows(rows) };
+    });
+    const grandTotal = sumRows(filteredData);
+    // Flat list in display order (used for Sr. No. and the Excel export)
+    const displayRows = [];
+    let serial = 0;
+    zoneGroups.forEach(g => {
+        g.rows.forEach(r => displayRows.push({ type: 'plant', row: r, srNo: ++serial }));
+        displayRows.push({ type: 'subtotal', zone: g.zone, row: g.total, count: g.rows.length });
+    });
+    if (filteredData.length > 0) displayRows.push({ type: 'grand', row: grandTotal });
+
+    // Headings follow the selected dates: FY up to the end date's month, and the period as a month or a date range
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const toDateObj = (v) => {
+        if (!v) return null;
+        const str = String(v);
+        if (str.includes('/')) { const [d, m, y] = str.split('/').map(Number); return new Date(y, m - 1, d); }
+        const [y, m, d] = str.slice(0, 10).split('-').map(Number);
+        return new Date(y, m - 1, d);
+    };
+    const periodFrom = toDateObj(startDate) || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    const periodTo = toDateObj(endDate) || new Date();
+    const fyStartYear = periodTo.getMonth() >= 3 ? periodTo.getFullYear() : periodTo.getFullYear() - 1;
+    const fyLabel = `Cumulative for FY ${String(fyStartYear).slice(2)}-${String(fyStartYear + 1).slice(2)} upto ${MONTH_NAMES[periodTo.getMonth()]}'${periodTo.getFullYear()}`;
+    const ddmmyyyy = (x) => `${String(x.getDate()).padStart(2, '0')}-${String(x.getMonth() + 1).padStart(2, '0')}-${x.getFullYear()}`;
+    const periodLabel = periodFrom.getFullYear() === periodTo.getFullYear() && periodFrom.getMonth() === periodTo.getMonth()
+        ? `During the month of ${MONTH_NAMES[periodFrom.getMonth()]} ${periodFrom.getFullYear()}`
+        : `During ${ddmmyyyy(periodFrom)} to ${ddmmyyyy(periodTo)}`;
     const fmtNum = (v) => (v === undefined || v === null ? '-' : Number(v).toLocaleString('en-IN'));
     const fmtPct = (v) => (v === undefined || v === null ? '-' : `${Number(v).toFixed(2)}%`);
     const sortIcon = (key) => (sortConfig.key === key ? (sortConfig.direction === 'asc' ? ' ▲' : ' ▼') : '');
@@ -454,27 +499,28 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
         <>
             <div className={`sleeper-report-container animate-up ${batchReportData ? 'no-print' : ''}`}>
                 <div className="sec-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
-                    <span>Monthly Analysis of Units - Process Inspection</span>
+                    <span>Monthly Analysis of Units - Final Inspection</span>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <ExportButton
                             label="Download Summary"
                             variant="white"
                             onClick={() => downloadExcel(
-                                filteredData.map((row, idx) => ({
-                                    ...row,
-                                    srNo: idx + 1,
-                                    plantName: formatDisplayName(row.plantName),
-                                    fyRejectionPercentage: fmtPct(row.fyRejectionPercentage),
-                                    monthRejectionPercentage: fmtPct(row.monthRejectionPercentage)
+                                displayRows.map(d => ({
+                                    ...d.row,
+                                    srNo: d.type === 'plant' ? d.srNo : '',
+                                    zonalRailway: d.type === 'plant' ? d.row.zonalRailway : (d.type === 'subtotal' ? d.zone : ''),
+                                    plantName: d.type === 'plant' ? formatDisplayName(d.row.plantName) : (d.type === 'subtotal' ? 'Total' : 'Grand Total'),
+                                    fyRejectionPercentage: fmtPct(d.row.fyRejectionPercentage),
+                                    monthRejectionPercentage: fmtPct(d.row.monthRejectionPercentage)
                                 })),
                                 [
                                     { label: 'Sr. No.', key: 'srNo' },
                                     { label: 'Zonal Railway', key: 'zonalRailway' },
                                     { label: 'PSC Sleeper Plant', key: 'plantName' },
                                     ...fyCols.map(c => ({ label: `FY - ${c.label}`, key: c.key })),
-                                    ...monthCols.map(c => ({ label: `Current Month - ${c.label}`, key: c.key }))
+                                    ...monthCols.map(c => ({ label: `${periodLabel} - ${c.label}`, key: c.key }))
                                 ],
-                                'Sleeper_Monthly_Analysis_of_Units_Process_Inspection'
+                                'Sleeper_Monthly_Analysis_of_Units_Final_Inspection'
                             )}
                         />
                         <ExportButton
@@ -494,7 +540,7 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                     </div>
                 </div>
 
-                <div className="table-responsive prof-card">
+                <div className="table-responsive prof-card sleeper-mau-scroll">
                     {loading ? (
                         <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: '600' }}>
                             <div className="spinner-small" style={{ margin: '0 auto 10px', width: '24px', height: '24px', border: '3px solid #f3f3f3', borderTop: '3px solid #10b981', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
@@ -508,7 +554,7 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                                     <th rowSpan={2} onClick={() => handleSort('zonalRailway')} style={{ cursor: 'pointer' }}>ZONAL RAILWAY{sortIcon('zonalRailway')}</th>
                                     <th rowSpan={2} className="mau-plant" onClick={() => handleSort('plantName')} style={{ cursor: 'pointer' }}>PSC SLEEPER PLANT{sortIcon('plantName')}</th>
                                     <th colSpan={5} style={grpTh}>{fyLabel}</th>
-                                    <th colSpan={5} style={grpTh}>During the Current Month</th>
+                                    <th colSpan={5} style={grpTh}>{periodLabel}</th>
                                 </tr>
                                 <tr>
                                     {[...fyCols, ...monthCols].map((c, i) => (
@@ -525,24 +571,46 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                             </thead>
                             <tbody>
                                 {filteredData.length > 0 ? (
-                                    filteredData.map((row, idx) => (
-                                        <tr key={row.plantId || idx} className={idx % 2 === 0 ? 'row-odd' : 'row-even'} onClick={() => setSelectedPlant(row)} style={{ cursor: 'pointer' }}>
-                                            <td>{idx + 1}</td>
-                                            <td>{row.zonalRailway || '-'}</td>
-                                            <td className="font-bold text-blue-700 mau-plant">{formatDisplayName(row.plantName)}</td>
-                                            {['fy', 'month'].map(p => (
-                                                <React.Fragment key={p}>
-                                                    <td className="text-right" style={grpSep}>{fmtNum(row[`${p}Inspected`])}</td>
-                                                    <td className="text-right text-emerald-600 font-bold">{fmtNum(row[`${p}Acceptance`])}</td>
-                                                    <td className="text-right" style={{ color: '#dc2626' }}>{fmtNum(row[`${p}ProcessRejection`])}</td>
-                                                    <td className="text-right" style={{ color: '#dc2626' }}>{fmtNum(row[`${p}FinalRejection`])}</td>
-                                                    <td className="text-right">
-                                                        <span className="prof-badge" style={{ background: '#fff7ed', color: '#9a3412' }}>{fmtPct(row[`${p}RejectionPercentage`])}</span>
-                                                    </td>
-                                                </React.Fragment>
-                                            ))}
-                                        </tr>
-                                    ))
+                                    displayRows.map((d, i) => {
+                                        const row = d.row;
+                                        const isTotal = d.type !== 'plant';
+                                        const cells = ['fy', 'month'].map(p => (
+                                            <React.Fragment key={p}>
+                                                <td className="text-right" style={grpSep}>{fmtNum(row[`${p}Inspected`])}</td>
+                                                <td className={`text-right font-bold ${isTotal ? '' : 'text-emerald-600'}`}>{fmtNum(row[`${p}Acceptance`])}</td>
+                                                <td className="text-right" style={{ color: '#dc2626' }}>{fmtNum(row[`${p}ProcessRejection`])}</td>
+                                                <td className="text-right" style={{ color: '#dc2626' }}>{fmtNum(row[`${p}FinalRejection`])}</td>
+                                                <td className="text-right">
+                                                    <span className="prof-badge" style={{ background: '#fff7ed', color: '#9a3412' }}>{fmtPct(row[`${p}RejectionPercentage`])}</span>
+                                                </td>
+                                            </React.Fragment>
+                                        ));
+                                        if (d.type === 'subtotal') {
+                                            return (
+                                                <tr key={`sub-${d.zone}`} className="mau-subtotal-row">
+                                                    <td colSpan={2} className="text-center">{d.zone}</td>
+                                                    <td className="mau-plant text-center">Total ({d.count} {d.count === 1 ? 'plant' : 'plants'})</td>
+                                                    {cells}
+                                                </tr>
+                                            );
+                                        }
+                                        if (d.type === 'grand') {
+                                            return (
+                                                <tr key="grand-total" className="mau-grand-total-row">
+                                                    <td colSpan={3} className="text-center">Grand Total</td>
+                                                    {cells}
+                                                </tr>
+                                            );
+                                        }
+                                        return (
+                                            <tr key={row.plantId || `p-${i}`} className={d.srNo % 2 === 1 ? 'row-odd' : 'row-even'} onClick={() => setSelectedPlant(row)} style={{ cursor: 'pointer' }}>
+                                                <td>{d.srNo}</td>
+                                                <td>{row.zonalRailway || '-'}</td>
+                                                <td className="font-bold text-blue-700 mau-plant">{formatDisplayName(row.plantName)}</td>
+                                                {cells}
+                                            </tr>
+                                        );
+                                    })
                                 ) : (
                                     <tr>
                                         <td colSpan={13} style={{ padding: '30px', textAlign: 'center', color: '#94a3b8' }}>No data found for the selected dates.</td>

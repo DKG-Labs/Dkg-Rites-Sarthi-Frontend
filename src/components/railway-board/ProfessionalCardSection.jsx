@@ -25,6 +25,8 @@ import SleeperLwclReport from './sleeper-board/SleeperLwclReport';
 import SleeperScadaMonitor from './sleeper-board/SleeperScadaMonitor';
 import SleeperPerformance from './sleeper-board/SleeperPerformance';
 import SleeperQualityReport from './sleeper-board/SleeperQualityReport';
+import SleeperDefectBreakupReport from './sleeper-board/SleeperDefectBreakupReport';
+import SleeperProcessMauReport from './sleeper-board/SleeperProcessMauReport';
 import RailPadSummary from './railpad-board/RailPadSummary';
 import CountUp from '../common/CountUp';
 import LakhsValue from '../common/LakhsValue';
@@ -2016,6 +2018,8 @@ const ProfessionalCardSection = ({
                                                     case 'mau': return <SleeperMauReport mauData={mauData} loading={mauLoading} startDate={fromDate} endDate={toDate} />;
                                                     case 'lwcl': return <SleeperLwclReport lwclData={lwclData} loading={lwclLoading} callNo={lwclCallNo} setCallNo={setLwclCallNo} lotNo={lwclLotNo} setLotNo={setLwclLotNo} requestIds={lwclRequestIds} lotNumbers={lwclLotNumbers} />;
                                                     case 'swp': return <SleeperShiftWiseProductionReport />;
+                                                    case 'mau_process': return <SleeperProcessMauReport fromDate={fromDate} toDate={toDate} />;
+                                                    case 'vdb': return <SleeperDefectBreakupReport fromDate={fromDate} toDate={toDate} />;
                                                     case 'sqr': return <SleeperQualityReport fromDate={fromDate} toDate={toDate} selectedZone={selectedZone} onZonesUpdate={onZonesUpdate} />;
                                                     case 'ic_annexures': return <DownloadIcAnnexures selectedProduct="Sleeper" fromDate={fromDate} toDate={toDate} />;
                                                     default: return <SleeperMprReport mprData={mprData} />;
@@ -2118,7 +2122,7 @@ const ProfessionalCardSection = ({
                                                         return (
                                                             <div className="prof-card animate-up">
                                                                 <div className="sec-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                                    <span>Monthly Analysis of Units - Process Inspection</span>
+                                                                    <span>Monthly Analysis of Units - Final Inspection</span>
                                                                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                                                         <ExportButton
                                                                             onClick={() => downloadExcel(

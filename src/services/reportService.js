@@ -804,6 +804,32 @@ const reportService = {
     },
 
     /**
+     * Monthly Analysis of Units – Process Inspection (Sleeper, demoulding based).
+     * Hits: /api/sleeper-dashboard/process-inspection-analysis
+     */
+    getSleeperProcessInspectionAnalysis: async ({ startDate, endDate } = {}) => {
+        const formatDate = (d) => (d && d.includes('-') ? d.slice(0, 10).split('-').reverse().join('/') : d);
+        const url = new URL(`${API_ENDPOINTS.SLEEPER_DASHBOARD}/process-inspection-analysis`);
+        if (startDate) url.searchParams.append('startDate', formatDate(startDate));
+        if (endDate) url.searchParams.append('endDate', formatDate(endDate));
+        const response = await fetch(url.toString(), { headers: getAuthHeaders() });
+        return handleResponse(response);
+    },
+
+    /**
+     * Vendor wise Monthly Defect Breakup (Sleeper): closed ICs in the range, per plant, rejections by reason.
+     * Hits: /api/sleeper-dashboard/vendor-defect-breakup
+     */
+    getSleeperVendorDefectBreakup: async ({ startDate, endDate } = {}) => {
+        const formatDate = (d) => (d && d.includes('-') ? d.slice(0, 10).split('-').reverse().join('/') : d);
+        const url = new URL(`${API_ENDPOINTS.SLEEPER_DASHBOARD}/vendor-defect-breakup`);
+        if (startDate) url.searchParams.append('startDate', formatDate(startDate));
+        if (endDate) url.searchParams.append('endDate', formatDate(endDate));
+        const response = await fetch(url.toString(), { headers: getAuthHeaders() });
+        return handleResponse(response);
+    },
+
+    /**
      * Get Quality of PSC Sleepers Report Data
      * Hits: /api/sleeper-dashboard/quality-sleeper
      * @param {Object} params - { startDate, endDate }

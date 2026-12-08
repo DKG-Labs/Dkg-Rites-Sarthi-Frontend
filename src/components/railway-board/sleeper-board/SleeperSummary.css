@@ -284,3 +284,31 @@
 .prof-table.sleeper-mau-table th.mau-plant {
     min-width: 260px;
 }
+
+/* Monthly Analysis of Units: the table scrolls inside its own box, so the sticky header
+   always sits at the top edge of the box and no rows show above it. */
+.sleeper-mau-scroll {
+    max-height: 70vh;
+    overflow: auto !important;
+    /* Sticky stops at the box's inner padding edge: with .prof-card's 18px top padding the
+       header stuck 18px down and rows showed above it. No top padding = header at the very top. */
+    padding-top: 0 !important;
+}
+.sleeper-mau-scroll:hover {
+    transform: none !important;
+}
+.prof-table.sleeper-mau-table thead th {
+    background: #1e3a8a;
+}
+.prof-table.sleeper-mau-table tr.mau-subtotal-row td {
+    background: #fde4d8 !important;
+    font-weight: 800;
+    color: #0f172a;
+    border-top: 2px solid #f4b8a0;
+}
+.prof-table.sleeper-mau-table tr.mau-grand-total-row td {
+    background: #dbeafe !important;
+    font-weight: 900;
+    color: #0f172a;
+    border-top: 2px solid #1e3a8a;
+}

@@ -4,8 +4,8 @@ import { formatNos } from './productionStatusFormat';
 const CARDS = [
   { key: 'produced', label: 'Total Production', hint: 'in the selected period' },
   { key: 'accepted', label: 'Accepted & IC Issued', hint: 'Final IC, in the selected period' },
-  { key: 'pending', label: 'Pending for IC', hint: 'balance up to the To date' },
-  { key: 'eligible', label: 'Eligible for IC', hint: 'balance up to the To date' },
+  { key: 'pending', label: 'Pending for IC', hint: 'production − accepted, 1 April (FY) to the To date' },
+  { key: 'eligible', label: 'Eligible for IC', hint: 'production − accepted, 1 April (FY) to the To date' },
 ];
 
 /** Four KPI cards (Nos.) from backend figures; skeleton while loading. */

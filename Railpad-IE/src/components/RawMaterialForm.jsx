@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import CustomSelect from './common/CustomSelect';
+import useRailpadDrawings from '../hooks/useRailpadDrawings';
 
 const RAW_MATERIALS = [
   'Natural Rubber', 'RSS1', 'RSS2', 'RSS3', 'SBR', 'PBR', 'Carbon Black'
@@ -17,6 +18,9 @@ const RAIL_PAD_TYPES = [
 ];
 
 const RawMaterialForm = ({ onSubmit, onCancel, editData, isViewOnly, isSubmitting }) => {
+  // Pad types from the Admin masters (backend); bundled list until loaded / if unavailable
+  const drawings = useRailpadDrawings();
+  const padTypeOptions = drawings?.padTypes?.length ? drawings.padTypes : RAIL_PAD_TYPES;
   const [isFormLoading, setIsFormLoading] = useState(true);
   const [formData, setFormData] = useState({
     railPadType: '',
@@ -256,7 +260,7 @@ const RawMaterialForm = ({ onSubmit, onCancel, editData, isViewOnly, isSubmittin
               Type of Rail Pad <span className="required">*</span>
             </label>
             <CustomSelect
-              options={RAIL_PAD_TYPES}
+              options={padTypeOptions}
               value={formData.railPadType}
               onChange={val => setFormData({ ...formData, railPadType: val })}
               placeholder="Select Type of Rail Pad..."

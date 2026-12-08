@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { fetchInspectionCallByCallNo } from '../../services/inspectionService';
+import useRailpadDrawings from '../../hooks/useRailpadDrawings';
+import { drawingKey } from '../../utils/railpadDrawingData';
 import { finalInspectionLotResultsService } from '../../services/finalInspectionLotResultsService';
 import { finalVisualDimensionalInspectionService } from '../../services/finalVisualDimensionalInspectionService';
 import { finalWeightTestService } from '../../services/finalWeightTestService';
@@ -335,6 +337,7 @@ const padSpecData = (sd) => {
 };
 
 const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specificVersion: propSpecificVersion, onSpecificVersionChange }) => {
+  const drawings = useRailpadDrawings();
   const currentCallId = call?.callNo || call?.icNumber || call?.requestId || (call?.id ? String(call.id) : '');
   const [internalSpecificVersion, setInternalSpecificVersion] = useState(() => {
     return localStorage.getItem(`railpad_specific_version_${currentCallId}`) || 'T-55-2025';
@@ -433,6 +436,9 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
   const isHiddenWeightTest = (lot, callObj) => {
     const type = String(lot?.railpadType || activeRailpadType || callObj?.railPadType || callObj?.railpadType || '').toUpperCase().trim();
     const dwg = String(lot?.drawingNo || lot?.drgNo || callObj?.drawingNo || callObj?.drawing_no || '').toUpperCase().trim();
+    // Admin masters decide (weight_test flag of the GRSP / CGRSP drawing); rule below until loaded / if unavailable
+    const master = dwg && !type.includes('NCR') ? drawings?.weightByKey?.[drawingKey(dwg)] : null;
+    if (master) return !master.weightTest;
     const is10mmCgrsp = (type.includes('10') && type.includes('CGRSP')) || type.includes('10.00MM CGRSP') || type.includes('10MM CGRSP');
     const isTargetDrg = dwg.includes('8694') || dwg.includes('8998');
     // 6.00mm GRSP on RDSO/T-4159: no weight test
@@ -627,7 +633,15 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
     'RDSO/T-8998': { type: '10mm CGRSP', max: 445 },
   };
 
+  // Weight limit from the Admin masters (backend) when set for this drawing; bundled rules below give the
+  // type label and are the fallback until loaded / if unavailable
   const getWeightTolerance = (drawingNo) => {
+    const bundled = getBundledWeightTolerance(drawingNo);
+    const master = drawingNo ? drawings?.weightByKey?.[drawingKey(drawingNo)] : null;
+    return master?.maxWeightG != null ? { ...bundled, max: master.maxWeightG } : bundled;
+  };
+
+  const getBundledWeightTolerance = (drawingNo) => {
     if (!drawingNo) return { max: 445 };
     const cleanDwg = String(drawingNo).trim().toUpperCase();
 

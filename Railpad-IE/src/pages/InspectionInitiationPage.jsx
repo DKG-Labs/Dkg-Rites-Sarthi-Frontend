@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getStoredUser } from '../services/authService';
 import { performTransitionAction } from '../services/workflowService';
 import { fetchInspectionCallSummary } from '../services/inspectionService';
+import useRailpadDrawings from '../hooks/useRailpadDrawings';
 import ShiftDutyForm from '../components/ShiftDutyForm';
 import Notification from '../components/Notification';
 import { getBaseUrl, getDefaultHeaders } from '../services/apiConfig';
@@ -19,6 +20,9 @@ const RAIL_PAD_OPTIONS = [
 ];
 
 const InspectionInitiationPage = ({ call, onProceed, onBack, onUpdateCall }) => {
+  // Pad types from the Admin masters (backend); bundled list until loaded / if unavailable
+  const drawings = useRailpadDrawings();
+  const padTypeOptions = drawings?.padTypes?.length ? drawings.padTypes : RAIL_PAD_OPTIONS;
   const [loading, setLoading] = useState(true);
   const [fetchedDetails, setFetchedDetails] = useState(null);
   const [sectionAStatus, setSectionAStatus] = useState('pending'); // 'pending', 'approved', 'rejected'
@@ -462,7 +466,7 @@ const InspectionInitiationPage = ({ call, onProceed, onBack, onUpdateCall }) => 
                     <div className="data-item">
                       <label>Type of Rail Pad</label>
                       <CustomSelect
-                        options={RAIL_PAD_OPTIONS}
+                        options={padTypeOptions}
                         value={formState.railPadType}
                         onChange={(val) => setFormState({...formState, railPadType: val})}
                       />

@@ -45,9 +45,10 @@ const AdminMonthlyReport = () => {
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
 const ProductionStatusPanel = React.lazy(() => import('../productionStatus/ProductionStatusPanel'));
 const ProcessCallAutoWithdraw = React.lazy(() => import('./ProcessCallAutoWithdraw'));
+const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
-const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status', 'process-auto-withdraw',
+const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
     'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
@@ -631,6 +632,15 @@ export const AdminDashboard = () => {
                             <span>Process Call Auto-Withdraw</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'railpad-drawings' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('railpad-drawings')}
+                        >
+                            <i className="fa-solid fa-drafting-compass nav-ico" aria-hidden="true"></i>
+                            <span>Rail Pad Drawings</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -698,6 +708,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'monthly-report' && 'Monthly Report'}
                         {activeModule === 'production-status' && 'Production Status'}
                         {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
+                        {activeModule === 'railpad-drawings' && 'Rail Pad Drawings'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -779,6 +790,11 @@ export const AdminDashboard = () => {
                     {activeModule === 'process-auto-withdraw' && (
                         <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
                             <ProcessCallAutoWithdraw />
+                        </React.Suspense>
+                    )}
+                    {activeModule === 'railpad-drawings' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <RailpadDrawingMasters />
                         </React.Suspense>
                     )}
 

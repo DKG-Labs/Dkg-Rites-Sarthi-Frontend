@@ -30,7 +30,7 @@ export default function ProductionStatusReport({ selectedProduct }) {
     <section className="ps-page">
       <header className="ps-header">
         <h2>{selectedProduct} Production Status</h2>
-        <p>Production (IE-verified{product === 'ERC' ? ', tempering accepted' : ''}), Final IC acceptance and quantity pending for IC. All quantities in Nos.</p>
+        <p>Production (IE-verified{product === 'ERC' ? ', shearing manufactured − rejected' : ''}), Final IC acceptance and quantity pending for IC. All quantities in Nos.</p>
       </header>
 
       {plant ? (

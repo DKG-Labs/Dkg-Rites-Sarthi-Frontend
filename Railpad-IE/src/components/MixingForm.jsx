@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { approvedQAPService } from '../services/plantDeclarationService';
 import CustomSelect from './common/CustomSelect';
+import useRailpadDrawings from '../hooks/useRailpadDrawings';
 
 const PAD_TYPES = ["6.00mm GRSP", "10.00mm GRSP", "6.20mm CGRSP", "10.00mm CGRSP", "6.00mm NCRGRSP", "10.00mm NCRGRSP"];
 
 const MixingForm = ({ onSubmit, onCancel, editData, plantId, isViewOnly, isSubmitting }) => {
+  // Pad types from the Admin masters (backend); bundled list until loaded / if unavailable
+  const drawings = useRailpadDrawings();
+  const padTypeOptions = drawings?.padTypes?.length ? drawings.padTypes : PAD_TYPES;
   const [isFormLoading, setIsFormLoading] = useState(true);
   const [formData, setFormData] = useState({
     railPadType: '',
@@ -270,7 +274,7 @@ const MixingForm = ({ onSubmit, onCancel, editData, plantId, isViewOnly, isSubmi
           <div className="form-group">
             <label>Type of Rail Pad *</label>
             <CustomSelect
-              options={PAD_TYPES}
+              options={padTypeOptions}
               value={formData.railPadType}
               onChange={val => setFormData({ ...formData, railPadType: val })}
               placeholder="Select Type of Rail Pad..."

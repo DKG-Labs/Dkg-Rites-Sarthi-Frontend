@@ -32,7 +32,9 @@ const PendingCallDetailsModal = ({
   // PASSIVE IEs (logged in > 500 m from their mapped unit, or location not verifiable) cannot
   // start, reschedule or cancel a call. Same rule as the Railway Board Active/Passive Login pages.
   // Only Process IEs are checked; Main IEs are never blocked.
-  const isProcessIE = (localStorage.getItem('roleName') || '').toLowerCase().includes('process');
+  // Local development (npm start / localhost): the PASSIVE login check is skipped
+  const isLocalDev = process.env.NODE_ENV === 'development' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const isProcessIE = !isLocalDev && (localStorage.getItem('roleName') || '').toLowerCase().includes('process');
   const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
   useEffect(() => {
     if (!isOpen || !isProcessIE) return;

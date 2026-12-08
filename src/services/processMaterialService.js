@@ -296,9 +296,10 @@ export const getPoSerialNumberByCallId = async (callNo) => {
 export const getManufacturedQtyOfPo = async (heatNo, poSerialNo, callNo = '') => {
   try {
     const baseUrl = API_BASE_URL.replace('/api/process-material', '');
-    let url = `${baseUrl}/api/processIe/getManufaturedQtyOfPo/${encodeURIComponent(heatNo)}/${encodeURIComponent(poSerialNo)}`;
+    // Query params, not path: heat nos like "J853597/J853601" contain '/', which the server rejects in a path
+    let url = `${baseUrl}/api/processIe/getManufaturedQtyOfPo?heatNo=${encodeURIComponent(heatNo)}&poNo=${encodeURIComponent(poSerialNo)}`;
     if (callNo) {
-      url += `?callNo=${encodeURIComponent(callNo)}`;
+      url += `&callNo=${encodeURIComponent(callNo)}`;
     }
     console.log(`📡 [Heat Wise Accountal] Fetching manufactured qty for heat: ${heatNo}, PO serial: ${poSerialNo}, Call: ${callNo}`);
     console.log(`📍 URL: ${url}`);

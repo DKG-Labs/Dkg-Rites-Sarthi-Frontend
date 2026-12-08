@@ -13,7 +13,12 @@ export default function PlantSummaryView({ product, productLabel, range, onRange
   const { data, loading, error, reload } = useProductionSummary(product, range.from, range.to, filters);
   const [sort, setSort] = useState({ key: 'plantName', dir: 'asc' });
   const [exporting, setExporting] = useState('');
-  const columns = useMemo(() => summaryColumns(product), [product]);
+  // Drawing No. column only when drawing nos. are picked in the filter (the full list per plant is too long)
+  const drawingPicked = [].concat(filters?.drawingNo || []).filter(Boolean).length > 0;
+  const columns = useMemo(
+    () => summaryColumns(product).filter((c) => c.key !== 'drawingNo' || drawingPicked),
+    [product, drawingPicked]
+  );
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(25);
 

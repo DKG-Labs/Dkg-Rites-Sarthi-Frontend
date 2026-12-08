@@ -244,6 +244,8 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
     const storedRoleName = localStorage.getItem('roleName');
     return storedRoleName ? storedRoleName.toLowerCase().includes('process') : false;
   }, []);
+  // Local development (npm start / localhost): the PASSIVE login check is skipped
+  const isLocalDev = process.env.NODE_ENV === 'development' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
   const hasEpCalls = useMemo(() => {
     const allCalls = [
@@ -293,8 +295,8 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
   // An IE logged in more than 500 m from their mapped unit (or whose location can't be verified)
   // cannot start, reschedule or cancel calls. Same rule as the Railway Board Active/Passive pages.
   // Only Process IEs are checked; Main IEs are never blocked.
-  const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
-  const fetchLoginMode = useCallback(() => !isProcessIE
+  const [loginMode, setLoginMode] = useState({ loading: isProcessIE && !isLocalDev, isPassive: false, info: null, error: null });
+  const fetchLoginMode = useCallback(() => (!isProcessIE || isLocalDev)
     ? Promise.resolve({ loading: false, isPassive: false, info: null, error: null })
     : fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
       .then(async res => {
@@ -310,7 +312,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
         const next = { loading: false, isPassive: true, info: null, error: err.message };
         setLoginMode(next);
         return next;
-      }), [isProcessIE]);
+      }), [isProcessIE, isLocalDev]);
   useEffect(() => { fetchLoginMode(); }, [fetchLoginMode]);
 
   const passiveLoginMessage = (mode) => {

@@ -53,7 +53,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
     }, [roles]);
 
     const ZONAL_RAILWAY_LIST = [
-        'CR', 'ER', 'ECR', 'ECoR', 'NR', 'NCR', 'NER', 'NFR', 'NWR', 'RDSO', 'SR', 'SCR', 'SER', 'SECR', 'SWR', 'WR', 'WCR'
+        'CR', 'ER', 'ECR', 'ECoR', 'NR', 'NCR', 'NER', 'NFR', 'NWR', 'RDSO', 'SR', 'SCR', 'SCoR', 'SER', 'SECR', 'SWR', 'WR', 'WCR'
     ];
     const RIO_OPTIONS_LIST = ['WRIO', 'ERIO', 'NRIO', 'SRIO', 'CRIO'];
 
@@ -1282,7 +1282,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                                 required
                             >
                                 <option value="">Select Zonal Railway</option>
-                                {['CR', 'ER', 'ECR', 'ECoR', 'NR', 'NCR', 'NER', 'NFR', 'NWR', 'RDSO', 'SR', 'SCR', 'SER', 'SECR', 'SWR', 'WR', 'WCR'].map(rly => (
+                                {ZONAL_RAILWAY_LIST.map(rly => (
                                     <option key={rly} value={rly}>{rly}</option>
                                 ))}
                             </select>

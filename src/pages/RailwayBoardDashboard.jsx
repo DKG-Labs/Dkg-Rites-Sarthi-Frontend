@@ -19,11 +19,18 @@ import ActiveLoginDashboard from '../components/railway-board/ActiveLoginDashboa
 import ManageIcDatesForm from '../components/admin-dashboard/ManageIcDatesForm';
 import RailwayBoardRejectionScrap from '../components/railway-board/RailwayBoardRejectionScrap';
 import ErcMonthlyReport from '../components/ercMonthlyReport/ErcMonthlyReport';
+import SleeperMonthlyReport from '../components/railway-board/sleeper-board/SleeperMonthlyReport';
 import OrgStructureViewer, { getOrgStructurePdf } from '../components/railway-board/OrgStructureViewer';
 import { exportDashboardScreenToPdf } from '../utils/dashboardPdfExport';
 import { extractVendorName } from '../utils/helpers';
 const ProductionStatusReport = lazy(() => import('../components/productionStatus/ProductionStatusReport'));
 
+
+const pad2 = (n) => String(n).padStart(2, '0');
+/** yyyy-mm-dd of today in local time (toISOString would give the UTC date). */
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+/** yyyy-mm-dd of the 1st of the current month in local time. */
+const monthStartLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`; };
 
 const RailwayBoardDashboard = () => {
 
@@ -87,15 +94,9 @@ const RailwayBoardDashboard = () => {
     const [poSearch, setPoSearch] = useState('');
     const [poSort, setPoSort] = useState({ key: 'poNo', direction: 'asc' });
 
-    // Initialize dates (Default: 1 month from today to today)
-    const [fromDate, setFromDate] = useState(() => {
-        const d = new Date();
-        d.setMonth(d.getMonth() - 1);
-        return d.toISOString().split('T')[0];
-    });
-    const [toDate, setToDate] = useState(() => {
-        return new Date().toISOString().split('T')[0];
-    });
+    // Default dates: the current calendar month, 1st -> today (local date, so IST mornings don't fall back a day)
+    const [fromDate, setFromDate] = useState(monthStartLocal);
+    const [toDate, setToDate] = useState(todayLocal);
 
     // Filters
     const [selectedProduct, setSelectedProduct] = useState(() => {
@@ -695,7 +696,10 @@ const RailwayBoardDashboard = () => {
                                         {reportSubmenuOpen && (
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                 <div className={`report-link ${activeReport === 'mpr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mpr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>PO Wise Monthly Progress Report</div>
-                                                <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Process Inspection</div>
+                                                <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Final Inspection</div>
+                                                {selectedProduct === 'Sleeper' && (
+                                                    <div className={`report-link ${activeReport === 'mau_process' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau_process')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Process Inspection</div>
+                                                )}
                                                 <div className={`report-link ${activeReport === 'lwcl' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('lwcl')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Lot Wise Closed Loop</div>
                                                 <div className={`report-link ${activeReport === 'swp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('swp')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Shift Wise Production Report</div>
                                                 {selectedProduct === 'Rail Pad' && (
@@ -711,14 +715,17 @@ const RailwayBoardDashboard = () => {
                                                     <div className={`report-link ${activeReport === 'rmstatus' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('rmstatus')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Raw Material Status Report</div>
                                                 )}
                                                 {selectedProduct === 'Sleeper' && (
+                                                    <>
                                                     <div className={`report-link ${activeReport === 'sqr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('sqr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Quality of PSC Sleepers Report</div>
+                                                    <div className={`report-link ${activeReport === 'vdb' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('vdb')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Vendor wise Monthly Defect Breakup</div>
+                                                    </>
                                                 )}
                                                 <div className={`report-link ${activeMainCard === 'performance' ? 'active' : ''}`} onClick={() => handleSwitchTab('performance')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Performance</div>
                                                 <div className={`report-link ${activeReport === 'ic_annexures' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('ic_annexures')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Download IC & Annexures</div>
                                             </div>
                                         )}
 
-                                        {selectedProduct === 'ERC' && (
+                                        {(selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && (
                                             <div className={`report-link ${activeMainCard === 'monthly-report' ? 'active' : ''}`} onClick={() => handleSwitchTab('monthly-report')} style={{ fontSize: '15px' }}>
                                                 <i className="fa-solid fa-calendar-days" style={{ marginRight: '8px' }}></i>Monthly Report
                                             </div>
@@ -850,7 +857,10 @@ const RailwayBoardDashboard = () => {
                                 {reportSubmenuOpen && !isSidebarCollapsed && (
                                     <div className="report-submenu open">
                                         <div className={`report-link ${activeReport === 'mpr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mpr')}>PO Wise Monthly Progress Report</div>
-                                        <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')}>Monthly Analysis of Units - Process Inspection</div>
+                                        <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')}>Monthly Analysis of Units - Final Inspection</div>
+                                        {selectedProduct === 'Sleeper' && (
+                                            <div className={`report-link ${activeReport === 'mau_process' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau_process')}>Monthly Analysis of Units - Process Inspection</div>
+                                        )}
                                         <div className={`report-link ${activeReport === 'lwcl' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('lwcl')}>Lot Wise Closed Loop</div>
                                         {!isRailwayBoard && (
                                             <div className={`report-link ${activeReport === 'swp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('swp')}>Shift Wise Production Report</div>
@@ -868,13 +878,16 @@ const RailwayBoardDashboard = () => {
                                             <div className={`report-link ${activeReport === 'rmstatus' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('rmstatus')}>Raw Material Status Report</div>
                                         )}
                                         {selectedProduct === 'Sleeper' && (
+                                            <>
                                             <div className={`report-link ${activeReport === 'sqr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('sqr')}>Quality of PSC Sleepers Report</div>
+                                            <div className={`report-link ${activeReport === 'vdb' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('vdb')}>Vendor wise Monthly Defect Breakup</div>
+                                            </>
                                         )}
                                         <div className={`report-link ${activeMainCard === 'performance' ? 'active' : ''}`} onClick={() => handleSwitchTab('performance')}>Performance</div>
                                         <div className={`report-link ${activeReport === 'ic_annexures' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('ic_annexures')}>Download IC & Annexures</div>
                                     </div>
                                 )}
-                                {selectedProduct === 'ERC' && (
+                                {(selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && (
                                     <div className={`nav-item ${activeMainCard === 'monthly-report' ? 'active' : ''}`} onClick={() => handleSwitchTab('monthly-report')}>
                                         <i className="fa-solid fa-calendar-days"></i> {!isSidebarCollapsed && <span>Monthly Report</span>}
                                     </div>
@@ -1058,10 +1071,11 @@ const RailwayBoardDashboard = () => {
                                     setSelectedRio(draftRio);
                                 }}><i className="fa-solid fa-magnifying-glass"></i>Apply</button>
                                 <button className="btn-reset rbf-reset" onClick={() => {
-                                    const d = new Date();
-                                    d.setMonth(d.getMonth() - 3);
-                                    setFromDate(d.toISOString().split('T')[0]);
-                                    setToDate(new Date().toISOString().split('T')[0]);
+                                    const from = monthStartLocal();
+                                    const to = todayLocal();
+                                    setFromDate(from); setDraftFromDate(from);
+                                    setToDate(to); setDraftToDate(to);
+                                    setDraftZone('all'); setDraftRio('all');
                                     setSelectedProduct('ERC'); setSelectedZone('all'); setSelectedRio('all');
                                 }}><i className="fa-solid fa-rotate-left"></i>Reset</button>
                             </div>
@@ -1080,6 +1094,8 @@ const RailwayBoardDashboard = () => {
                                 <ActiveLoginDashboard mode="PASSIVE" />
                             ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
                                 <ErcMonthlyReport readOnly={!isRitesAdmin} />
+                            ) : activeMainCard === 'monthly-report' && selectedProduct === 'Sleeper' ? (
+                                <SleeperMonthlyReport readOnly={!isRitesAdmin} />
                             ) : activeMainCard === 'production-status' ? (
                                 <Suspense fallback={<div className="ps-state">Loading…</div>}>
                                     <ProductionStatusReport key={selectedProduct} selectedProduct={selectedProduct} />

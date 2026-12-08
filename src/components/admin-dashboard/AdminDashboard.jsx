@@ -22,7 +22,24 @@ import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
 import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
+import SleeperMonthlyReport from '../railway-board/sleeper-board/SleeperMonthlyReport';
+
 import TemporaryDpChange from './TemporaryDpChange';
+
+/** Admin → Monthly Report: ERC / Sleeper switch, both view / download only. */
+const AdminMonthlyReport = () => {
+    const [product, setProduct] = React.useState('ERC');
+    return (
+        <div>
+            <div className="emr-switch" role="tablist" aria-label="Product" style={{ marginBottom: '12px' }}>
+                {['ERC', 'Sleeper'].map(p => (
+                    <button key={p} type="button" role="tab" aria-selected={product === p} className={product === p ? 'on' : ''} onClick={() => setProduct(p)}>{p}</button>
+                ))}
+            </div>
+            {product === 'ERC' ? <ErcMonthlyReport readOnly /> : <SleeperMonthlyReport readOnly />}
+        </div>
+    );
+};
 
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
@@ -776,7 +793,7 @@ export const AdminDashboard = () => {
                     {/* Process Defect Summary: all EP calls, edit/delete without the Process IE limits */}
                     {activeModule === 'process-defect-summary' && <ProcessDefectSummaryCard adminMode />}
                     {/* ERC Monthly Report: view only here (upload / delete is RITES Admin, checked in backend) */}
-                    {activeModule === 'monthly-report' && <ErcMonthlyReport readOnly />}
+                    {activeModule === 'monthly-report' && <AdminMonthlyReport />}
                     {activeModule === 'production-status' && (
                         <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
                             <ProductionStatusPanel />

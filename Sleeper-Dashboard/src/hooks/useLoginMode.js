@@ -11,7 +11,9 @@ import { apiService } from '../services/api';
 const useLoginMode = (enabledProp = true) => {
     // Only Process IEs are checked; Main IEs are never blocked.
     const isProcessIE = /process/i.test(localStorage.getItem('roleName') || '');
-    const enabled = enabledProp && isProcessIE;
+    // Local development (vite dev server / localhost): the PASSIVE check is skipped
+    const isLocal = import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const enabled = enabledProp && isProcessIE && !isLocal;
     const [state, setState] = useState({ loading: enabled, error: null, isPassive: false, info: null });
 
     useEffect(() => {

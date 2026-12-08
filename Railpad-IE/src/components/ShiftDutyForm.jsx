@@ -18,7 +18,9 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
   // PASSIVE IEs (logged in > 500 m from their mapped plant, or location not verifiable) cannot start duty.
   // Same rule as the Railway Board Active/Passive Login pages: GET /active-logins/me
   // Only Process IEs are checked; Main IEs are never blocked.
-  const isProcessIE = (getStoredUser()?.roleName || localStorage.getItem('roleName') || '').toLowerCase().includes('process');
+  // Local development (vite dev server / localhost): the PASSIVE check is skipped
+  const isLocal = import.meta.env.DEV || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const isProcessIE = !isLocal && (getStoredUser()?.roleName || localStorage.getItem('roleName') || '').toLowerCase().includes('process');
   const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
   useEffect(() => {
     if (!isProcessIE) return;

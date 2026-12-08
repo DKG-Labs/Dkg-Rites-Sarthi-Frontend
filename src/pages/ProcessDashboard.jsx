@@ -4418,43 +4418,35 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
       return (!isNaN(Number(val)) && Number(val) > 0) ? Number(val) : 0;
     };
 
+    // One lot offered from several heats comes as several rows with the same lot no.:
+    // list the lot once and add up its offered qty (e.g. VF6/7 = 4259 + 23236). First heat / RM IC kept.
+    const addLot = (rawLotNo, item) => {
+      const cleanLot = normalizeLot(rawLotNo);
+      const seen = lotNumbers.includes(cleanLot);
+      if (!seen) lotNumbers.push(cleanLot);
+      if (item.heatNumber && !heatMap[cleanLot]) heatMap[cleanLot] = item.heatNumber;
+      if (item.rmInspectionCallNumber && !rmIcMap[cleanLot]) rmIcMap[cleanLot] = item.rmInspectionCallNumber;
+      const qty = extractOfferedQty(item) + (seen ? (offeredQtyMap[cleanLot] || 0) : 0);
+      if (qty > 0) {
+        offeredQtyMap[rawLotNo] = qty;
+        offeredQtyMap[cleanLot] = qty;
+        offeredQtyMap[`Lot ${cleanLot}`] = qty;
+        offeredQtyMap[cleanLot.replace(/\s+/g, '')] = qty;
+      }
+    };
+
     // 1. Try to get from lotDetailsList (Preferred multi-lot structure)
     if (currentLineInitiationData.lotDetailsList && Array.isArray(currentLineInitiationData.lotDetailsList) && currentLineInitiationData.lotDetailsList.length > 0) {
       currentLineInitiationData.lotDetailsList.forEach(lot => {
         const rawLotNo = lot.lotNumber || lot.subPoNumber;
-        if (rawLotNo) {
-          const cleanLot = normalizeLot(rawLotNo);
-          lotNumbers.push(cleanLot);
-          if (lot.heatNumber) heatMap[cleanLot] = lot.heatNumber;
-          if (lot.rmInspectionCallNumber) rmIcMap[cleanLot] = lot.rmInspectionCallNumber;
-          
-          const qty = extractOfferedQty(lot);
-          if (qty > 0) {
-            offeredQtyMap[rawLotNo] = qty;
-            offeredQtyMap[cleanLot] = qty;
-            offeredQtyMap[`Lot ${cleanLot}`] = qty;
-            offeredQtyMap[cleanLot.replace(/\s+/g, '')] = qty;
-          }
-        }
+        if (rawLotNo) addLot(rawLotNo, lot);
       });
     }
 
     // 2. Fallback to rmIcHeatInfoList
     if (lotNumbers.length === 0 && currentLineInitiationData.rmIcHeatInfoList && Array.isArray(currentLineInitiationData.rmIcHeatInfoList) && currentLineInitiationData.rmIcHeatInfoList.length > 0) {
       currentLineInitiationData.rmIcHeatInfoList.forEach(item => {
-        if (item.lotNumber) {
-          const cleanLot = normalizeLot(item.lotNumber);
-          lotNumbers.push(cleanLot);
-          if (item.heatNumber) heatMap[cleanLot] = item.heatNumber;
-          if (item.rmInspectionCallNumber) rmIcMap[cleanLot] = item.rmInspectionCallNumber;
-          const qty = extractOfferedQty(item);
-          if (qty > 0) {
-            offeredQtyMap[item.lotNumber] = qty;
-            offeredQtyMap[cleanLot] = qty;
-            offeredQtyMap[`Lot ${cleanLot}`] = qty;
-            offeredQtyMap[cleanLot.replace(/\s+/g, '')] = qty;
-          }
-        }
+        if (item.lotNumber) addLot(item.lotNumber, item);
       });
     }
 
@@ -4493,6 +4485,19 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           lotsByHeatMap[heat].push(lotNo);
         }
       }
+    });
+
+    // A lot offered from several heats (same lot no., e.g. VF6/7 with J853601 and J853597/J853601):
+    // heatMap keeps one heat per lot, so add the lot's other heats here for the Heat Wise Accountal table
+    const lotHeatRows = (currentLineInitiationData.lotDetailsList && currentLineInitiationData.lotDetailsList.length > 0)
+      ? currentLineInitiationData.lotDetailsList
+      : (currentLineInitiationData.rmIcHeatInfoList || []);
+    lotHeatRows.forEach(row => {
+      const heat = row?.heatNumber;
+      const rawLotNo = row?.lotNumber || row?.subPoNumber;
+      if (!heat || !rawLotNo || lotsByHeatMap[heat]) return;
+      lotsByHeatMap[heat] = [normalizeLot(rawLotNo)];
+      uniqueHeatsList.push(heat);
     });
 
     // If heat was not mapped per lot, but heatNumber exists on initiation data
@@ -5871,11 +5876,16 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           };
 
           const targetLotDetail = lotDetails.find(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot) || lotDetails[0] || { lotNumber: lotNo, heatNumber: '', offeredQty: 0 };
+          // A lot offered from several heats has several rows: its offered qty is their sum
+          const sameLotRows = lotDetails.filter(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot);
+          const lotTotalOffered = sameLotRows.length > 1
+            ? sameLotRows.reduce((sum, l) => sum + (parseInt(l.offeredQty, 10) || 0), 0)
+            : (parseInt(targetLotDetail?.offeredQty, 10) || 0);
 
           const metaData = {
             lotNumbers: targetLotDetail?.lotNumber || lotNo || '',
             heatNumbers: targetLotDetail?.heatNumber || '',
-            totalOfferedQty: parseInt(targetLotDetail?.offeredQty, 10) || 0,
+            totalOfferedQty: lotTotalOffered,
             shift: determinedShift
           };
 
@@ -6022,7 +6032,11 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           const cleanLot = normalizeLot(lotNo);
           const lotDetail = lotDetails.find(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot) || { lotNumber: lotNo, heatNumber: '', offeredQty: 0 };
           const heatNo = lotDetail.heatNumber || '';
-          const offeredQty = lotDetail.offeredQty || 0;
+          // A lot offered from several heats has several rows: its offered qty is their sum
+          const sameLotRows = lotDetails.filter(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot);
+          const offeredQty = sameLotRows.length > 1
+            ? sameLotRows.reduce((sum, l) => sum + (parseInt(l.offeredQty, 10) || 0), 0)
+            : (lotDetail.offeredQty || 0);
           const trimmedLotNo = cleanLot;
 
           // Load persisted lineFinalResult for this lot (contains current shift metrics)
@@ -6385,11 +6399,16 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           };
 
           const targetLotDetail = lotDetails.find(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot) || lotDetails[0] || { lotNumber: lotNo, heatNumber: '', offeredQty: 0 };
+          // A lot offered from several heats has several rows: its offered qty is their sum
+          const sameLotRows = lotDetails.filter(l => normalizeLot(l.lotNumber || l.subPoNumber) === cleanLot);
+          const lotTotalOffered = sameLotRows.length > 1
+            ? sameLotRows.reduce((sum, l) => sum + (parseInt(l.offeredQty, 10) || 0), 0)
+            : (parseInt(targetLotDetail?.offeredQty, 10) || 0);
 
           const metaData = {
             lotNumbers: targetLotDetail?.lotNumber || lotNo || '',
             heatNumbers: targetLotDetail?.heatNumber || '',
-            totalOfferedQty: parseInt(targetLotDetail?.offeredQty, 10) || 0,
+            totalOfferedQty: lotTotalOffered,
             shift: determinedShift
           };
 
@@ -6672,7 +6691,11 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
         lotsToProcessForMap.forEach(lotNo => {
           const lotDetail = lotDetails.find(l => String(l.lotNumber || l.subPoNumber || '').trim() === String(lotNo).trim()) || { lotNumber: lotNo, heatNumber: '', offeredQty: 0 };
           const heatNo = lotDetail.heatNumber || '';
-          const offeredQty = lotDetail.offeredQty || 0;
+          // A lot offered from several heats has several rows: its offered qty is their sum
+          const sameLotRows = lotDetails.filter(l => String(l.lotNumber || l.subPoNumber || '').trim() === String(lotNo).trim());
+          const offeredQty = sameLotRows.length > 1
+            ? sameLotRows.reduce((sum, l) => sum + (parseInt(l.offeredQty, 10) || 0), 0)
+            : (lotDetail.offeredQty || 0);
           const trimmedLotNo = lotNo ? String(lotNo).trim() : '';
 
           // Get current shift quantities from persisted lineFinalResult or manufacturedQtyByLine state

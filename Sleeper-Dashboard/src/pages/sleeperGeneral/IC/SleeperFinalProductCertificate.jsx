@@ -259,8 +259,9 @@ export default function SleeperFinalProductCertificate() {
         certificateDate: ic?.date || c?.certificateDate || formatDate(new Date().toISOString()),
         bookNo: ic?.bookNo || c?.bookNo || "",
         setNo: ic?.setNo || c?.setNo || "",
-        offeredInstNo: ic?.offeredInstallmentNumber ? String(ic.offeredInstallmentNumber) : (c?.offeredInstNo || "1"),
-        passedInstNo: ic?.passedInstallmentNumber ? String(ic.passedInstallmentNumber) : (c?.passedInstNo || "1"),
+        // Installment no. per PO (backend); empty from the backend = not applicable ("–": withdrawn / not accepted)
+        offeredInstNo: ic?.offeredInstallmentNumber ? String(ic.offeredInstallmentNumber) : (ic ? "–" : (c?.offeredInstNo || "1")),
+        passedInstNo: ic?.passedInstallmentNumber ? String(ic.passedInstallmentNumber) : (ic ? "–" : (c?.passedInstNo || "1")),
         contractor: (ic?.contractor || c?.contractor || c?.vendorName || c?.vendorCode || "").replace(/~/g, ',\n'),
         placeOfInspection: (ic?.placeOfInspection || c?.placeOfInspection || "").replace(/~/g, ',\n'),
         contractRef: (() => {

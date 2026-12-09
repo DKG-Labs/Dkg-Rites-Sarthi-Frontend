@@ -4597,6 +4597,7 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
         allowPartiallyAccepted={(consolidatedHeats?.length || 0) > 1}
         callNo={call?.call_no || call?.callNo || call?.requestId || sessionStorage.getItem('selectedInspectionCallNo')}
         productType="ERC Raw Material Inspection"
+        testChargeProduct="ERC"
         isSubmitting={isSaving}
       />
 

@@ -11628,6 +11628,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
           allowPartiallyAccepted={(lots?.length || 0) > 1}
           callNo={call?.callNo || call?.icNumber || call?.requestId || currentCallId}
           productType="Rail Pad Final Inspection"
+          testChargeProduct="RAILPAD"
           isSubmitting={isSubmitting}
           onConfirm={({ callResult, remarks: finishRemarks }) => {
             setShowCallResultModal(false);

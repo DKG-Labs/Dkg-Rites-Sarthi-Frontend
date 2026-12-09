@@ -2988,6 +2988,7 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
         allowPartiallyAccepted={(lotsWithSampling?.length || 0) > 1}
         callNo={selectedCall?.call_no || selectedCall?.callNo || selectedCall?.requestId}
         productType="ERC Final Product Inspection"
+        testChargeProduct="ERC"
         isSubmitting={isFinishingInspection}
       />
 

@@ -8749,6 +8749,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           availableCalls?.[0]?.call_no
         }
         productType="ERC Process Inspection"
+        testChargeProduct="ERC"
         isSubmitting={isSaving}
         onConfirm={({ callResult, remarks: finishRemarks }) => {
           executeFinishSelectedCallsWithResult(callResult, finishRemarks);

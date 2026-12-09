@@ -15,6 +15,7 @@ import DashboardTabs from './components/Navigation/DashboardTabs';
 import LoginPage from './pages/LoginPage/LoginPage';
 import UserProfilePage from './pages/UserProfile/UserProfilePage';
 import SleeperRejectionDisposal from './features/rejection-disposal/SleeperRejectionDisposal';
+import ScadaMonitor from './features/scada-monitor/ScadaMonitor';
 import { ROUTES } from './routes';
 import { isAuthenticated, getStoredUser } from './services/authService';
 import VersionUpdateBanner from './components/common/VersionUpdateBanner';
@@ -115,6 +116,9 @@ const App = () => {
           case 'Rejection & Disposal':
             setMainView('Rejection & Disposal');
             break;
+          case 'SCADA Monitor':
+            setMainView('SCADA Monitor');
+            break;
           default:
             setMainView('Main Dashboard');
         }
@@ -152,6 +156,8 @@ const App = () => {
         return <UserProfilePage onBack={() => setMainView('Main Dashboard')} />;
       case 'Rejection & Disposal':
         return <div className="fade-in"><SleeperRejectionDisposal /></div>;
+      case 'SCADA Monitor':
+        return <ScadaMonitor />;
       case 'Main Dashboard':
       default:
         return <MainDashboard />;

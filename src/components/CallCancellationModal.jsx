@@ -52,6 +52,7 @@ const CallCancellationModal = ({
   const [poValue, setPoValue]       = useState('');
   const [offeredQty, setOfferedQty] = useState('');
   const [derivedRate, setDerivedRate] = useState('');
+  const [poTotalValue, setPoTotalValue] = useState(0); // all PO serials, Rs: picks the slab rate
 
   // Calculation Fields - Fully Dynamic
   const [materialValue, setMaterialValue] = useState('');
@@ -153,6 +154,9 @@ const CallCancellationModal = ({
             if (details.poDate) {
               pDate = details.poDate;
             }
+            if (details.poTotalValue) {
+              setPoTotalValue(parseFloat(details.poTotalValue) || 0);
+            }
           }
         } catch (err) {
           console.warn('Auto-fetch PO details notice:', err);
@@ -243,8 +247,22 @@ const CallCancellationModal = ({
     return (matValueNum * pctNum) / 100;
   }, [matValueNum, pctNum]);
 
+  // Process calls (ERC EP-, Rail Pad RPP-) keep the category A/B rules; Raw Material and Final use the slab rule
+  const callNoText = String(call?.call_no || call?.callNumber || call?.requestId || call?.icNumber || '').toUpperCase();
+  const isProcessCall = /^EP-/.test(callNoText) || callNoText.startsWith('RPP');
+  const usesSlabRate = poCategory !== 'C' && !isProcessCall;
+
+  // Inspection-charge slab rate % by total PO value (all serials)
+  const slabRatePct = useMemo(() => {
+    const crore = 1_00_00_000;
+    if (poTotalValue <= crore) return 0.522;
+    if (poTotalValue <= 25 * crore) return 0.116;
+    if (poTotalValue <= 100 * crore) return 0.053;
+    return 0.035;
+  }, [poTotalValue]);
+
   // Calculated Charges & Max Cap based on PO Category (A, B, C) and Visit Status
-  const { calculatedCharges, maxCapDisplay, capNum, finalCancellationCharges, formulaSummary } = useMemo(() => {
+  const { calculatedCharges, maxCapDisplay, capNum, finalCancellationCharges: chargeBeforeGst, formulaSummary: baseFormula } = useMemo(() => {
     if (cancellationBasis !== 'CHARGEABLE') {
       return { 
         calculatedCharges: 0, 
@@ -266,6 +284,28 @@ const CallCancellationModal = ({
         formulaSummary: visitStatus === 'BEFORE_VISIT' 
           ? 'Category C: Flat ₹2,500 per case'
           : 'Category C: Flat ₹10,000 per case'
+      };
+    } else if (!isProcessCall) {
+      // Railway Raw Material / Final call (category A or B): before visit NIL;
+      // after visit 50% of inspection charge at the slab rate (by total PO value), max Rs 11,000
+      if (visitStatus === 'BEFORE_VISIT') {
+        return {
+          calculatedCharges: 0,
+          maxCapDisplay: 'NIL (₹0)',
+          capNum: 0,
+          finalCancellationCharges: 0,
+          formulaSummary: `Railway RM/Final (Cat ${poCategory}, Before Visit): NIL (₹0)`
+        };
+      }
+      const inspectionCharge = (matValueNum * slabRatePct) / 100;
+      const calc = Math.round(inspectionCharge * 0.50);
+      const finalCharge = Math.min(calc, 11000);
+      return {
+        calculatedCharges: calc,
+        maxCapDisplay: '₹11,000',
+        capNum: 11000,
+        finalCancellationCharges: finalCharge,
+        formulaSummary: `Railway RM/Final (Cat ${poCategory}, After Visit): MIN(50% of ₹${Math.round(inspectionCharge).toLocaleString('en-IN')} @ ${slabRatePct}%, ₹11,000) = ₹${finalCharge.toLocaleString('en-IN')}`
       };
     } else if (poCategory === 'B') {
       // Category B: Railway PO >= 25.11.2022 (TPI Tender)
@@ -303,20 +343,26 @@ const CallCancellationModal = ({
           formulaSummary: `Category A (Before Visit): MIN(50% of ₹${Math.round(baseInspectionFee).toLocaleString('en-IN')}, ₹11,000) = ₹${finalCharge.toLocaleString('en-IN')}`
         };
       } else {
-        // After Visit: Twice the charge applicable for cancellation before IE visit
+        // After Visit: twice the before-visit charge, cap Rs 11,000 (same cap as category B)
         const beforeCalc = Math.round(baseInspectionFee * 0.50);
         const beforeFinal = Math.min(beforeCalc, 11000);
-        const afterFinal = Math.min(beforeFinal * 2, 22000);
+        const afterFinal = Math.min(beforeFinal * 2, 11000);
         return {
           calculatedCharges: beforeCalc * 2,
-          maxCapDisplay: '₹22,000 (2 × Before Visit)',
-          capNum: 22000,
+          maxCapDisplay: '₹11,000',
+          capNum: 11000,
           finalCancellationCharges: afterFinal,
-          formulaSummary: `Category A (After Visit): 2 × (Before Visit ₹${beforeFinal.toLocaleString('en-IN')}) = ₹${afterFinal.toLocaleString('en-IN')}`
+          formulaSummary: `Category A (After Visit): MIN(2 × Before Visit ₹${beforeFinal.toLocaleString('en-IN')}, ₹11,000) = ₹${afterFinal.toLocaleString('en-IN')}`
         };
       }
     }
-  }, [cancellationBasis, poCategory, visitStatus, baseInspectionFee]);
+  }, [cancellationBasis, poCategory, visitStatus, baseInspectionFee, isProcessCall, matValueNum, slabRatePct]);
+
+  // 18% GST on the charge after the cap (all chargeable cancellations)
+  const finalCancellationCharges = Math.round(chargeBeforeGst * 1.18);
+  const formulaSummary = chargeBeforeGst > 0
+    ? `${baseFormula} + 18% GST = ₹${finalCancellationCharges.toLocaleString('en-IN')}`
+    : baseFormula;
 
   if (!isOpen || !call) return null;
 
@@ -451,7 +497,7 @@ const CallCancellationModal = ({
         }
       }
 
-      const finalRemarks = `[${cancellationBasis}] ${visitStatus ? '(' + visitStatus + ') ' : ''}Reasons: ${selectedReasons.join(', ')}${description.trim() ? ' - Desc: ' + description.trim() : ''}${cancellationBasis === 'CHARGEABLE' ? ` | Final Cancellation Charges: ₹${finalCancellationCharges.toLocaleString('en-IN')}` : ''}`;
+      const finalRemarks = `[${cancellationBasis}] ${visitStatus ? '(' + visitStatus + ') ' : ''}Reasons: ${selectedReasons.join(', ')}${description.trim() ? ' - Desc: ' + description.trim() : ''}${cancellationBasis === 'CHARGEABLE' ? ` | Final Cancellation Charges: ₹${chargeBeforeGst.toLocaleString('en-IN')} + 18% GST` : ''}`;
 
       const workflowActionData = {
         workflowTransitionId: call.workflowTransitionId || call.id,
@@ -467,10 +513,12 @@ const CallCancellationModal = ({
         cancellationReasons: selectedReasons,
         cancellationDescription: description.trim(),
         materialValue: matValueNum,
-        cancellationPercentage: pctNum,
+        // Railway RM / Final calls are charged at the slab rate; process and non-railway keep 0.90%
+        cancellationPercentage: usesSlabRate ? slabRatePct : pctNum,
         calculatedCharges,
         maximumCap: capNum,
-        finalCancellationCharges,
+        // Saved before GST: Payment Details adds the 18% GST when showing the payable amount
+        finalCancellationCharges: chargeBeforeGst,
         documentName: uploadedDocName || (file ? file.name : null)
       };
 
@@ -805,7 +853,7 @@ const CallCancellationModal = ({
                       After Visit
                     </div>
                     <div style={{ fontSize: '11px', color: '#a16207', fontWeight: '600' }}>
-                      Max Cap: ₹22,000
+                      Max Cap: ₹11,000 + GST
                     </div>
                   </div>
                 </div>
@@ -973,15 +1021,24 @@ const CallCancellationModal = ({
 
                 <div>
                   <label style={{ fontSize: '11px', fontWeight: '700', color: '#7e22ce', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
-                    Inspection % [Default 0.90%]
+                    {usesSlabRate ? 'Inspection % [Slab by total PO value]' : 'Inspection % [Default 0.90%]'}
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={percentage}
-                    onChange={(e) => setPercentage(e.target.value)}
-                    style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #c084fc', fontSize: '13px', fontWeight: '700', color: '#4c1d95', boxSizing: 'border-box' }}
-                  />
+                  {usesSlabRate ? (
+                    <div
+                      title={`Total PO value ₹${Math.round(poTotalValue).toLocaleString('en-IN')}`}
+                      style={{ padding: '8px 12px', background: '#f3e8ff', borderRadius: '8px', border: '1px solid #d8b4fe', fontSize: '13px', fontWeight: '800', color: '#581c87' }}
+                    >
+                      {slabRatePct}% <span style={{ fontWeight: 600, fontSize: '11px' }}>(PO ₹{Math.round(poTotalValue).toLocaleString('en-IN')})</span>
+                    </div>
+                  ) : (
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={percentage}
+                      onChange={(e) => setPercentage(e.target.value)}
+                      style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #c084fc', fontSize: '13px', fontWeight: '700', color: '#4c1d95', boxSizing: 'border-box' }}
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -989,7 +1046,7 @@ const CallCancellationModal = ({
                     Base Inspection Fee (₹)
                   </label>
                   <div style={{ padding: '8px 12px', background: '#f3e8ff', borderRadius: '8px', border: '1px solid #d8b4fe', fontSize: '13px', fontWeight: '800', color: '#581c87' }}>
-                    ₹{Math.round(baseInspectionFee).toLocaleString('en-IN')}
+                    ₹{Math.round(usesSlabRate ? (matValueNum * slabRatePct) / 100 : baseInspectionFee).toLocaleString('en-IN')}
                   </div>
                 </div>
 

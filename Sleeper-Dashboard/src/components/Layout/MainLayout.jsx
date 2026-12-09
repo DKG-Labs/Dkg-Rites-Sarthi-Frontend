@@ -203,19 +203,23 @@ const MainLayout = ({ children, activeItem, onItemClick }) => {
                 expanded={isSidebarPinned || isSidebarHovered}
                 onMouseEnter={() => setIsSidebarHovered(true)}
                 onMouseLeave={() => setIsSidebarHovered(false)}
-                onClick={() => setIsSidebarPinned(!isSidebarPinned)}
             />
 
             <div className="main-content-wrapper">
                 <header className="main-header">
 
-                    {/* Left: hamburger menu (mobile) */}
+                    {/* Left: menu button — drawer on tablet/mobile, expand/collapse rail on desktop */}
                     <div className="header-left">
                         <button
                             id="mobile-menu-btn"
-                            className="mobile-menu-btn"
-                            onClick={() => setIsMobileMenuOpen(true)}
-                            aria-label="Open menu"
+                            className={`mobile-menu-btn${isSidebarPinned ? ' mobile-menu-btn--active' : ''}`}
+                            onClick={() => {
+                                if (window.matchMedia('(max-width: 1024px)').matches) setIsMobileMenuOpen(true);
+                                else setIsSidebarPinned((p) => !p);
+                            }}
+                            aria-label={isSidebarPinned ? 'Collapse menu' : 'Expand menu'}
+                            aria-expanded={isSidebarPinned || isMobileMenuOpen}
+                            title={isSidebarPinned ? 'Collapse menu' : 'Expand menu'}
                         >
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                                 stroke="currentColor" strokeWidth="2"

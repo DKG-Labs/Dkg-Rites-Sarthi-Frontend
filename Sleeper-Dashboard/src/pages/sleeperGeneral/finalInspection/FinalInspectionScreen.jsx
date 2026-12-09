@@ -2424,6 +2424,7 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                 allowPartiallyAccepted={false}
                 callNo={call?.requestId || call?.callNo || call?.call_no || call?.callNumber || icForm?.callNo || summaryData?.callNo || call?.id}
                 productType="Concrete Sleeper Inspection"
+                testChargeProduct="SLEEPER"
                 isSubmitting={activeActionLoading === 'finish'}
                 onConfirm={({ callResult, remarks: finishRemarks }) => {
                     setShowCallResultModal(false);

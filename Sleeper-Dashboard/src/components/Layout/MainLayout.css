@@ -25,6 +25,11 @@
     color: var(--text-main);
 }
 
+.mobile-menu-btn--active {
+    background: rgba(33, 128, 141, 0.12);
+    color: var(--primary-color);
+}
+
 .header-right {
     display: flex;
     align-items: center;

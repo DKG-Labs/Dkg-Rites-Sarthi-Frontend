@@ -18,6 +18,73 @@
     opacity: 1;
 }
 
+/* ── Brand row: monogram always, name only when expanded ── */
+.sidebar-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 16px;
+    min-height: 72px;
+    overflow: hidden;
+}
+
+.sidebar-mark {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/* index.css hides header spans while collapsed; the monogram must stay */
+.sidebar-root .sidebar-header .sidebar-mark { opacity: 1 !important; }
+
+.sidebar-brand-text { min-width: 0; }
+
+/* ── Menu items are buttons: reset native look ── */
+.sidebar-root .menu-item {
+    width: 100%;
+    border: none;
+    border-right: 4px solid transparent;
+    background: none;
+    font: inherit;
+    text-align: left;
+    padding: 9px 20px;
+}
+
+.sidebar-root .menu-item.active { border-right-color: var(--primary-color); }
+
+.sidebar-root .menu-item:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+}
+
+.menu-lock {
+    margin-left: auto;
+    margin-right: 24px;
+    display: flex;
+    color: var(--neutral-400);
+}
+
+/* Collapsed rail: section labels take no space, a thin divider separates groups */
+.sidebar-root:not(:hover):not(.expanded) .menu-section-label {
+    height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.sidebar-root:not(:hover):not(.expanded) .menu-section + .menu-section {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--neutral-100);
+}
+
 /* ── Menu Icon ── */
 .menu-icon {
     font-size: 0.6rem;

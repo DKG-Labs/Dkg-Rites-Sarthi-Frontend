@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { saveRejectionTestCharges } from '../services/rejectionTestChargeService';
 
 /**
  * CallResultDispatchModal
@@ -16,7 +17,9 @@ const CallResultDispatchModal = ({
   callNo = '',
   productType = 'Inspection Call',
   allowPartiallyAccepted = true,
-  isSubmitting = false
+  isSubmitting = false,
+  // ERC / SLEEPER / RAILPAD: asks the IE for test charges when the call is rejected (IBS rejection charge)
+  testChargeProduct = ''
 }) => {
   // Normalize system status to uppercase and enforce allowed statuses
   const rawNormalizedStatus = (systemStatus || 'ACCEPTED').toUpperCase().replace(/\s+/g, '_');
@@ -34,6 +37,9 @@ const CallResultDispatchModal = ({
   const [remarks, setRemarks] = useState('');
   const [resultError, setResultError] = useState('');
   const [remarksError, setRemarksError] = useState('');
+  const [testCharges, setTestCharges] = useState('');
+  const [testChargesError, setTestChargesError] = useState('');
+  const [savingTestCharges, setSavingTestCharges] = useState(false);
 
   // Synchronize initial selection when modal opens
   useEffect(() => {
@@ -42,6 +48,8 @@ const CallResultDispatchModal = ({
       setRemarks('');
       setResultError('');
       setRemarksError('');
+      setTestCharges('');
+      setTestChargesError('');
     }
   }, [isOpen]);
 
@@ -67,7 +75,11 @@ const CallResultDispatchModal = ({
     setRemarksError('');
   };
 
-  const handleConfirm = () => {
+  // One call only: a multi-call finish ("A, B") has no single call to charge
+  const asksTestCharges = Boolean(testChargeProduct) && selectedResult === 'REJECTED'
+    && displayCallNo !== 'N/A' && !displayCallNo.includes(',');
+
+  const handleConfirm = async () => {
     if (!selectedResult) {
       setResultError('Please select a call result.');
       return;
@@ -75,6 +87,22 @@ const CallResultDispatchModal = ({
     if (isRemarksMandatory && (!remarks || !remarks.trim())) {
       setRemarksError('Remarks / justification are mandatory for this decision.');
       return;
+    }
+    if (asksTestCharges) {
+      const amount = Number(testCharges);
+      if (testCharges === '' || Number.isNaN(amount) || amount < 0) {
+        setTestChargesError('Enter the actual test charges (₹, 0 or more).');
+        return;
+      }
+      setSavingTestCharges(true);
+      try {
+        await saveRejectionTestCharges({ callNumber: displayCallNo, productType: testChargeProduct, testCharges: amount });
+      } catch (err) {
+        setTestChargesError(err.message || 'Could not save test charges.');
+        return;
+      } finally {
+        setSavingTestCharges(false);
+      }
     }
     if (onConfirm) {
       onConfirm({
@@ -384,6 +412,38 @@ const CallResultDispatchModal = ({
           )}
 
           {/* Remarks Field */}
+          {asksTestCharges && (
+            <div>
+              <label htmlFor="rejection-test-charges" style={{ display: 'block', fontSize: '13.5px', fontWeight: '700', color: '#1e293b', marginBottom: '6px' }}>
+                Actual Test Charges (₹, before GST) <span style={{ color: '#ef4444' }}>*</span>
+              </label>
+              <input
+                id="rejection-test-charges"
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={testCharges}
+                onChange={(e) => { setTestCharges(e.target.value); setTestChargesError(''); }}
+                disabled={isSubmitting || savingTestCharges}
+                placeholder="e.g. 2500"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  fontSize: '14px',
+                  borderRadius: '8px',
+                  border: testChargesError ? '1.5px solid #ef4444' : '1px solid #cbd5e1',
+                  backgroundColor: '#ffffff',
+                  color: '#0f172a',
+                  boxSizing: 'border-box'
+                }}
+              />
+              <p style={{ margin: '6px 0 0', fontSize: '12px', color: testChargesError ? '#dc2626' : '#64748b', fontWeight: testChargesError ? '600' : '400' }}>
+                {testChargesError || 'Rejection charge = (inspection charge + test charges) + 18% GST. Enter 0 if no tests were charged.'}
+              </p>
+            </div>
+          )}
+
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
               <label style={{ fontSize: '13.5px', fontWeight: '700', color: '#1e293b' }}>
@@ -465,7 +525,7 @@ const CallResultDispatchModal = ({
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={isSubmitting}
+            disabled={isSubmitting || savingTestCharges}
             style={{
               padding: '10px 24px',
               fontSize: '14px',

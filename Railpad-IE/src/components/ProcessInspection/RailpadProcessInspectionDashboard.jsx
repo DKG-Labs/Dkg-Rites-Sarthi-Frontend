@@ -2137,6 +2137,7 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
         allowPartiallyAccepted={false}
         callNo={call?.requestId || call?.callNo || call?.call_no || summary?.callNo}
         productType="Rail Pad Process Inspection"
+        testChargeProduct="RAILPAD"
         isSubmitting={isSubmitting}
         onConfirm={({ callResult, remarks: finishRemarks }) => {
           setShowCallResultModal(false);

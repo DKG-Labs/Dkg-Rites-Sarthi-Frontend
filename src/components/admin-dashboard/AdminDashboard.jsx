@@ -22,13 +22,15 @@ import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
 import TemporaryDpChange from './TemporaryDpChange';
+import AdminCallMonitor from './AdminCallMonitor';
+import { USER_REGIONS } from './utils/mockData';
 
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
-    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
+    'all-calls', 'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
@@ -584,6 +586,15 @@ export const AdminDashboard = () => {
                             <span>Process Defect Summary</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link nav-link-wrap ${activeModule === 'all-calls' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('all-calls')}
+                        >
+                            <i className="fa-solid fa-gauge-high nav-ico" aria-hidden="true"></i>
+                            <span>Inspection Call &amp; Financial Monitoring</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -648,6 +659,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'certificates' && 'Inspection Certificates'}
                         {activeModule === 'ibs-data' && 'IBS Inspection Data'}
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
+                        {activeModule === 'all-calls' && 'Inspection Call & Financial Monitoring'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -719,6 +731,13 @@ export const AdminDashboard = () => {
                     )}
                     {/* Process Defect Summary: all EP calls, edit/delete without the Process IE limits */}
                     {activeModule === 'process-defect-summary' && <ProcessDefectSummaryCard adminMode />}
+
+                    {/* Inspection Call & Financial Monitoring – lifecycle status, workflow transaction history, billing / payment */}
+                    {activeModule === 'all-calls' && (
+                        <AdminCallMonitor
+                            onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
+                        />
+                    )}
 
                     {/* Super Admin only */}
                     {isSuperAdmin && activeModule === 'ic-dates' && <ManageIcDatesForm />}
@@ -867,7 +886,7 @@ export const AdminDashboard = () => {
                             <label className="form-label">New Region</label>
                             <select className="form-control" id="new-region-select">
                                 <option value="">Select New Region</option>
-                                {['NRIO', 'ERIO', 'WRIO', 'SRIO', 'CRIO'].map(region => (
+                                {USER_REGIONS.map(region => (
                                     <option key={region} value={region}>{region}</option>
                                 ))}
                             </select>

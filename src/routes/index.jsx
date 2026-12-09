@@ -53,6 +53,7 @@ export const ROUTES = {
 
   // CM (Controlling Manager) Routes
   CM_DASHBOARD: '/cm',
+  SBU_DASHBOARD: '/sbu',
   CM_APPROVALS: '/cm/approvals',
   CM_WORKLOAD: '/cm/workload',
   CM_PERFORMANCE: '/cm/performance',
@@ -167,7 +168,7 @@ export const ROLE_LANDING_ROUTE = {
   CM: ROUTES.CM_DASHBOARD,
   'Control Manager': ROUTES.CM_DASHBOARD,
   'Controlling Manager': ROUTES.CM_DASHBOARD,
-  'SBU Head': ROUTES.CM_DASHBOARD,
+  'SBU Head': ROUTES.SBU_DASHBOARD,
   CALL_DESK: ROUTES.CALL_DESK,
   'RIO Help Desk': ROUTES.CALL_DESK,
   Finance: ROUTES.FINANCE,

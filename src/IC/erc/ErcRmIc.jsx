@@ -133,7 +133,13 @@ const ErcRmIC = ({ data = {}, isEditing = false, isBusy = false, onChange = () =
   }
 
   return (
-    <div className="a4-page">
+    <div className="a4-page erc-rm-ic">
+      {/* ERC RM IC only: extra bottom padding so cell text doesn't touch the bottom border (screen + PDF) */}
+      <style>{`
+        .erc-rm-ic .certificate-container .p-1 { padding-bottom: 6px; }
+        .erc-rm-ic .certificate-container .py-1 { padding-bottom: 7px; }
+        .erc-rm-ic .certificate-container .p-2 { padding-bottom: 12px; }
+      `}</style>
       <div className="certificate-container flex flex-col flex-grow">
         {/* Row 1 & 2: RE-CENTERED HEADER UNIT (Red-Marked Design) */}
         <div className="flex flex-col items-center pt-2 w-full">

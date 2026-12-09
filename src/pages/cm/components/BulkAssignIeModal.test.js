@@ -1,10 +1,11 @@
+/* eslint-disable testing-library/no-unnecessary-act -- this suite renders with React's createRoot, not Testing Library; React's act() is required around root.render */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import BulkAssignIeModal from './BulkAssignIeModal';
 import * as cmAssignmentService from '../../../services/cmAssignmentService';
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+global.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('BulkAssignIeModal', () => {
   let container = null;

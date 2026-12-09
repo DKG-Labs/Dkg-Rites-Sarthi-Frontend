@@ -255,7 +255,17 @@ const App = () => {
             <Route
               path={ROUTES.CM_DASHBOARD}
               element={
-                <ProtectedRoute allowedRoles={['CM', 'Control Manager', 'Controlling Manager', 'Rites Admin', 'Rites ADMin', 'SBU Head']}>
+                <ProtectedRoute allowedRoles={['CM', 'Control Manager', 'Controlling Manager', 'Rites Admin', 'Rites ADMin']}>
+                  <CMDashboardWrapper />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* SBU Head Dashboard — distinct route (reuses the CM dashboard page; role-specific behaviour is handled inside) */}
+            <Route
+              path={ROUTES.SBU_DASHBOARD}
+              element={
+                <ProtectedRoute allowedRoles={['SBU Head']}>
                   <CMDashboardWrapper />
                 </ProtectedRoute>
               }

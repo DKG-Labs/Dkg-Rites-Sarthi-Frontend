@@ -30,6 +30,9 @@ const getOnce = (url) => {
 
 export const getSleeperBasket = () => getOnce(`${base()}/basket`);
 
+/** Railway Board: all plants, read-only (like ERC board-summary) */
+export const getSleeperBoardSummary = () => getOnce(`${base()}/board-summary`);
+
 export const getSleeperLedger = (plantId) => getOnce(`${base()}/ledger${toQuery({ plantId })}`);
 
 export const getPendingSleepers = (plantId) => getOnce(`${base()}/pending${toQuery({ plantId })}`);

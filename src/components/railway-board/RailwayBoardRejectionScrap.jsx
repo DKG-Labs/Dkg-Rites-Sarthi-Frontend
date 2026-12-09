@@ -2,8 +2,8 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { getBoardSummary, getLedger, getRejectionBreakup } from '../../services/scrapEntryService';
 import ScrapLedgerTable from '../rejection-scrapping/ScrapLedgerTable';
 import RejectionBreakupModal from './RejectionBreakupModal';
-import { getRejectionBasket, getScrapLedger } from '../../services/railpadScrapService';
-import { getSleeperBasket, getSleeperLedger } from '../../services/sleeperScrapService';
+import { getRailpadBoardSummary, getScrapLedger } from '../../services/railpadScrapService';
+import { getSleeperBoardSummary, getSleeperLedger } from '../../services/sleeperScrapService';
 import { exportSleeperLedger } from './sleeperLedgerExport';
 import SleeperScrapLedgerTable from './sleeper/SleeperScrapLedgerTable';
 import { RowsSelect } from '../Pagination';
@@ -200,7 +200,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else if (selectedProduct === 'Rail Pad') {
       setSummaryLoading(true);
       setSummaryError('');
-      getRejectionBasket()
+      getRailpadBoardSummary()
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${r.productType || ''}|${idx}`,
@@ -221,7 +221,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else if (selectedProduct === 'Sleeper') {
       setSummaryLoading(true);
       setSummaryError('');
-      getSleeperBasket()
+      getSleeperBoardSummary()
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${idx}`,

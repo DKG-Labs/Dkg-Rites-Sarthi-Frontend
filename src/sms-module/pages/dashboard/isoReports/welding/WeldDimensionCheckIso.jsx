@@ -4,6 +4,8 @@ import React, { useRef, useState } from 'react'
 import WeldIsoHeader from './WeldIsoHeader';
 import SearchFilter from '../sms/SearchFilter';
 import { apiCall } from '../../../../utils/CommonFunctions';
+import IsoNameLine from '../IsoNameLine';
+import { ieNamesOf } from '../isoNames';
 import { useSelector } from 'react-redux';
 import { useReactToPrint } from 'react-to-print';
 
@@ -139,7 +141,7 @@ const repRef = useRef();
     });
   return (
     <>
-    <SearchFilter showDate showShift showRailGrade showRailSection onFinish={onFinish} />
+    <SearchFilter showOrganisation showDate showShift showRailGrade showRailSection onFinish={onFinish} />
     <div className='vi-iso-scroll'>
     <div className='vi-iso' ref={repRef}>
         <WeldIsoHeader
@@ -210,6 +212,7 @@ const repRef = useRef();
             ))}
           </tbody>
         </table>
+        <IsoNameLine name={ieNamesOf(formData?.dtlList)} />
     </div>
     </div>
      <Button

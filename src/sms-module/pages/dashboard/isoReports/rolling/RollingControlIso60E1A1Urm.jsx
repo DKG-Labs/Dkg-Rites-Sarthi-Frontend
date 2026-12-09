@@ -8,6 +8,7 @@ import SearchFilter from "../sms/SearchFilter";
 import IsoHeader from "../../../../components/DKG_IsoHeader";
 import Subheading from "../sms/Subheading";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf } from "../isoNames";
 import { useSelector } from "react-redux";
 
 const RollingControlIso60E1A1Urm = () => {
@@ -90,7 +91,7 @@ const RollingControlIso60E1A1Urm = () => {
         token,
         { ...formData, railSection: "60E1A1", mill: "URM" }
       );
-      setFormData(mergeHeatDetails(data?.responseData, formData));
+      setFormData({ ...mergeHeatDetails(data?.responseData, formData), ieName: ieNamesOf(data?.responseData) });
     } catch (error) {
       console.log(error);
     }
@@ -106,6 +107,7 @@ const RollingControlIso60E1A1Urm = () => {
   return (
     <div>
       <SearchFilter
+        showOrganisation
         showDate
         showShift
         showRailGrade
@@ -121,6 +123,7 @@ const RollingControlIso60E1A1Urm = () => {
           vernierNo={formData?.vernierNumber}
           gauges={formData?.numberOfGauges}
           rows={formData?.heatDtlList || []}
+          ieName={formData?.ieName}
         />
       </div>
       <div className="flex justify-center mt-4">

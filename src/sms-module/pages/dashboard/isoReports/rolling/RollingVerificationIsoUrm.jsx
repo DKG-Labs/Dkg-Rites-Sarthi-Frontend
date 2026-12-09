@@ -90,6 +90,7 @@ const RollingVerificationIsoUrm = () => {
       /> */}
 
       <SearchFilter
+        showOrganisation
         showDate
         showShift
         showRailGrade
@@ -292,7 +293,7 @@ const RollingVerificationIsoUrm = () => {
                 <br />
 
                 <div className="mr-8">
-                  नाम / Name: ........................................
+                  नाम / Name: {formData?.ieName || "........................................"}
                 </div>
               </div>
             </td>

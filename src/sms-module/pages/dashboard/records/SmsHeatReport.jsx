@@ -49,6 +49,7 @@ const SmsHeatReport = () => {
       key: "dateAndShiftOfCasting",
       filterable: true,
     },
+    { title: "IE", dataIndex: "ieName", key: "ieName", filterable: true, render: (v) => v || "-" },
     { title: "Manufacturer", dataIndex: "manufacturer", key: "manufacturer", filterable: true },
     {
       title: "Probe Make Name",

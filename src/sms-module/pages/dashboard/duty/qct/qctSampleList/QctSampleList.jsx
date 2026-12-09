@@ -9,7 +9,9 @@ import data from "../../../../../utils/frontSharedData/qct/qct.json";
 import FormBody from '../../../../../components/DKG_FormBody';
 import { useNavigate } from 'react-router-dom';
 import FormDropdownItem from '../../../../../components/DKG_FormDropdownItem';
-import { Table, Divider, Form, Button } from 'antd';
+import { Table, Divider, Form, Button, Modal } from 'antd';
+import { ORGANISATION_LIST } from '../../../../../utils/railMillDutyRules';
+import { getQctPlant, setQctPlant, consumeKeepQctPlant } from '../qctPlant';
 import Btn from '../../../../../components/DKG_Btn';
 import { FilterFilled, CloseCircleOutlined } from "@ant-design/icons";
 import { apiCall } from '../../../../../utils/CommonFunctions';
@@ -63,6 +65,15 @@ const QctSampleList = () => {
   const [filteredTableData, setFilteredTableData] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  // Plant is asked every time the tab is opened (kept when coming back from Sample Declaration)
+  const [plant, setPlant] = useState(getQctPlant);
+  const [plantPickerOpen, setPlantPickerOpen] = useState(() => !(consumeKeepQctPlant() && getQctPlant()));
+
+  const choosePlant = (organisation) => {
+    setQctPlant(organisation);
+    setPlant(organisation);
+    setPlantPickerOpen(false);
+  };
 
   const [filters, setFilters] = useState({
     mill: null,
@@ -133,7 +144,7 @@ const QctSampleList = () => {
   const populateData = async () => {
     try {
       setLoading(true);
-      const {data} = await apiCall("GET", "/qct/getPendingTestSummary", token)
+      const {data} = await apiCall("GET", `/qct/getPendingTestSummary?organisation=${encodeURIComponent(plant)}`, token)
       const responseData = data?.responseData || [];
       setTableData(responseData);
       setFilteredTableData(responseData);
@@ -154,8 +165,9 @@ const QctSampleList = () => {
   //   }
 
   useEffect(() => {
+    if (plantPickerOpen || !plant) return;
     populateData();
-  }, []);
+  }, [plant, plantPickerOpen]);
 
   // Apply filters when tableData changes
   useEffect(() => {
@@ -173,6 +185,30 @@ const QctSampleList = () => {
     <FormContainer>
       <SubHeader title='QCT - Sample List' link='/' />
       <GeneralInfo data={qctGeneralInfo} />
+      {plant && !plantPickerOpen && (
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <span className="text-sm text-gray-600">Manufacturing plant: <strong className="text-gray-900">{plant}</strong></span>
+          <button type="button" className="text-sm text-teal-700 underline" onClick={() => setPlantPickerOpen(true)}>Change plant</button>
+        </div>
+      )}
+
+      <Modal
+        title="Select manufacturing plant"
+        open={plantPickerOpen}
+        closable={!!plant}
+        maskClosable={false}
+        keyboard={false}
+        onCancel={() => (plant ? setPlantPickerOpen(false) : navigate('/sms'))}
+        footer={null}
+        width={360}
+      >
+        <p className="text-sm text-gray-600 mb-4">QCT sample list and every sample you declare will be for this plant.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {ORGANISATION_LIST.map(o => (
+            <Btn key={o.key} onClick={() => choosePlant(o.key)}>{o.value}</Btn>
+          ))}
+        </div>
+      </Modal>
 
       {/* <FormBody initialValues={formData}> */}
         {/* <div className='grid grid-cols-1 md:grid-cols-2 sm:grid-cols-2 gap-x-4'>

@@ -6,6 +6,7 @@ import { useReactToPrint } from "react-to-print";
 import { useSelector } from "react-redux";
 import SearchFilter from "../sms/SearchFilter";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import IsoNameLine from "../IsoNameLine";
 
 const WeldTltIso = () => {
   const [formData, setFormData] = useState({
@@ -47,7 +48,7 @@ const WeldTltIso = () => {
   };
   return (
     <>
-      <SearchFilter showJn onFinish={onFinish} />
+      <SearchFilter showOrganisation showJn onFinish={onFinish} />
       <div className="vi-iso iso-portrait" ref={repRef}>
         <WeldIsoHeader
           hinTitle="वेल्ड किए गए जोड़ों के अनुप्रस्थ भार (ट्रांसवर्स लोड) परीक्षण के लिए प्रारूप"
@@ -224,6 +225,7 @@ const WeldTltIso = () => {
               </tr>
             </tbody>
           </table>
+          <IsoNameLine name={formData?.ieName} />
         </div>
 
       </div>

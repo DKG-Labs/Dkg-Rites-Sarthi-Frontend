@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
 import { Button, message } from "antd";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import IsoNameLine from "../IsoNameLine";
 import SearchFilter from "../sms/SearchFilter";
 import WeldIsoHeader from "./WeldIsoHeader";
 
@@ -40,7 +41,7 @@ const WeldMacroIso = () => {
 
   return (
     <>
-      <SearchFilter showJn onFinish={onFinish} />
+      <SearchFilter showOrganisation showJn onFinish={onFinish} />
       <div className="vi-iso-scroll">
         <div className="vi-iso iso-portrait" ref={repRef}>
           <WeldIsoHeader
@@ -88,6 +89,7 @@ const WeldMacroIso = () => {
               {one("08", <>हस्ताक्षर <span className="b">/Signature</span></>, "")}
             </tbody>
           </table>
+          <IsoNameLine name={formData?.ieName} />
         </div>
       </div>
       <Button onClick={handlePrint} className="my-8 w-full mx-auto bg-darkBlueHover text-white">Print</Button>

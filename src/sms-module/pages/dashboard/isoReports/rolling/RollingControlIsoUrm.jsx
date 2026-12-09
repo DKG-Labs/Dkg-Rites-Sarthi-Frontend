@@ -7,6 +7,7 @@ import SearchFilter from "../sms/SearchFilter";
 import IsoHeader from "../../../../components/DKG_IsoHeader";
 import Subheading from "../sms/Subheading";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf, nameOrDots } from "../isoNames";
 import { useSelector } from "react-redux";
 
 const RollingControlIsoUrm = () => {
@@ -88,7 +89,7 @@ const RollingControlIsoUrm = () => {
   const onFinish = async (formData) => {
     try {
       const { data } = await apiCall("POST", "/iso/getRollingControlDtls", token, { ...formData, mill: "URM" });
-      setFormData(mergeHeatDetails(data?.responseData, formData));
+      setFormData({ ...mergeHeatDetails(data?.responseData, formData), ieName: ieNamesOf(data?.responseData) });
     } catch (error) {
       console.log(error);
     }
@@ -104,6 +105,7 @@ const RollingControlIsoUrm = () => {
   return (
     <div>
       <SearchFilter
+        showOrganisation
         showDate
         showShift
         showRailGrade
@@ -243,6 +245,10 @@ const RollingControlIsoUrm = () => {
               <BlankRows filled={formData?.heatDtlList?.length || 0} cols={14} />
             </tbody>
           </table>
+          <div className="text-right mt-6 mr-6 text-sm">
+            हस्ताक्षर / Signature: .............................<br /><br />
+            नाम / Name: {nameOrDots(formData?.ieName)}
+          </div>
         </div>
       </div>
       <div className="flex justify-center mt-4">

@@ -43,7 +43,7 @@ const WeldPanelInspIso = () => {
 
   return (
     <>
-      <SearchFilter showDate showShift showRailSection onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showRailSection onFinish={onFinish} />
       <div className="vi-iso-scroll">
         <div className="vi-iso" ref={repRef}>
           <div className="vi-da-title">
@@ -138,6 +138,7 @@ const WeldPanelInspIso = () => {
           <div className="vi-iso-foot">
             <div className="b">SIGN :BSP</div>
             <div className="b">SIGN:RITES IE</div>
+            <div>Name: {rep?.ieName || ""}</div>
           </div>
         </div>
       </div>

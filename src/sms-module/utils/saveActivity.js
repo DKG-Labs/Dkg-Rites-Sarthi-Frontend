@@ -6,7 +6,27 @@ import { useSyncExternalStore } from "react";
 
 let pending = 0;
 const listeners = new Set();
-const notify = () => listeners.forEach((l) => l());
+
+// While a save runs, <body> gets "dkg-saving": CSS locks every open modal (Cancel, ×, mask click),
+// and Esc cannot close it – so a popup is never closed half-way through its own save.
+const lockModals = () => {
+  if (typeof document === "undefined") return;
+  document.body.classList.toggle("dkg-saving", pending > 0);
+};
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (pending > 0 && e.key === "Escape") e.stopPropagation();
+    },
+    true
+  );
+}
+
+const notify = () => {
+  lockModals();
+  listeners.forEach((l) => l());
+};
 
 export const saveStarted = () => {
   pending += 1;

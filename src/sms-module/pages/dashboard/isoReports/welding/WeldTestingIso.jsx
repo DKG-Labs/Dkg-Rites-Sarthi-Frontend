@@ -4,6 +4,8 @@ import { useReactToPrint } from "react-to-print";
 import { Button, message } from "antd";
 import SearchFilter from "../sms/SearchFilter";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import IsoNameLine from "../IsoNameLine";
+import { ieNamesOf } from "../isoNames";
 import WeldIsoHeader from "./WeldIsoHeader";
 
 /** ISO F/CR-BSP/7.5/20/02 – Ultrasonic testing of welded joints (landscape, as the printed RITES format). */
@@ -36,7 +38,7 @@ const WeldTestingIso = () => {
 
   return (
     <>
-      <SearchFilter showDate showShift showRailGrade showRailSection onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showRailGrade showRailSection onFinish={onFinish} />
       <div className="vi-iso-scroll">
         <div className="vi-iso" ref={repRef}>
           <WeldIsoHeader
@@ -93,6 +95,7 @@ const WeldTestingIso = () => {
               ))}
             </tbody>
           </table>
+          <IsoNameLine name={ieNamesOf(report?.dtlList)} />
         </div>
       </div>
       <Button onClick={handlePrint} className="my-8 w-full mx-auto bg-darkBlueHover text-white">Print</Button>

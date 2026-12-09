@@ -10,6 +10,8 @@ const initialState = {
     shift: null,
     sms: null,
     railGrade: null,
+    castingStatus: null,
+    heatCount: 0,
     plant: "BSP",
     organisation: "BSP"
 }
@@ -32,6 +34,7 @@ const smsDutySlice = createSlice({
             state.sms = payload?.sms;
             state.railGrade = payload?.railGrade;
             state.dutyId = payload?.dutyId;
+            state.castingStatus = payload?.castingStatus || null;
             state.plant = payload?.plant || payload?.organisation || payload?.plantName || (payload?.sms === "SMS 3" ? "BSP" : "BSP");
             state.organisation = state.plant;
         })
@@ -51,6 +54,8 @@ const smsDutySlice = createSlice({
             state.sms = null;
             state.railGrade = null;
             state.dutyId = null;
+            state.castingStatus = null;
+            state.heatCount = 0;
             state.plant = null;
             state.organisation = null;
         })
@@ -71,6 +76,8 @@ const smsDutySlice = createSlice({
             state.sms = payload?.sms;
             state.railGrade = payload?.railGrade;
             state.dutyId = payload?.dutyId;
+            state.castingStatus = payload?.castingStatus || null;
+            state.heatCount = payload?.heatCount || 0;
             state.plant = payload?.plant || payload?.organisation || payload?.plantName || (payload?.sms === "SMS 3" ? "BSP" : (state.plant || "BSP"));
             state.organisation = state.plant;
         })

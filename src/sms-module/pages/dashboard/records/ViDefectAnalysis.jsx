@@ -22,6 +22,12 @@ const ViDefectAnalysis = () => {
       key: 'date',
     },
     {
+      title: 'IE',
+      dataIndex: 'ieName',
+      key: 'ieName',
+      render: (v) => v || '-'
+    },
+    {
       title: 'Inspection Workspot',
       dataIndex: 'inspectionWorkspot',
       key: 'inspectionWorkspot',

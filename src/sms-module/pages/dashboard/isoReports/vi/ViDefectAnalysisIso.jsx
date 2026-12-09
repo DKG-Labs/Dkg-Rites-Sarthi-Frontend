@@ -4,6 +4,7 @@ import { useReactToPrint } from "react-to-print";
 import { useSelector } from "react-redux";
 import SearchFilter from "../sms/SearchFilter";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf } from "../isoNames";
 import "./ViOnlineInspection.css";
 
 /*
@@ -49,7 +50,7 @@ const ViDefectAnalysisIso = () => {
 
   return (
     <>
-      <SearchFilter showDate showShift showMill onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showMill onFinish={onFinish} />
       <div className="flex items-center gap-2 my-2 max-w-xs">
         <span className="text-sm whitespace-nowrap">Round</span>
         <Input value={round} onChange={(e) => setRound(e.target.value)} placeholder="Round (printed on the sheet)" />
@@ -96,7 +97,7 @@ const ViDefectAnalysisIso = () => {
               <tr className="vi-da-sign">
                 <td colSpan={12}>
                   <div><span className="b">Signature:</span></div>
-                  <div><span className="b">Name:</span></div>
+                  <div><span className="b">Name:</span> {ieNamesOf(cells)}</div>
                 </td>
               </tr>
             </tbody>

@@ -22,7 +22,8 @@ const FormSearchItem = ({
       )
       :
       <Form.Item
-      className="search-input"
+      // own class: the generic "search-input" picked up a boxed style from other modules' global CSS
+      className="dkg-search"
         label={label}
         name={name}
         rules={[

@@ -23,6 +23,13 @@ const ViAcptRejReport = () => {
       filterable: true
     },
     {
+      title: 'IE',
+      dataIndex: 'ieName',
+      key: 'ieName',
+      filterable: true,
+      render: (v) => v || '-'
+    },
+    {
       title: 'Shift',
       dataIndex: 'shift',
       key: 'shift',

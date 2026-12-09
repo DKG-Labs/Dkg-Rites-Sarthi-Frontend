@@ -5,6 +5,7 @@ import { Button, message } from "antd";
 import { apiCall } from "../../../../utils/CommonFunctions";
 import SearchFilter from "../sms/SearchFilter";
 import WeldIsoHeader from "./WeldIsoHeader";
+import IsoNameLine from "../IsoNameLine";
 
 /** ISO F/CR-BSP/7.5/20/04 – Hardness testing of welded joints (as the printed RITES format). */
 const WeldingHardnessIso = () => {
@@ -32,7 +33,7 @@ const WeldingHardnessIso = () => {
 
   return (
     <>
-      <SearchFilter showJn onFinish={onFinish} />
+      <SearchFilter showOrganisation showJn onFinish={onFinish} />
       <div className="vi-iso-scroll">
         <div className="vi-iso iso-portrait" ref={repRef}>
           <WeldIsoHeader
@@ -71,6 +72,7 @@ const WeldingHardnessIso = () => {
               <tr><td colSpan={2} className="left">विफल जोड़ों की संख्या (रेल सेक्शनऔर यू.टी.एस.-वार )<br /><span className="b">No. of joints failed (Rail Section &amp; UTS- wise)</span></td><td></td><td></td></tr>
             </tbody>
           </table>
+          <IsoNameLine name={formData?.ieName} />
         </div>
       </div>
       <Button onClick={handlePrint} className="my-8 w-full mx-auto bg-darkBlueHover text-white">Print</Button>

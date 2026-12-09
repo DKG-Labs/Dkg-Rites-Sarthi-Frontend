@@ -5,6 +5,7 @@ import SearchFilter from "../sms/SearchFilter";
 import IsoHeader from "../../../../components/DKG_IsoHeader";
 import Subheading from "../sms/Subheading";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf, nameOrDots } from "../isoNames";
 import { useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
 import { BlankRows, dateShift } from "./isoRows";
@@ -60,7 +61,7 @@ const mergeHeatDetails = (data, formData) =>  {
   const onFinish = async (formData) => {
     try{
         const {data} = await apiCall("POST", "/iso/getRollingControlDtls", token, {...formData, mill: "RSM"})
-        setFormData(mergeHeatDetails(data?.responseData, formData))
+        setFormData({ ...mergeHeatDetails(data?.responseData, formData), ieName: ieNamesOf(data?.responseData) })
     }
     catch(error){
         console.log(error)
@@ -82,6 +83,7 @@ const mergeHeatDetails = (data, formData) =>  {
       )}/>; */}
 
       <SearchFilter
+        showOrganisation
         showDate
         showShift
         showRailGrade
@@ -316,7 +318,10 @@ const mergeHeatDetails = (data, formData) =>  {
 
               <tr className="border border-black">
                 <td colSpan={7} className="text-left py-8 px-4 font-semibold">ब्रांडिंग / Branding: ......................</td>
-                <td colSpan={7} className="text-right px-4">हस्ताक्षर / Signature: .............................</td>
+                <td colSpan={7} className="text-right px-4">
+                  हस्ताक्षर / Signature: .............................<br /><br />
+                  नाम / Name: {nameOrDots(formData?.ieName)}
+                </td>
               </tr>
             </tbody>
           </table>

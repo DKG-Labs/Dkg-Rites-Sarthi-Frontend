@@ -5,8 +5,16 @@ import CustomDatePicker from '../../../../components/DKG_CustomDatePicker'
 import data from '../../../../utils/db.json'
 import FormDropdownItem from '../../../../components/DKG_FormDropdownItem'
 import FormInputItem from '../../../../components/DKG_FormInputItem'
+import { ORGANISATION_LIST, millsForOrg } from '../../../../utils/railMillDutyRules'
 
-const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, showSms, onFinish, showMill, customRsL, showJn}) => {
+/** SMS shops per manufacturer, same as SMS start duty (JSPL: SMS 2 only) */
+const smsForOrg = (org, allSms) => (org === 'JSPL' ? allSms.filter((s) => s.key === 'SMS 2') : allSms)
+
+/**
+ * Shared ISO report filter. showOrganisation asks the manufacturer first (as in start duty);
+ * SMS / mill options then follow it (JSPL: SMS 2, URM) and `organisation` is sent with the search.
+ */
+const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, showSms, onFinish, showMill, customRsL, showJn, showOrganisation}) => {
     const [form] = Form.useForm()
 
     const [shiftList, setShiftList] = useState(data.shiftList || []);
@@ -19,8 +27,21 @@ const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, show
         shift: null,
         railGrade: null,
         railSection: null,
-        jointNo: null
+        jointNo: null,
+        organisation: null
     })
+
+    const org = formData.organisation
+    const smsOptions = showOrganisation ? smsForOrg(org, smsList) : smsList
+    const millOptions = showOrganisation ? millsForOrg(org, millList) : millList
+
+    // Manufacturer change: JSPL fixes SMS 2 / URM, BSP clears them to be chosen again
+    const handleOrganisationChange = (fieldName, value) => {
+        const sms = value === 'JSPL' && showSms ? 'SMS 2' : null
+        const mill = value === 'JSPL' && showMill ? 'URM' : null
+        setFormData((prev) => ({ ...prev, organisation: value, sms, mill }))
+        form.setFieldsValue({ sms, mill })
+    }
 
     const handleChange = (fieldName, value) => {
         setFormData({
@@ -44,7 +65,13 @@ const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, show
     }, [customRsL])
   return (
     <div>
-      <Form form={form} layout="vertical" initialValues={formData} className='grid grid-cols-2 gap-x-2 p-4' onFinish={() => onFinish(formData)}> 
+      <Form form={form} layout="vertical" initialValues={formData} className='grid grid-cols-2 gap-x-2 p-4' onFinish={() => onFinish(formData)}>
+        {
+            showOrganisation && (
+                <FormDropdownItem name="organisation" formField="organisation" label="Manufacturer" dropdownArray={ORGANISATION_LIST} onChange={handleOrganisationChange} visibleField="value"
+                valueField="key" required />
+            )
+        }
         {
             showDate && (
                 <CustomDatePicker label='Date' defaultValue={formData.date} name='date' onChange={handleChange} required/>
@@ -64,7 +91,7 @@ const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, show
         }
         {
             showMill && (
-                <FormDropdownItem name="mill" formField="mill" label="Mill" dropdownArray={millList} onChange={handleChange} visibleField="key"
+                <FormDropdownItem name="mill" formField="mill" label="Mill" dropdownArray={millOptions} onChange={handleChange} visibleField="key"
                 valueField="key" required />
             )
         }
@@ -80,7 +107,7 @@ const SearchFilter = ({showDate, showShift, showRailGrade, showRailSection, show
                 label="SMS"
                 name="sms"
                 formField="sms"
-                dropdownArray={smsList}
+                dropdownArray={smsOptions}
                 visibleField="value"
                 valueField="key"
                 onChange={handleChange}

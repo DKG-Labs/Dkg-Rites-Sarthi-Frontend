@@ -3438,7 +3438,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             <div className="cm-panel-header">
               <div className="cm-panel-title-area">
                 <h1 className="cm-panel-title">
-                  {activeTab === 'Dashboard' ? 'Controlling Manager Dashboard' :
+                  {activeTab === 'Dashboard' ? (isSbuHead ? 'SBU HEAD Dashboard' : 'Controlling Manager Dashboard') :
                     activeTab === 'Call Monitoring' ? 'Call Monitoring Center' :
                       activeTab === 'IE wise Call Status' ? 'Inspection Engineers Wise Call Status' :
                         'Inspection Engineers Performance Monitoring'}

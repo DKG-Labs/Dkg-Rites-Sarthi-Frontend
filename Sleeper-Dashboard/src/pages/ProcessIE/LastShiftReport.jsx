@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './LastShiftReport.css';
+import ShiftAnnexureButton from '../../features/shift-annexure/components/ShiftAnnexureButton';
 
 const LastShiftReport = ({ onBack }) => {
     const [reportData, setReportData] = useState(null);
@@ -46,6 +47,7 @@ const LastShiftReport = ({ onBack }) => {
         <div className="report-container fade-in">
             <header className="report-header">
                 <h2>Last Shift Snapshot</h2>
+                <ShiftAnnexureButton />
             </header>
 
             <div className="report-layout">

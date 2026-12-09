@@ -29,6 +29,14 @@ const EditableField = ({ isEditing, value, onChange, className = "", type = "tex
   );
 };
 
+// Sealing Pattern options selectable at Process IC issuance
+export const SEALING_PATTERN_NA = "NA";
+export const SEALING_PATTERN_OPTIONS = [
+  { value: SEALING_PATTERN_NA, label: "NA (Not Applicable)", placeholder: "" },
+  { value: "IE_PLIERS", label: "IE Number Impression through Pliers", placeholder: "e.g. R↑D 120" },
+  { value: "HOLOGRAM", label: "Hologram Number", placeholder: "Enter Hologram Number" },
+];
+
 const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange = () => { }, onArrayChange = () => { }, onVerifyBookSet, bookSetValidation }) => {
   const {
     certificateNo = "",
@@ -60,6 +68,7 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
     inspectionDate = "",
     manDays = "",
     sealingPattern = "",
+    sealingPatternType = "",
     inspectingEngineer = "",
     bookNo = "",
     setNo = "",
@@ -691,7 +700,38 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
               <div className="font-semibold text-[10px]">
                 सील/स्टैंपिंग तथा पहचान की विधि / Pattern of sealing/stamping or identification
               </div>
-              <EditableField isEditing={false} type="textarea" value={sealingPattern || "NA"} onChange={(val) => onChange("sealingPattern", val)} className="dynamic-text leading-tight text-[10px] font-bold mt-1" />
+              {isEditing ? (() => {
+                const selectedSealingType = sealingPatternType || SEALING_PATTERN_NA;
+                const selectedSealingOption = SEALING_PATTERN_OPTIONS.find((opt) => opt.value === selectedSealingType) || SEALING_PATTERN_OPTIONS[0];
+                return (
+                  <div className="mt-1 flex flex-col gap-1">
+                    <select
+                      className="w-full p-1 border border-blue-400 bg-blue-50 text-[10px] font-bold"
+                      value={selectedSealingType}
+                      onChange={(e) => {
+                        const newType = e.target.value;
+                        onChange("sealingPatternType", newType);
+                        onChange("sealingPattern", newType === SEALING_PATTERN_NA ? SEALING_PATTERN_NA : "");
+                      }}
+                    >
+                      {SEALING_PATTERN_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                    {selectedSealingType !== SEALING_PATTERN_NA && (
+                      <textarea
+                        className="dynamic-text leading-tight text-[10px] font-bold w-full p-1 border border-blue-400 bg-blue-50"
+                        value={sealingPattern === SEALING_PATTERN_NA ? "" : (sealingPattern || "")}
+                        placeholder={selectedSealingOption.placeholder}
+                        onChange={(e) => onChange("sealingPattern", e.target.value)}
+                        rows={3}
+                      />
+                    )}
+                  </div>
+                );
+              })() : (
+                <EditableField isEditing={false} type="textarea" value={sealingPattern || SEALING_PATTERN_NA} onChange={(val) => onChange("sealingPattern", val)} className="dynamic-text leading-tight text-[10px] font-bold mt-1" />
+              )}
             </div>
             <div className="p-2 pb-3.5 flex flex-col justify-between min-h-[90px]">
               <div className="font-semibold text-[10px]">Inspecting Engineer</div>

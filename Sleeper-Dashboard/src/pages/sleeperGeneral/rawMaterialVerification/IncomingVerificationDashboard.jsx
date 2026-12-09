@@ -620,137 +620,141 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
     const filteredModuleIds = filteredModules.map(m => m.moduleId);
 
     // ── Load Data ──
-    const loadData = useCallback(async (forceRefresh) => {
-        const isForceRefresh = forceRefresh === true; // explicitly boolean true
-        
-        if (isForceRefresh) {
-            paginationCache.current = {};
-        }
+    // Single-module views (RM drill-down, Production) use the paginated module-wise APIs and
+    // only fetch the sub-tab that is open: Pending tab → pending API, Verified tab → completed API.
+    const isSingleModule = filteredModuleIds.length === 1;
+    const singleModuleId = isSingleModule ? filteredModuleIds[0] : null;
 
-        const cacheKey = `${page}-${pageSize}`;
+    const parseRes = (res) => {
+        if (Array.isArray(res)) return res;
+        if (Array.isArray(res?.responseData)) return res.responseData;
+        if (Array.isArray(res?.responseData?.content)) return res.responseData.content;
+        return [];
+    };
+    const cleanStr = (s) => String(s || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+    const filterByModuleAndPlant = (list) => list.filter(r => {
+        if (!filteredModuleIds.includes(Number(r.moduleId))) return false;
+        if (!dutyUnit) return true;
+        const p1 = cleanStr(r.plantId);
+        const p2 = cleanStr(dutyUnit);
+        if (!p1) return true;
+        return p1 === p2 || p1.includes(p2) || p2.includes(p1);
+    });
+    const decorate = (items, modId) => {
+        const modConf = MODULE_CONFIG.find(m => m.moduleId === Number(modId));
+        return items.map(item => ({ ...item, detail: item, moduleLabel: modConf?.label || `Module ${modId}` }));
+    };
 
-        const isModule11 = filteredModuleIds.length === 1 && filteredModuleIds[0] === 11;
+    // Latest request token — responses from a stale module/tab/page are dropped.
+    const reqSeq = useRef(0);
 
-        if (!isForceRefresh && isModule11 && paginationCache.current[cacheKey]) {
-            setEnrichedByModule(paginationCache.current[cacheKey]);
+    const loadSingleModule = useCallback(async (tab, forceRefresh) => {
+        const modId = singleModuleId;
+        const cacheKey = `${modId}-${tab}-${page}-${pageSize}`;
+        const applyResult = ({ items, total }) => {
+            if (tab === 'pending') setTotalPending(total); else setTotalVerified(total);
+            setEnrichedByModule(prev => ({
+                ...prev,
+                [modId]: { pending: [], verified: [], ...(prev[modId] || {}), [tab]: items }
+            }));
+        };
+
+        if (!forceRefresh && paginationCache.current[cacheKey]) {
+            applyResult(paginationCache.current[cacheKey]);
             return;
         }
 
+        const seq = ++reqSeq.current;
         setLoading(true);
         setError(null);
         try {
-            // Fetch Pending First
-            const pendingRes = isModule11
-                ? await apiService.getAllPendingWorkflowTransitionsModuleWise('IE', 11, dutyUnit, page, pageSize)
-                : await apiService.getAllPendingWorkflowTransitions('IE', effectiveUserId, dutyUnit);
+            const res = tab === 'pending'
+                ? await apiService.getAllPendingWorkflowTransitionsModuleWise('IE', modId, dutyUnit, page, pageSize)
+                : await apiService.getAllCompletedWorkflowTransitionsModuleWise(modId, dutyUnit, page, pageSize);
+            if (seq !== reqSeq.current) return;
+            const list = filterByModuleAndPlant(parseRes(res));
+            list.sort((a, b) => getDeclarationTimestamp(b) - getDeclarationTimestamp(a));
+            const result = { items: decorate(list, modId), total: res?.responseData?.totalElements ?? list.length };
+            paginationCache.current[cacheKey] = result;
+            applyResult(result);
+        } catch (err) {
+            if (seq === reqSeq.current) setError(err.message || 'Failed to load records.');
+        } finally {
+            if (seq === reqSeq.current) setLoading(false);
+        }
+    }, [singleModuleId, dutyUnit, page, pageSize]); // eslint-disable-line
 
-            const parseRes = (res) => {
-                if (Array.isArray(res)) return res;
-                if (Array.isArray(res?.responseData)) return res.responseData;
-                if (Array.isArray(res?.responseData?.content)) return res.responseData.content;
-                return [];
-            };
-            const cleanStr = (s) => String(s || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-            const filterByModuleAndPlant = (list) => list.filter(r => {
-                const isCorrectModule = filteredModuleIds.includes(r.moduleId);
-                if (!isCorrectModule) return false;
-                if (!dutyUnit) return true;
-                const p1 = cleanStr(r.plantId);
-                const p2 = cleanStr(dutyUnit);
-                if (!p1) return true;
-                return p1 === p2 || p1.includes(p2) || p2.includes(p1);
-            });
-
-            const pendingList = parseRes(pendingRes);
-            let myPending = filterByModuleAndPlant(pendingList);
-
-            if (isModule11) {
-                myPending.sort((a, b) => getDeclarationTimestamp(b) - getDeclarationTimestamp(a));
-                setTotalPending(pendingRes?.responseData?.totalElements ?? myPending.length);
-            } else {
-                setTotalPending(myPending.length);
-            }
-
-            const groupedPending = {};
-            for (const mod of filteredModules) {
-                groupedPending[mod.moduleId] = [];
-            }
-            myPending.forEach(item => {
-                if (groupedPending[item.moduleId]) groupedPending[item.moduleId].push(item);
-            });
+    const loadMultiModule = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const pendingRes = await apiService.getAllPendingWorkflowTransitions('IE', effectiveUserId, dutyUnit);
+            const myPending = filterByModuleAndPlant(parseRes(pendingRes));
+            setTotalPending(myPending.length);
 
             const enriched = {};
-            for (const [modId, items] of Object.entries(groupedPending)) {
-                const numId = Number(modId);
-                const modConf = MODULE_CONFIG.find(m => m.moduleId === numId);
-                enriched[numId] = {
-                    pending: items.map(item => ({ ...item, detail: item, moduleLabel: modConf?.label || `Module ${numId}` })),
-                    verified: []
-                };
+            for (const mod of filteredModules) {
+                enriched[mod.moduleId] = { pending: decorate(myPending.filter(i => Number(i.moduleId) === mod.moduleId), mod.moduleId), verified: [] };
             }
-
             setEnrichedByModule(enriched);
-            setLoading(false); // Render pending immediately!
+            setLoading(false);
 
-            // Auto-select first module that has records if none selected
             if (filteredModules.length > 0 && selectedModuleId === null) {
                 const firstWithRecords = filteredModules.find(m => (enriched[m.moduleId]?.pending || []).length > 0);
                 setSelectedModuleId(firstWithRecords ? firstWithRecords.moduleId : filteredModules[0].moduleId);
             }
 
-            // Now fetch Completed asynchronously
-            (async () => {
-                try {
-                    const completedRes = isModule11
-                        ? await apiService.getAllCompletedWorkflowTransitionsModuleWise(11, dutyUnit, page, pageSize)
-                        : await apiService.getAllCompletedWorkflowTransitions(effectiveUserId, dutyUnit);
-
-                    const verifiedList = parseRes(completedRes);
-                    let myVerified = filterByModuleAndPlant(verifiedList);
-
-                    if (isModule11) {
-                        myVerified.sort((a, b) => getDeclarationTimestamp(b) - getDeclarationTimestamp(a));
-                        setTotalVerified(completedRes?.responseData?.totalElements ?? myVerified.length);
-                    } else {
-                        setTotalVerified(myVerified.length);
-                    }
-
-                    setEnrichedByModule(prev => {
-                        const newEnriched = { ...prev };
-                        const verifiedGrouped = {};
-                        for (const mod of filteredModules) { verifiedGrouped[mod.moduleId] = []; }
-                        myVerified.forEach(item => { if (verifiedGrouped[item.moduleId]) verifiedGrouped[item.moduleId].push(item); });
-
-                        for (const [modId, verifiedItems] of Object.entries(verifiedGrouped)) {
-                            const numId = Number(modId);
-                            const modConf = MODULE_CONFIG.find(m => m.moduleId === numId);
-                            if (!newEnriched[numId]) {
-                                newEnriched[numId] = { pending: [] };
-                            }
-                            newEnriched[numId].verified = verifiedItems.map(item => ({ ...item, detail: item, moduleLabel: modConf?.label || `Module ${numId}` }));
-                        }
-                        return newEnriched;
-                    });
-                } catch (err) {
-                    console.error('Failed to load completed records.', err);
+            const completedRes = await apiService.getAllCompletedWorkflowTransitions(effectiveUserId, dutyUnit);
+            const myVerified = filterByModuleAndPlant(parseRes(completedRes));
+            setTotalVerified(myVerified.length);
+            setEnrichedByModule(prev => {
+                const next = { ...prev };
+                for (const mod of filteredModules) {
+                    next[mod.moduleId] = { pending: [], ...(next[mod.moduleId] || {}), verified: decorate(myVerified.filter(i => Number(i.moduleId) === mod.moduleId), mod.moduleId) };
                 }
-            })();
-
+                return next;
+            });
         } catch (err) {
             setError(err.message || 'Failed to load records.');
             setLoading(false);
         }
-    }, [initialGroup, effectiveUserId, dutyUnit, page, pageSize]); // eslint-disable-line
+    }, [initialGroup, effectiveUserId, dutyUnit]); // eslint-disable-line
+
+    const loadData = useCallback((forceRefresh) => {
+        const isForceRefresh = forceRefresh === true;
+        if (isForceRefresh) paginationCache.current = {};
+        if (isSingleModule) return loadSingleModule(activeSubTab, isForceRefresh);
+        return loadMultiModule();
+    }, [isSingleModule, loadSingleModule, loadMultiModule, activeSubTab]);
+
+    // Material (module) changed → reset everything so old material's rows never show.
+    useEffect(() => {
+        reqSeq.current++;
+        paginationCache.current = {};
+        setEnrichedByModule({});
+        setTotalPending(0);
+        setTotalVerified(0);
+        setPage(0);
+        setActiveSubTab('pending');
+        setSelectedModuleId(isSingleModule ? singleModuleId : null);
+    }, [initialModuleId, initialGroup]); // eslint-disable-line
+
+    // Reset to first page when switching Pending / Verified.
+    useEffect(() => { setPage(0); }, [activeSubTab]);
 
     useEffect(() => {
-        loadData();
-    }, [loadData]);
+        if (isSingleModule) loadSingleModule(activeSubTab, false);
+    }, [isSingleModule, loadSingleModule, activeSubTab]);
+
+    useEffect(() => {
+        if (!isSingleModule) loadMultiModule();
+    }, [isSingleModule, loadMultiModule]);
 
     // Action is now handled inside VerificationDetailModal — kept only for API compatibility
     // loadData is passed to modal's onDone prop
 
-    const pendingCount = Object.values(enrichedByModule).reduce((acc, curr) => acc + (curr.pending?.length || 0), 0);
-    const verifiedCount = Object.values(enrichedByModule).reduce((acc, curr) => acc + (curr.verified?.length || 0), 0);
+    const pendingCount = isSingleModule ? totalPending : Object.values(enrichedByModule).reduce((acc, curr) => acc + (curr.pending?.length || 0), 0);
+    const verifiedCount = isSingleModule ? totalVerified : Object.values(enrichedByModule).reduce((acc, curr) => acc + (curr.verified?.length || 0), 0);
     
     const currentPending = enrichedByModule[selectedModuleId]?.pending || [];
     const currentVerified = enrichedByModule[selectedModuleId]?.verified || [];
@@ -955,7 +959,7 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
                                         borderRadius: '8px', 
                                         fontSize: '11px',
                                         fontWeight: '800'
-                                    }}>{currentPending.length}</span>
+                                    }}>{isSingleModule ? totalPending : currentPending.length}</span>
                                 </button>
                                 <button 
                                     onClick={() => setActiveSubTab('verified')} 
@@ -984,7 +988,7 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
                                         borderRadius: '8px', 
                                         fontSize: '11px',
                                         fontWeight: '800'
-                                    }}>{currentVerified.length}</span>
+                                    }}>{isSingleModule ? totalVerified : currentVerified.length}</span>
                                 </button>
                             </div>
 
@@ -1046,7 +1050,7 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
                                             btnColor="#0369a1"
                                         />
                                     )}
-                                    {filteredModuleIds.length === 1 && filteredModuleIds[0] === 11 && (
+                                    {isSingleModule && (
                                         <PaginationControls page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize} loading={loading} totalItems={totalPending} />
                                     )}
                                 </div>
@@ -1108,7 +1112,7 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
                                             btnColor="#64748b"
                                         />
                                     )}
-                                    {filteredModuleIds.length === 1 && filteredModuleIds[0] === 11 && (
+                                    {isSingleModule && (
                                         <PaginationControls page={page} setPage={setPage} pageSize={pageSize} setPageSize={setPageSize} loading={loading} totalItems={totalVerified} />
                                     )}
                                 </div>

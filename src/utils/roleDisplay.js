@@ -9,6 +9,8 @@ export const ROLE_DISPLAY_NAMES = {
   'Rail Main IE': 'Rail Pad Main IE',
   'IE': 'ERC Main IE',             // ERC main IE is stored as plain 'IE'
   'Process IE': 'ERC Process IE',  // ERC process IE is stored as plain 'Process IE'
+  'Rites Admin': 'Rites Management', // shown as RITES Management (DB role stays 'Rites Admin')
+  'Rites ADMin': 'Rites Management',
 };
 
 export const getRoleDisplayName = (role) => {

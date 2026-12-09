@@ -21,16 +21,38 @@ import ProcessDefectSummaryCard from '../ProcessDefectSummaryCard';
 import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
+import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
+import SleeperMonthlyReport from '../railway-board/sleeper-board/SleeperMonthlyReport';
+
 import TemporaryDpChange from './TemporaryDpChange';
 import AdminCallMonitor from './AdminCallMonitor';
 import { USER_REGIONS } from './utils/mockData';
 
+/** Admin → Monthly Report: ERC / Sleeper switch, both view / download only. */
+const AdminMonthlyReport = () => {
+    const [product, setProduct] = React.useState('ERC');
+    return (
+        <div>
+            <div className="emr-switch" role="tablist" aria-label="Product" style={{ marginBottom: '12px' }}>
+                {['ERC', 'Sleeper'].map(p => (
+                    <button key={p} type="button" role="tab" aria-selected={product === p} className={product === p ? 'on' : ''} onClick={() => setProduct(p)}>{p}</button>
+                ))}
+            </div>
+            {product === 'ERC' ? <ErcMonthlyReport readOnly /> : <SleeperMonthlyReport readOnly />}
+        </div>
+    );
+};
+
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
+const ProductionStatusPanel = React.lazy(() => import('../productionStatus/ProductionStatusPanel'));
+const ProcessCallAutoWithdraw = React.lazy(() => import('./ProcessCallAutoWithdraw'));
+const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
-    'all-calls', 'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
+    'all-calls', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
+    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
@@ -595,6 +617,42 @@ export const AdminDashboard = () => {
                             <span>Inspection Call &amp; Financial Monitoring</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'monthly-report' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('monthly-report')}
+                        >
+                            <i className="fa-solid fa-calendar-days nav-ico" aria-hidden="true"></i>
+                            <span>Monthly Report</span>
+                        </button>
+                    </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'production-status' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('production-status')}
+                        >
+                            <i className="fa-solid fa-industry nav-ico" aria-hidden="true"></i>
+                            <span>Production Status</span>
+                        </button>
+                    </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'process-auto-withdraw' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('process-auto-withdraw')}
+                        >
+                            <i className="fa-solid fa-clock-rotate-left nav-ico" aria-hidden="true"></i>
+                            <span>Process Call Auto-Withdraw</span>
+                        </button>
+                    </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link ${activeModule === 'railpad-drawings' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('railpad-drawings')}
+                        >
+                            <i className="fa-solid fa-drafting-compass nav-ico" aria-hidden="true"></i>
+                            <span>Rail Pad Drawings</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -660,6 +718,10 @@ export const AdminDashboard = () => {
                         {activeModule === 'ibs-data' && 'IBS Inspection Data'}
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
                         {activeModule === 'all-calls' && 'Inspection Call & Financial Monitoring'}
+                        {activeModule === 'monthly-report' && 'Monthly Report'}
+                        {activeModule === 'production-status' && 'Production Status'}
+                        {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
+                        {activeModule === 'railpad-drawings' && 'Rail Pad Drawings'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -731,6 +793,23 @@ export const AdminDashboard = () => {
                     )}
                     {/* Process Defect Summary: all EP calls, edit/delete without the Process IE limits */}
                     {activeModule === 'process-defect-summary' && <ProcessDefectSummaryCard adminMode />}
+                    {/* ERC Monthly Report: view only here (upload / delete is RITES Admin, checked in backend) */}
+                    {activeModule === 'monthly-report' && <AdminMonthlyReport />}
+                    {activeModule === 'production-status' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <ProductionStatusPanel />
+                        </React.Suspense>
+                    )}
+                    {activeModule === 'process-auto-withdraw' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <ProcessCallAutoWithdraw />
+                        </React.Suspense>
+                    )}
+                    {activeModule === 'railpad-drawings' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <RailpadDrawingMasters />
+                        </React.Suspense>
+                    )}
 
                     {/* Inspection Call & Financial Monitoring – lifecycle status, workflow transaction history, billing / payment */}
                     {activeModule === 'all-calls' && (

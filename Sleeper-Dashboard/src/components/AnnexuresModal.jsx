@@ -6,7 +6,8 @@ import {
     generateAnnexure1PDF, 
     getAnnexure1PDFBlob,
     formatIcDate,
-    cleanDrawingNo
+    cleanDrawingNo,
+    applyMainIeRejections
 } from '../utils/annexure1Generator';
 
 const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
@@ -26,6 +27,7 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                 let details = null;
                 let icData = null;
                 let editData = null;
+                let mainIeBatches = [];
 
                 if (callId) {
                     // 1. Fetch Call Letter details (contains detailed batch breakdowns and PO metadata)
@@ -42,6 +44,14 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                         icData = icRes?.data || icRes?.responseData || icRes || null;
                     } catch (err) {
                         console.warn('[AnnexuresModal] Could not fetch sleeper IC data:', err);
+                    }
+
+                    // 2b. Fetch the Main IE's saved batches (rejections added while issuing the IC)
+                    try {
+                        const ieRes = await apiService.getSavedMainIeBatches(callId);
+                        if (Array.isArray(ieRes?.responseData)) mainIeBatches = ieRes.responseData;
+                    } catch (err) {
+                        console.warn('[AnnexuresModal] Could not fetch Main IE batches:', err);
                     }
 
                     // 3. Fetch any draft or saved edits from certificateService
@@ -134,6 +144,9 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                                 ? call.batchesSelected
                                 : []))
                 };
+
+                // The call letter's batches do not hold the Main IE's own rejections
+                merged.batchesSelected = applyMainIeRejections(merged.batchesSelected, mainIeBatches);
 
                 setEnrichedCall(merged);
             } catch (err) {

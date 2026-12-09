@@ -9,6 +9,7 @@ import WeldTltIso from './WeldTltIso';
 import WeldingHardnessIso from './WeldingHardnessIso';
 import WeldMacroIso from './WeldMacroIso';
 import WeldMicroIso from './WeldMicroIso';
+import WeldPanelInspIso from './WeldPanelInspIso';
 import Tab from '../../../../components/DKG_Tab';
 
 const WeldingIsoMain = () => {
@@ -42,6 +43,11 @@ const WeldingIsoMain = () => {
             title: "Welding Micro",
             icon: <ToolOutlined />,
             activeTab: 5
+        },
+        {
+            title: "Weld Panel Inspection",
+            icon: <AuditOutlined />,
+            activeTab: 6
         },
     ]
 
@@ -109,6 +115,14 @@ const WeldingIsoMain = () => {
                 <div>
                     <h1 className="text-2xl font-semibold text-center">Weld Micro</h1>
                 <WeldMicroIso />
+                </div>
+            )
+        }
+        {
+            activeTab === 6 && (
+                <div>
+                    <h1 className="text-2xl font-semibold text-center">Weld Panel Inspection Report</h1>
+                <WeldPanelInspIso />
                 </div>
             )
         }

@@ -167,14 +167,26 @@ const TopChart = ({ title, data, color, unit, loading }) => (
   </div>
 );
 
-/* ---------- month picker ---------- */
-const MonthPicker = ({ onPick, year, onYear }) => {
-  const today = istToday();
-  const thisMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  const yearOptions = Array.from({ length: today.getFullYear() - FIRST_YEAR + 1 }, (_, i) => {
-    const y = String(today.getFullYear() - i);
-    return { value: y, label: y };
-  });
+/** dd/mm/yyyy of the month end, or today while the month is running (Qty under process date). */
+const asOnLabel = (key) => {
+  const [y, m] = key.split('-').map(Number);
+  const end = new Date(y, m, 0);
+  const t = istToday();
+  const d = end > t ? t : end;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+};
+
+/* ---------- month switcher (in the report header) ---------- */
+const currentMonthKey = () => { const t = istToday(); return monthKey(t.getFullYear(), t.getMonth()); };
+const shiftMonth = (key, delta) => {
+  const [y, m] = key.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return monthKey(d.getFullYear(), d.getMonth());
+};
+
+const MonthSwitcher = ({ month, onChange }) => {
+  const thisMonth = currentMonthKey();
+  const [year, mon] = month.split('-').map(Number);
   const [uploaded, setUploaded] = useState([]);
 
   useEffect(() => {
@@ -184,40 +196,44 @@ const MonthPicker = ({ onPick, year, onYear }) => {
     return () => { alive = false; };
   }, [year]);
 
+  const lastYear = Number(thisMonth.slice(0, 4));
+  const yearOptions = Array.from({ length: lastYear - FIRST_YEAR + 1 }, (_, i) => {
+    const y = String(lastYear - i);
+    return { value: y, label: y };
+  });
+  const monthOptions = MONTHS.map((m, idx) => ({ key: monthKey(year, idx), idx }))
+    .filter((o) => o.key <= thisMonth)
+    .map(({ key, idx }) => ({
+      value: String(idx + 1),
+      label: `${FULL[MONTHS[idx]]}${uploaded.includes(idx + 1) ? ' · Uploaded' : ''}`,
+    }));
+  const prev = shiftMonth(month, -1);
+  const next = shiftMonth(month, 1);
+  const pickYear = (y) => {
+    const key = monthKey(Number(y), mon - 1);
+    onChange(key > thisMonth ? thisMonth : key);
+  };
+
   return (
-    <div className="emr-picker">
-      <div className="emr-picker-head">
-        <div>
-          <h3>Select a month</h3>
-          <p>ERC process inspection report for the month, with financial-year cumulative figures up to its end.</p>
-        </div>
-        <div className="emr-fy">
-          <SearchSelect label="Year" value={String(year)} options={yearOptions} onChange={(v) => v && onYear(Number(v))} />
-        </div>
+    <div className="emr-switcher" role="group" aria-label="Report month">
+      <button type="button" className="emr-switch-arrow" aria-label="Previous month"
+        disabled={Number(prev.slice(0, 4)) < FIRST_YEAR} onClick={() => onChange(prev)}><i className="fa-solid fa-chevron-left" /></button>
+      <div className="emr-switch-month">
+        <SearchSelect value={String(mon)} options={monthOptions} onChange={(v) => v && onChange(monthKey(year, Number(v) - 1))} />
       </div>
-      <div className="emr-month-grid">
-        {MONTHS.map((m, idx) => {
-          const key = monthKey(year, idx);
-          const future = key > thisMonth;
-          const hasUpload = uploaded.includes(idx + 1);
-          return (
-            <button key={key} type="button" className={`emr-month ${key === thisMonth ? 'emr-month-current' : ''}`} disabled={future} onClick={() => onPick(key)}>
-              <span className="emr-month-name">{FULL[m]}</span>
-              <span className="emr-month-year">{year}</span>
-              {key === thisMonth && <span className="emr-month-tag">In progress</span>}
-              {hasUpload && <span className="emr-month-upload"><i className="fa-solid fa-file-arrow-up" /> Uploaded</span>}
-            </button>
-          );
-        })}
+      <div className="emr-switch-year">
+        <SearchSelect value={String(year)} options={yearOptions} onChange={(v) => v && pickYear(v)} />
       </div>
+      <button type="button" className="emr-switch-arrow" aria-label="Next month"
+        disabled={next > thisMonth} onClick={() => onChange(next)}><i className="fa-solid fa-chevron-right" /></button>
     </div>
   );
 };
 
 /* ---------- report ---------- */
-const ErcMonthlyReport = () => {
-  const [month, setMonth] = useState(null);
-  const [year, setYear] = useState(() => istToday().getFullYear());
+/** readOnly: view / download only (Admin, Super Admin, CM screens) – no upload or delete even for a RITES Admin user. */
+const ErcMonthlyReport = ({ readOnly = false }) => {
+  const [month, setMonth] = useState(currentMonthKey);
   const [view, setView] = useState('uploaded');
   const [uploadOpen, setUploadOpen] = useState(false);
   const uploads = useMonthlyUpload(PRODUCT, month);
@@ -243,15 +259,6 @@ const ErcMonthlyReport = () => {
   const producers = useMemo(() => topProducers(plants), [plants]);
   const lowRej = useMemo(() => lowestRejection(plants), [plants]);
 
-  if (!month) {
-    return (
-      <div className="emr-root">
-        <div className="emr-header"><div><h2>Monthly Report</h2><p>ERC process inspection</p></div></div>
-        <MonthPicker year={year} onYear={setYear} onPick={(key) => { setView('uploaded'); setMonth(key); }} />
-      </div>
-    );
-  }
-
   const monthLabel = monthLabelOf(month);
   const data = { monthLabel, month, plants, defects };
   const doExport = async (kind) => {
@@ -272,10 +279,11 @@ const ErcMonthlyReport = () => {
     { label: 'Accepted – month', value: fmtNum(totals.processAccepted), unit: 'Nos.', icon: 'fa-circle-check' },
     { label: 'Rejected – month', value: fmtNum(totals.processRejectedQty), unit: fmtPct(pctOf(totals.processRejectedQty, totals.processInspected)), icon: 'fa-circle-xmark' },
     { label: 'Inspected – FY cumulative', value: fmtNum(totals.fyInspected), unit: `${fmtPct(pctOf(totals.fyRejected, totals.fyInspected))} rejection`, icon: 'fa-layer-group' },
-    { label: 'Qty under process – as of today', value: fmtNum(totals.qtyUnderProcess), unit: 'Nos.', icon: 'fa-gears' },
+    { label: `Qty under process – as on ${asOnLabel(month)}`, value: fmtNum(totals.qtyUnderProcess), unit: 'Nos.', icon: 'fa-gears' },
   ];
   const disabled = loading || exporting;
-  const { active, canUpload } = uploads.data;
+  const canUpload = uploads.data.canUpload && !readOnly;
+  const { active } = uploads.data;
   const showUploaded = !!active && view === 'uploaded';
   const doUpload = async (file, remarks) => {
     await uploads.upload(file, remarks);
@@ -288,13 +296,13 @@ const ErcMonthlyReport = () => {
     <div className="emr-root">
       <div className="emr-header">
         <div className="emr-header-left">
-          <button type="button" className="emr-back" onClick={() => setMonth(null)}><i className="fa-solid fa-arrow-left" /> Months</button>
           <div>
-            <h2>ERC Process Inspection – {monthLabel}</h2>
+            <h2>ERC Process Inspection – {monthLabel}{month === currentMonthKey() && <span className="emr-live">In progress</span>}</h2>
             <p>Process ICs issued in the month; FY cumulative from 1 April up to the month end.</p>
           </div>
         </div>
         <div className="emr-actions">
+          <MonthSwitcher month={month} onChange={(key) => { setView('uploaded'); setMonth(key); }} />
           {!showUploaded && <button type="button" className="emr-btn" disabled={disabled} onClick={() => doExport('excel')}><i className="fa-solid fa-file-excel" /> Excel</button>}
           {!showUploaded && <button type="button" className="emr-btn emr-btn-primary" disabled={disabled} onClick={() => doExport('pdf')}><i className="fa-solid fa-file-pdf" /> Download PDF</button>}
           {canUpload && <button type="button" className="emr-btn" disabled={uploads.loading} onClick={() => setUploadOpen(true)}><i className="fa-solid fa-upload" /> Upload</button>}
@@ -311,7 +319,7 @@ const ErcMonthlyReport = () => {
       {uploads.loading && !active && <div className="emr-skeleton emr-switch-skel" />}
 
       {showUploaded ? (
-        <UploadedReportView product={PRODUCT} data={uploads.data} notify={notify} onDelete={uploads.remove} />
+        <UploadedReportView product={PRODUCT} data={{ ...uploads.data, canUpload }} notify={notify} onDelete={uploads.remove} />
       ) : (
       <>
 

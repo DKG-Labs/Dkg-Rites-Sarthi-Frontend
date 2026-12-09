@@ -46,7 +46,7 @@ const RMDrillDownView = ({ rmCategory, onBack }) => {
             {/* Content Area */}
             <div className="drilldown-content">
                 {activeTab === 'incoming' && (
-                    <IncomingVerificationDashboard 
+                    <IncomingVerificationDashboard key={rmCategory.moduleId}
                         initialGroup="Incoming Verification" 
                         initialModuleId={rmCategory.moduleId}
                         hideHeader={true}

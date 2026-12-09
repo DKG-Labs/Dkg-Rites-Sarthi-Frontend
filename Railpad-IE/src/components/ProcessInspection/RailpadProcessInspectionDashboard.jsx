@@ -8,6 +8,7 @@ import ImageCaptureComponent from '../ImageCaptureComponent';
 import Notification from '../Notification';
 import AnnexureLoader from '../annexures/AnnexureLoader';
 import { NCRGRSP_CATALOG, resolveNcrgrspCatalogKey, normalizeDwg } from './ncrgrspCatalog';
+import useRailpadDrawings from '../../hooks/useRailpadDrawings';
 import { RailpadProcessAnnexureAModal } from './RailpadProcessAnnexureA';
 import CallResultDispatchModal from '../CallResultDispatchModal';
 import PauseInspectionModal from '../PauseInspectionModal';
@@ -31,6 +32,7 @@ const CheckCircleIcon = () => (
 );
 
 const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, onUpdateCall, onPauseComplete }) => {
+  const drawings = useRailpadDrawings();
   const [batches, setBatches] = useState([]);
   const [selectedBatches, setSelectedBatches] = useState({});
   const [capturedImages, setCapturedImages] = useState([]);
@@ -411,10 +413,12 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
     return resolveNcrgrspCatalogKey(displayDrawingNo || currentRailPadType, candidateDrawings);
   }, [displayDrawingNo, currentRailPadType, candidateDrawings]);
 
+  // Parts from the Admin masters (backend); bundled entry only for a key the masters lack
+  // (e.g. the old alias "RT-4865" = "RT-4865 Alt-8") or until loaded / if unavailable
   const ncrCatalogItems = useMemo(() => {
     if (!isNcrgrsp || !ncrgrspCatalogKey) return [];
-    return NCRGRSP_CATALOG[ncrgrspCatalogKey] || [];
-  }, [isNcrgrsp, ncrgrspCatalogKey]);
+    return drawings?.ncrgrspCatalog?.[ncrgrspCatalogKey] || NCRGRSP_CATALOG[ncrgrspCatalogKey] || [];
+  }, [isNcrgrsp, ncrgrspCatalogKey, drawings]);
 
   // Set of allowed sub-drawing numbers configured in the Drawing Requirement Summary
   const allowedNcrDrawingsSet = useMemo(() => {

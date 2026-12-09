@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import CMDashboardPage from './cm/CMDashboardPage';
 
 import reportService from '../services/reportService';
@@ -19,10 +19,18 @@ import ActiveLoginDashboard from '../components/railway-board/ActiveLoginDashboa
 import ManageIcDatesForm from '../components/admin-dashboard/ManageIcDatesForm';
 import RailwayBoardRejectionScrap from '../components/railway-board/RailwayBoardRejectionScrap';
 import ErcMonthlyReport from '../components/ercMonthlyReport/ErcMonthlyReport';
+import SleeperMonthlyReport from '../components/railway-board/sleeper-board/SleeperMonthlyReport';
 import OrgStructureViewer, { getOrgStructurePdf } from '../components/railway-board/OrgStructureViewer';
 import { exportDashboardScreenToPdf } from '../utils/dashboardPdfExport';
 import { extractVendorName } from '../utils/helpers';
+const ProductionStatusReport = lazy(() => import('../components/productionStatus/ProductionStatusReport'));
 
+
+const pad2 = (n) => String(n).padStart(2, '0');
+/** yyyy-mm-dd of today in local time (toISOString would give the UTC date). */
+const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+/** yyyy-mm-dd of the 1st of the current month in local time. */
+const monthStartLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`; };
 
 // Optional props (all default off → standalone page unchanged):
 //   embedded         – hide this page's own sidebar (host renders the menu, e.g. SBU Head "RB View")
@@ -90,15 +98,9 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
     const [poSearch, setPoSearch] = useState('');
     const [poSort, setPoSort] = useState({ key: 'poNo', direction: 'asc' });
 
-    // Initialize dates (Default: 1 month from today to today)
-    const [fromDate, setFromDate] = useState(() => {
-        const d = new Date();
-        d.setMonth(d.getMonth() - 1);
-        return d.toISOString().split('T')[0];
-    });
-    const [toDate, setToDate] = useState(() => {
-        return new Date().toISOString().split('T')[0];
-    });
+    // Default dates: the current calendar month, 1st -> today (local date, so IST mornings don't fall back a day)
+    const [fromDate, setFromDate] = useState(monthStartLocal);
+    const [toDate, setToDate] = useState(todayLocal);
 
     // Filters
     const [selectedProduct, setSelectedProduct] = useState(() => {
@@ -655,7 +657,8 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
             tab: 'reports', icon: 'fa-file-lines', label: 'Reports',
             children: [
                 { report: 'mpr', label: 'PO Wise Monthly Progress Report' },
-                { report: 'mau', label: 'Monthly Analysis of Units - Process Inspection' },
+                { report: 'mau', label: 'Monthly Analysis of Units - Final Inspection' },
+                selectedProduct === 'Sleeper' && { report: 'mau_process', label: 'Monthly Analysis of Units - Process Inspection' },
                 { report: 'lwcl', label: 'Lot Wise Closed Loop' },
                 !isRailwayBoard && { report: 'swp', label: 'Shift Wise Production Report' },
                 selectedProduct === 'Rail Pad' && { report: 'qrp', label: 'Quality of Rubber Pad Report' },
@@ -663,10 +666,13 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                 selectedProduct === 'ERC' && { report: 'pwmr', label: 'PO Wise Quality Report' },
                 selectedProduct === 'ERC' && { report: 'rmstatus', label: 'Raw Material Status Report' },
                 selectedProduct === 'Sleeper' && { report: 'sqr', label: 'Quality of PSC Sleepers Report' },
+                selectedProduct === 'Sleeper' && { report: 'vdb', label: 'Vendor wise Monthly Defect Breakup' },
                 { tab: 'performance', label: 'Performance' },
                 { report: 'ic_annexures', label: 'Download IC & Annexures' },
             ].filter(Boolean),
         },
+        (selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && { tab: 'monthly-report', icon: 'fa-calendar-days', label: 'Monthly Report' },
+        { tab: 'production-status', icon: 'fa-industry', label: 'Production Status' },
         selectedProduct === 'ERC' && { tab: 'sqc', icon: 'fa-chart-line', label: 'SQC Analysis' },
         { tab: 'scada', icon: 'fa-desktop', label: 'Scada Monitor' },
         { tab: 'feedback', icon: 'fa-comment-dots', label: 'Feedback' },
@@ -674,6 +680,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
         { tab: 'org-structure', icon: 'fa-address-book', label: 'Contact Details' },
         { tab: 'udm', icon: 'fa-triangle-exclamation', label: 'UDM Rejections' },
         { tab: 'active-login', icon: 'fa-id-card', label: 'Active Login' },
+        { tab: 'passive-login', icon: 'fa-user-clock', label: 'Passive Login' },
         selectedProduct === 'Sleeper' && { tab: 'sleeper-anomaly', icon: 'fa-microchip', label: 'AI Engine' },
     ].filter(Boolean);
 
@@ -716,7 +723,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                     <div style={{ padding: '0 0 20px', flex: 1, overflowY: 'auto' }}>
                         {isRitesAdmin ? (
                             <>
-                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
+                                <div className={`nav-item ${['summary', 'quality', 'lifecycle', 'performance', 'reports', 'monthly-report', 'production-status', 'sqc', 'scada', 'feedback', 'udm', 'active-login', 'passive-login', 'rejection-scrap', 'org-structure'].includes(activeMainCard) ? 'active' : ''}`} onClick={() => {
                                     setIsRailwayNavOpen(!isRailwayNavOpen);
                                     if (!isRailwayNavOpen) setIsCmDropdownOpen(false);
                                 }}>
@@ -746,7 +753,10 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                         {reportSubmenuOpen && (
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                                 <div className={`report-link ${activeReport === 'mpr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mpr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>PO Wise Monthly Progress Report</div>
-                                                <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Process Inspection</div>
+                                                <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Final Inspection</div>
+                                                {selectedProduct === 'Sleeper' && (
+                                                    <div className={`report-link ${activeReport === 'mau_process' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau_process')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Process Inspection</div>
+                                                )}
                                                 <div className={`report-link ${activeReport === 'lwcl' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('lwcl')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Lot Wise Closed Loop</div>
                                                 <div className={`report-link ${activeReport === 'swp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('swp')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Shift Wise Production Report</div>
                                                 {selectedProduct === 'Rail Pad' && (
@@ -762,18 +772,25 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                                     <div className={`report-link ${activeReport === 'rmstatus' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('rmstatus')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Raw Material Status Report</div>
                                                 )}
                                                 {selectedProduct === 'Sleeper' && (
+                                                    <>
                                                     <div className={`report-link ${activeReport === 'sqr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('sqr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Quality of PSC Sleepers Report</div>
+                                                    <div className={`report-link ${activeReport === 'vdb' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('vdb')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Vendor wise Monthly Defect Breakup</div>
+                                                    </>
                                                 )}
                                                 <div className={`report-link ${activeMainCard === 'performance' ? 'active' : ''}`} onClick={() => handleSwitchTab('performance')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Performance</div>
                                                 <div className={`report-link ${activeReport === 'ic_annexures' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('ic_annexures')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Download IC & Annexures</div>
                                             </div>
                                         )}
 
-                                        {selectedProduct === 'ERC' && (
+                                        {(selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && (
                                             <div className={`report-link ${activeMainCard === 'monthly-report' ? 'active' : ''}`} onClick={() => handleSwitchTab('monthly-report')} style={{ fontSize: '15px' }}>
                                                 <i className="fa-solid fa-calendar-days" style={{ marginRight: '8px' }}></i>Monthly Report
                                             </div>
                                         )}
+
+                                        <div className={`report-link ${activeMainCard === 'production-status' ? 'active' : ''}`} onClick={() => handleSwitchTab('production-status')} style={{ fontSize: '15px' }}>
+                                            <i className="fa-solid fa-industry" style={{ marginRight: '8px' }}></i>Production Status
+                                        </div>
 
                                         {selectedProduct === 'ERC' && (
                                             <div className={`report-link ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')} style={{ fontSize: '15px' }}>
@@ -797,6 +814,9 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                         </div>
                                         <div className={`report-link ${activeMainCard === 'active-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('active-login')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-id-card" style={{ marginRight: '8px' }}></i>Active Login
+                                        </div>
+                                        <div className={`report-link ${activeMainCard === 'passive-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('passive-login')} style={{ fontSize: '15px' }}>
+                                            <i className="fa-solid fa-user-clock" style={{ marginRight: '8px' }}></i>Passive Login
                                         </div>
                                     </div>
                                 )}
@@ -915,7 +935,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                 {/* MAIN */}
                 <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* GLOBAL PRODUCT SELECTION - Above everything */}
-                    {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' ? (
+                    {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' && activeMainCard !== 'passive-login' ? (
                         <div className="sub-tabs rb-glass-bar" style={{ padding: '0 24px', marginTop: '24px', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div style={{ display: 'flex', gap: '8px' }}>
                                 <button className={`sub-tab-btn ${selectedProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedProduct('ERC')}>ERC</button>
@@ -1007,7 +1027,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                     )}
 
                     {/* TOPBAR / FILTERS - Hidden on Dashboard (summary), Quality, Lifecycle, Feedback, Scada Monitor, SQC tabs, and ERC/Sleeper SWP Reports, and Lot Wise Closed Loop Reports, and IC Annexures */}
-                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
+                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
                         <div id="prof-topbar" className="rbf-bar">
                             <div className="rbf-field">
                                 <label htmlFor="rbf-from"><i className="fa-regular fa-calendar"></i>From</label>
@@ -1051,10 +1071,11 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                     setSelectedRio(draftRio);
                                 }}><i className="fa-solid fa-magnifying-glass"></i>Apply</button>
                                 <button className="btn-reset rbf-reset" onClick={() => {
-                                    const d = new Date();
-                                    d.setMonth(d.getMonth() - 3);
-                                    setFromDate(d.toISOString().split('T')[0]);
-                                    setToDate(new Date().toISOString().split('T')[0]);
+                                    const from = monthStartLocal();
+                                    const to = todayLocal();
+                                    setFromDate(from); setDraftFromDate(from);
+                                    setToDate(to); setDraftToDate(to);
+                                    setDraftZone('all'); setDraftRio('all');
                                     setSelectedProduct('ERC'); setSelectedZone('all'); setSelectedRio('all');
                                 }}><i className="fa-solid fa-rotate-left"></i>Reset</button>
                             </div>
@@ -1068,9 +1089,17 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                 <UdmRejectionDashboard
                                     mode={(localStorage.getItem('roleName') || '').trim().toLowerCase() === 'railway board' ? 'rb' : 'board'} />
                             ) : activeMainCard === 'active-login' ? (
-                                <ActiveLoginDashboard />
+                                <ActiveLoginDashboard mode="ACTIVE" />
+                            ) : activeMainCard === 'passive-login' ? (
+                                <ActiveLoginDashboard mode="PASSIVE" />
                             ) : activeMainCard === 'monthly-report' && selectedProduct === 'ERC' ? (
-                                <ErcMonthlyReport />
+                                <ErcMonthlyReport readOnly={!isRitesAdmin} />
+                            ) : activeMainCard === 'monthly-report' && selectedProduct === 'Sleeper' ? (
+                                <SleeperMonthlyReport readOnly={!isRitesAdmin} />
+                            ) : activeMainCard === 'production-status' ? (
+                                <Suspense fallback={<div className="ps-state">Loading…</div>}>
+                                    <ProductionStatusReport key={selectedProduct} selectedProduct={selectedProduct} />
+                                </Suspense>
                             ) : activeMainCard === 'rejection-scrap' ? (
                                 <RailwayBoardRejectionScrap selectedProduct={selectedProduct} />
                             ) : activeMainCard === 'org-structure' ? (

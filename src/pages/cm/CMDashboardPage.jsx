@@ -45,6 +45,8 @@ const DiversionProductSwitch = ({ mode, ErcView }) => {
   );
 };
 const CertificateStorageManager = lazy(() => import('../../components/admin-dashboard/CertificateStorageManager'));
+const ErcMonthlyReport = lazy(() => import('../../components/ercMonthlyReport/ErcMonthlyReport'));
+const ProductionStatusPanel = lazy(() => import('../../components/productionStatus/ProductionStatusPanel'));
 
 /** Employee-code part of a CM label: "11055 - T VIJAY SHANKAR" or "T Vijay Shankar - 11055" -> "11055". */
 const cmCodeOf = (label) => {
@@ -3215,6 +3217,40 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
               </div>
             </div>
 
+            {/* Monthly Report (view only; upload / delete is RITES Admin) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Monthly Report' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Monthly Report');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-calendar-days"></i>
+                {!isSidebarCollapsed && <span>Monthly Report</span>}
+              </div>
+            </div>
+
+            {/* Production Status: plant-wise production vs Final IC (ERC / Sleeper / Rail Pad) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Production Status' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Production Status');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-industry"></i>
+                {!isSidebarCollapsed && <span>Production Status</span>}
+              </div>
+            </div>
+
             {/* Reports (Collapsible Menu) */}
             <div className="cm-menu-group">
               <div
@@ -5212,6 +5248,10 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
               </div>
             </div>
           )}
+
+          {activeTab === 'Monthly Report' && <ErcMonthlyReport readOnly />}
+
+          {activeTab === 'Production Status' && <ProductionStatusPanel />}
 
           {/* 7. PO Lifecycle view */}
           {activeTab === 'PO Lifecycle' && (

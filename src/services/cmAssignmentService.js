@@ -396,7 +396,7 @@ export const fetchCmAvailableIes = async ({ product, stage, rio, callNumbers = [
   return filterByRio(list);
 };
 
-export const bulkAssignCmCalls = async ({ callNumbers, callItems = [], targetUserId, targetIe = null, remarks = '' }) => {
+export const bulkAssignCmCalls = async ({ callNumbers, callItems = [], targetUserId, targetIe = null, remarks = '', overrideConfirmed = false }) => {
   if (cmBulkAssignEndpointUnavailable) {
     return bulkAssignFallback({ callItems, callNumbers, targetIe, targetUserId });
   }
@@ -411,6 +411,7 @@ export const bulkAssignCmCalls = async ({ callNumbers, callItems = [], targetUse
       callNumbers,
       targetUserId: Number(targetUserId),
       remarks: remarks || '',
+      overrideConfirmed: overrideConfirmed === true,
     }),
   });
   const json = await parseJsonSafe(response);

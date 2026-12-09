@@ -12,7 +12,7 @@ import Modal from '../components/Modal';
 import Notification from '../components/Notification';
 import { scheduleInspection, rescheduleInspection, getScheduleByCallNo, validateScheduleLimit, MAX_CALLS_PER_DAY } from '../services/scheduleService';
 import { raiseBill, updateBillingStatus, approvePayment, BILLING_STATUS } from '../services/billingService';
-import { getStoredUser } from '../services/authService';
+import { getStoredUser, getAuthHeaders } from '../services/authService';
 import { API_BASE_URL } from '../services/apiConfig';
 import { getCaseRioMismatch, formatCaseRioError, ensureIeRioStored } from '../utils/caseRioCheck';
 import { fetchUserPendingCalls, performTransitionAction, clearWorkflowCache, fetchLatestWorkflowTransition } from '../services/workflowService';
@@ -244,6 +244,8 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
     const storedRoleName = localStorage.getItem('roleName');
     return storedRoleName ? storedRoleName.toLowerCase().includes('process') : false;
   }, []);
+  // Local development (npm start / localhost): the PASSIVE login check is skipped
+  const isLocalDev = process.env.NODE_ENV === 'development' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
   const hasEpCalls = useMemo(() => {
     const allCalls = [
@@ -289,6 +291,50 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
   };
 
   // Handle schedule button click (first time scheduling)
+  // ── PASSIVE login block ──
+  // An IE logged in more than 500 m from their mapped unit (or whose location can't be verified)
+  // cannot start, reschedule or cancel calls. Same rule as the Railway Board Active/Passive pages.
+  // Only Process IEs are checked; Main IEs are never blocked.
+  const [loginMode, setLoginMode] = useState({ loading: isProcessIE && !isLocalDev, isPassive: false, info: null, error: null });
+  const fetchLoginMode = useCallback(() => (!isProcessIE || isLocalDev)
+    ? Promise.resolve({ loading: false, isPassive: false, info: null, error: null })
+    : fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
+      .then(async res => {
+        if (!res.ok) throw new Error(`Could not check your login location (HTTP ${res.status}).`);
+        return res.json();
+      })
+      .then(info => {
+        const next = { loading: false, isPassive: info?.loginMode !== 'ACTIVE', info, error: null };
+        setLoginMode(next);
+        return next;
+      })
+      .catch(err => {
+        const next = { loading: false, isPassive: true, info: null, error: err.message };
+        setLoginMode(next);
+        return next;
+      }), [isProcessIE, isLocalDev]);
+  useEffect(() => { fetchLoginMode(); }, [fetchLoginMode]);
+
+  const passiveLoginMessage = (mode) => {
+    const info = mode.info;
+    const radius = info?.activeRadiusMeters ?? 500;
+    if (mode.error) return mode.error;
+    if (info?.distanceMeters != null) {
+      return `PASSIVE login: you are ${info.distanceMeters} m from your mapped unit${info.plantName ? ` (${info.plantName})` : ''}. Calls can be started, rescheduled or cancelled only within ${radius} m of the unit.`;
+    }
+    return `PASSIVE login: ${info?.modeReason || 'your location could not be verified'}. Calls can be started, rescheduled or cancelled only within ${radius} m of your mapped unit.`;
+  };
+
+  /** Re-checks the login mode right before an action (so a stale page can't slip through). */
+  const requireActiveLogin = (action) => async (...args) => {
+    const mode = await fetchLoginMode();
+    if (mode.isPassive) {
+      showNotification(passiveLoginMessage(mode), 'error');
+      return;
+    }
+    return action(...args);
+  };
+
   const handleSchedule = (call, refreshFn) => {
     if (!checkCallsRioAllowed([call])) return;
     setSelectedCallLocal(call);
@@ -1026,10 +1072,12 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
         <PendingCallsTab
           calls={combinedPendingCalls}
           onSchedule={handleSchedule}
-          onReschedule={handleReschedule}
-          onStart={handleStart}
+          onReschedule={requireActiveLogin(handleReschedule)}
+          onStart={requireActiveLogin(handleStart)}
           onBulkSchedule={handleBulkSchedule}
-          onBulkStart={handleBulkStart}
+          onBulkStart={requireActiveLogin(handleBulkStart)}
+          canStartCalls={!loginMode.loading && !loginMode.isPassive}
+          passiveLoginNotice={!loginMode.loading && loginMode.isPassive ? passiveLoginMessage(loginMode) : null}
           onEnterShiftDetails={handleEnterShiftDetails}
           isLoading={isLoading}
           selectionResetKey={selectionResetKey}

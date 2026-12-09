@@ -16,7 +16,7 @@ export const PLANT_COLUMNS = [
   { key: 'processAccepted', label: 'Month Accepted (Nos.)', group: 'month', fmt: 'num', value: r => r.processAccepted || 0 },
   { key: 'processRejectedQty', label: 'Month Rejected (Nos.)', group: 'month', fmt: 'num', value: r => r.processRejectedQty || 0 },
   { key: 'processRejectionPct', label: 'Month % Rejection', group: 'month', fmt: 'pct', value: r => pct(r.processRejectedQty || 0, r.processInspected || 0) },
-  { key: 'qtyUnderProcess', label: 'Qty under Process – as of today (Nos.)', fmt: 'num', value: r => r.qtyUnderProcess || 0 },
+  { key: 'qtyUnderProcess', label: 'Qty under Process (Nos.)', fmt: 'num', value: r => r.qtyUnderProcess || 0 },
 ];
 
 export const DEFECT_COLUMNS = [

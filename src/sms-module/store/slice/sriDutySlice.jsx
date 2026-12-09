@@ -25,6 +25,7 @@ const sriDutySlice = createSlice({
             state.date = payload?.date;
             state.startTime = payload?.startTime;
             state.shift = payload?.shift;
+            state.organisation = payload?.organisation;
             state.dutyId = payload?.dutyId
         })
         .addCase(startSriDuty.rejected, (state, action) => {
@@ -40,6 +41,7 @@ const sriDutySlice = createSlice({
             state.date = null;
             state.startTime = null;
             state.shift = null;
+            state.organisation = null;
             state.dutyId = null;
         })
         .addCase(endSriDuty.rejected, (state, action) => {
@@ -56,6 +58,7 @@ const sriDutySlice = createSlice({
             state.date = payload?.date;
             state.startTime = payload?.startTime;
             state.shift = payload?.shift;
+            state.organisation = payload?.organisation;
             state.dutyId = payload?.dutyId
         })
         .addCase(getOngoingSriDutyDtls.rejected, (state, action) => {

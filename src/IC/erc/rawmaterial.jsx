@@ -143,30 +143,23 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
       result: c.result || "",
       clearedQty: (() => {
         if (c.heatDetails && Array.isArray(c.heatDetails) && c.heatDetails.length > 0) {
+          const searchString = c.ercType || `${c.description || ''} ${c.productDescription || ''} ${c.remarks || ''}`;
+          const ercType = normalizeErcType(searchString);
+          const perErc = ercType === "MK-III" ? 0.91 : (ercType === "ERC-J" || ercType === "J-Type" || ercType === "J") ? 0.915 : 1.14;
+
+          // No. of ERC = sum of pieces of each accepted heat (factor applied per heat, not to the summed weight)
           let totalMt = 0;
+          let ercNos = 0;
           const lines = c.heatDetails.map(h => {
             if (h.status === "ACCEPTED" || h.status === "PARTIALLY_ACCEPTED") {
               const val = parseFloat(h.weightAcceptedMt || 0);
               totalMt += val;
+              ercNos += Math.floor((val * 1000) / perErc);
               return `${h.heatNo}\u00A0\u2011\u00A0${val.toFixed(3)}MT`;
             } else {
               return `${h.heatNo}\u00A0\u2011\u00A0Nill`;
             }
           });
-
-          const searchString = c.ercType || `${c.description || ''} ${c.productDescription || ''} ${c.remarks || ''}`;
-          const ercType = normalizeErcType(searchString);
-          
-          let ercNos = 0;
-          if (ercType === "MK-III") {
-            ercNos = Math.floor((totalMt * 1000) / 0.91);
-          } else if (ercType === "MK-V") {
-            ercNos = Math.floor((totalMt * 1000) / 1.14);
-          } else if (ercType === "ERC-J" || ercType === "J-Type" || ercType === "J") {
-            ercNos = Math.floor((totalMt * 1000) / 0.915);
-          } else {
-            ercNos = Math.floor((totalMt * 1000) / 1.14);
-          }
           
           if (totalMt > 0) {
             if (ercNos > 0) {
@@ -764,7 +757,7 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcRmIC
               data={rmIcPages.length > 1
-                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}` }
+                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}`, continuationSheets: rmIcPages.length - 1 }
                 : dataToPass}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}

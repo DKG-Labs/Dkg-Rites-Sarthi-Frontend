@@ -70,6 +70,13 @@ const Home = () => {
     { id: 'rec-sms-heats', title: 'SMS Heats', icon: <FileTextOutlined />, link: '/sms/record/sms/heat' },
     { id: 'iso-sms', title: 'ISO Reports - SMS', icon: <ProfileOutlined />, link: '/sms/iso/sms?tab=0' },
     { id: 'iso-rolling', title: 'ISO Reports - Rolling', icon: <ProfileOutlined />, link: '/sms/iso/rolling' },
+    { id: 'rec-ndt', title: 'NDT Report', icon: <RadarChartOutlined />, link: '/sms/record/ndt' },
+    { id: 'rec-vi', title: 'Visual Inspection Records', icon: <EyeOutlined />, link: '/sms/record/vi' },
+    { id: 'rec-welding', title: 'Welding Records', icon: <DeploymentUnitOutlined />, link: '/sms/record/welding' },
+    { id: 'rec-qct', title: 'QCT Records', icon: <ExperimentOutlined />, link: '/sms/record/qct' },
+    { id: 'iso-vi', title: 'ISO Reports - Visual Inspection', icon: <ProfileOutlined />, link: '/sms/iso/vi' },
+    { id: 'iso-welding', title: 'ISO Reports - Welding', icon: <ProfileOutlined />, link: '/sms/iso/welding' },
+    { id: 'iso-sri', title: 'ISO Reports - Short Rail', icon: <ProfileOutlined />, link: '/sms/iso/sri' },
   ];
 
   // Check if any blockable duty is currently active (excludes QCT and Calibration)
@@ -246,21 +253,28 @@ const Home = () => {
 
       {/* Reports (Rail Analyst) */}
       {isAnalyst && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: '3px', height: '18px', background: '#21808d', borderRadius: '2px' }} />
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#13343b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Reports
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-            {reportTabs.map(r => (
-              <div key={r.id}>
-                <Tab title={r.title} icon={r.icon} onClick={() => navigate(r.link)} isActive={location.pathname === r.link.split('?')[0]} />
+        <>
+          {[
+            { title: 'Reports', tabs: reportTabs.filter(t => !t.id.startsWith('iso-')) },
+            { title: 'ISO Reports', tabs: reportTabs.filter(t => t.id.startsWith('iso-')) },
+          ].map(section => (
+            <div key={section.title} style={{ marginBottom: '1.5rem' }}>
+              <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ width: '3px', height: '18px', background: '#21808d', borderRadius: '2px' }} />
+                <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#13343b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  {section.title}
+                </span>
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {section.tabs.map(r => (
+                  <div key={r.id}>
+                    <Tab title={r.title} icon={r.icon} onClick={() => navigate(r.link)} isActive={location.pathname === r.link.split('?')[0]} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </>
       )}
 
       {/* Duty Modules Cards Grid */}

@@ -7,6 +7,8 @@ import {
   railpadRoleLabel,
 } from '../utils/helpers';
 import SearchableEmployeeSelect from './SearchableEmployeeSelect';
+import useCallValueConfirm, { isCallValueConfirm } from '../hooks/useCallValueConfirm';
+import { getStoredUser } from '../../../services/authService';
 
 const styles = {
   overlay: {
@@ -93,6 +95,7 @@ const styles = {
 const RailpadRemapIEModal = ({ callNo, plantId, rio, currentIeUserId, currentIeName, currentIeEmployeeCode, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const { ask: askValueConfirm, dialog: valueConfirmDialog } = useCallValueConfirm();
   const [availableUsers, setAvailableUsers] = useState([]);
   const [selectedNewUserId, setSelectedNewUserId] = useState('');
   const [error, setError] = useState('');
@@ -125,7 +128,9 @@ const RailpadRemapIEModal = ({ callNo, plantId, rio, currentIeUserId, currentIeN
     fetchData();
   }, [callNo, rio]);
 
-  const handleSubmit = async () => {
+  // confirm === true only from the call value dialog (onClick passes the event)
+  const handleSubmit = async (confirm) => {
+    const overrideConfirmed = confirm === true;
     if (!selectedNewUserId) {
       setError('Please select a new Inspector.');
       return;
@@ -139,13 +144,17 @@ const RailpadRemapIEModal = ({ callNo, plantId, rio, currentIeUserId, currentIeN
         callNo,
         plantId,
         oldUserId: currentIeUserId,
-        newUserId: selectedNewUserId
+        newUserId: selectedNewUserId,
+        actionBy: Number(getStoredUser()?.userId) || null,
+        overrideConfirmed
       };
       
       const res = await submitRailpadRemap(payload);
       
       if (res?.responseStatus?.statusCode === 0) {
         onSuccess();
+      } else if (isCallValueConfirm(res)) {
+        askValueConfirm(res.responseStatus.message, () => handleSubmit(true));
       } else {
         setError(res?.responseStatus?.message || 'Remapping failed');
       }
@@ -158,6 +167,7 @@ const RailpadRemapIEModal = ({ callNo, plantId, rio, currentIeUserId, currentIeN
 
   return (
     <div style={styles.overlay} onClick={onClose}>
+      {valueConfirmDialog}
       <div style={styles.modal} onClick={e => e.stopPropagation()}>
         <div style={styles.header}>
           <h2 style={styles.title}>🔄 Reassign Main IE (RailPad)</h2>

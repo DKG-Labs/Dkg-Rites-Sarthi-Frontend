@@ -854,13 +854,11 @@
 
 /* Section header row: "Choose your workspace" label + SELECT ROLE badge */
 .login-redesign-wrapper .role-selection-container::before {
-  content: "Choose your workspace";
+  content: "Choose a workspace";
   display: block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #7b9cbf;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
   margin-bottom: 0.55rem;
 }
 
@@ -897,143 +895,79 @@
   border-radius: 99px;
 }
 
-/* Individual card */
+/* Individual card: quiet surface, one accent on hover / focus */
 .login-redesign-wrapper .role-option-card {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.7rem 1rem;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1.5px solid rgba(200, 220, 245, 0.7);
-  border-radius: 14px;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 60px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease,
-              box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: border-color 0.15s ease, background 0.15s ease;
   text-align: left;
   width: 100%;
-  position: relative;
-  overflow: hidden;
   flex-shrink: 0;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
+.login-redesign-wrapper .role-option-card:hover { border-color: #93c5fd; background: #f8fafc; }
+.login-redesign-wrapper .role-option-card:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
-/* Left accent stripe */
-.login-redesign-wrapper .role-option-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 18%;
-  bottom: 18%;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, #1d4ed8, #38bdf8);
-  opacity: 0;
-  transition: opacity 0.2s ease, top 0.2s ease, bottom 0.2s ease;
-}
-
-.login-redesign-wrapper .role-option-card:hover {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgba(59, 130, 246, 0.55);
-  box-shadow: 0 6px 20px rgba(29, 78, 216, 0.13), 0 1px 4px rgba(0,0,0,0.04);
-  transform: translateX(3px);
-}
-
-.login-redesign-wrapper .role-option-card:hover::before {
-  opacity: 1;
-  top: 12%;
-  bottom: 12%;
-}
-
-.login-redesign-wrapper .role-option-card:active {
-  transform: translateX(3px) scale(0.985);
-}
-
-/* Icon pill */
 .login-redesign-wrapper .role-option-icon {
-  font-size: 1.2rem;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-  border: 1px solid rgba(147, 197, 253, 0.5);
-  border-radius: 10px;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 16px;
   flex-shrink: 0;
-  z-index: 1;
-  transition: background 0.2s ease, transform 0.18s ease;
 }
+.login-redesign-wrapper .role-option-card:hover .role-option-icon { color: #1d4ed8; background: #eff6ff; }
 
-.login-redesign-wrapper .role-option-card:hover .role-option-icon {
-  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-  transform: scale(1.08);
-}
-
-/* Text block */
-.login-redesign-wrapper .role-option-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.08rem;
-  z-index: 1;
-  min-width: 0;
-}
+.login-redesign-wrapper .role-option-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 .login-redesign-wrapper .role-option-label {
-  font-weight: 700;
-  color: #0f2246;
-  font-size: 0.88rem;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 0.9rem;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 0.2s ease;
-}
-
-.login-redesign-wrapper .role-option-card:hover .role-option-label {
-  color: #1d4ed8;
 }
 
 .login-redesign-wrapper .role-option-desc {
-  font-size: 0.7rem;
-  color: #6b8ab0;
-  font-weight: 500;
+  font-size: 0.75rem;
+  color: #64748b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
-/* Arrow chevron (SVG-based, sharper than →) */
 .login-redesign-wrapper .role-option-arrow {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #93c5fd;
-  font-size: 0;
-  z-index: 1;
-  transition: color 0.2s ease, transform 0.18s ease;
+  color: #94a3b8;
 }
-
 .login-redesign-wrapper .role-option-arrow::after {
   content: "";
   display: block;
   width: 7px;
   height: 7px;
-  border-right: 2px solid currentColor;
-  border-top: 2px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  border-top: 1.5px solid currentColor;
   transform: rotate(45deg) translateX(-1px);
 }
-
-.login-redesign-wrapper .role-option-card:hover .role-option-arrow {
-  color: #2563eb;
-  transform: translateX(3px);
-}
+.login-redesign-wrapper .role-option-card:hover .role-option-arrow { color: #1d4ed8; }
 
 /* Back button */
 .login-redesign-wrapper .role-back-btn {
@@ -1072,13 +1006,6 @@
 }
 
 /* Stagger animation for each card */
-.login-redesign-wrapper .role-option-card:nth-child(1) { animation: roleCardIn 0.35s 0.05s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(2) { animation: roleCardIn 0.35s 0.10s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(3) { animation: roleCardIn 0.35s 0.15s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(4) { animation: roleCardIn 0.35s 0.19s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(5) { animation: roleCardIn 0.35s 0.22s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(6) { animation: roleCardIn 0.35s 0.25s cubic-bezier(0.22,1,0.36,1) both; }
-.login-redesign-wrapper .role-option-card:nth-child(n+7) { animation: roleCardIn 0.35s 0.27s cubic-bezier(0.22,1,0.36,1) both; }
 
 @keyframes roleCardIn {
   from { opacity: 0; transform: translateX(-10px); }
@@ -1093,13 +1020,13 @@
     border-radius: 12px;
   }
   .login-redesign-wrapper .role-option-icon {
-    width: 33px;
-    height: 33px;
-    font-size: 1.1rem;
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
     border-radius: 9px;
   }
   .login-redesign-wrapper .role-option-label { font-size: 0.84rem; }
-  .login-redesign-wrapper .role-option-desc  { font-size: 0.67rem; }
+  .login-redesign-wrapper .role-option-desc  { font-size: 0.72rem; }
   .login-redesign-wrapper .role-options-grid {
     max-height: min(calc(100dvh - 320px), 320px);
     gap: 0.38rem;
@@ -1125,11 +1052,11 @@
   .login-redesign-wrapper .role-option-icon {
     width: 32px;
     height: 32px;
-    font-size: 1rem;
+    font-size: 14px;
     border-radius: 8px;
   }
   .login-redesign-wrapper .role-option-label { font-size: 0.83rem; }
-  .login-redesign-wrapper .role-option-desc  { font-size: 0.66rem; }
+  .login-redesign-wrapper .role-option-desc  { font-size: 0.72rem; }
   .login-redesign-wrapper .role-back-btn     { font-size: 0.74rem; margin-top: 0.7rem; }
 }.login-form-redesign .submit-btn {
   background: linear-gradient(90deg, #326487 0%, #d68735 60%, #a37c59 100%) !important;

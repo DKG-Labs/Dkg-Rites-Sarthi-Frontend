@@ -123,6 +123,10 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { getCurrentDate, handleChange } from "../../../../../utils/CommonFunctions";
 import { useDispatch, useSelector } from "react-redux";
 import { startWeldingDuty } from "../../../../../store/slice/weldingDutySlice";
+import { ORGANISATION_LIST, disableNonDutyDates, shiftsForDate } from "../../../../../utils/railMillDutyRules";
+
+// Welding duty is only for the URM mill
+const WELDING_MILLS = [{ key: "URM", value: "URM" }];
 
 const { millMapingTer: sampleData, shiftList, railGradeList, railSectionList } = data;
 
@@ -134,7 +138,7 @@ const WeldingStartDutyForm = () => {
     const dispatch = useDispatch();
 
     const [formData, setFormData] = useState({
-        startDate: getCurrentDate(), shift: '', mill: '', weldingLine: '', railGrade: '', railSection: ''
+        startDate: getCurrentDate(), shift: '', organisation: '', mill: 'URM', weldingLine: '', railGrade: '', railSection: ''
     });
 
     const [form] = Form.useForm();
@@ -167,8 +171,7 @@ const WeldingStartDutyForm = () => {
     };
 
     const populateData = () => {
-        const millDropdownList = Object.keys(sampleData).map(mill => ({ key: mill, value: mill }));
-        setMillDropdownList([...millDropdownList]);
+        setMillDropdownList(WELDING_MILLS);
     };
 
     useEffect(() => {
@@ -189,8 +192,14 @@ const WeldingStartDutyForm = () => {
 
             <Form initialValues={formData} form={form} layout="vertical" onFinish={handleFormSubmit}>
                 <div className="grid grid-cols-2 gap-x-2">
-                    <CustomDatePicker label="Date" name="startDate" defaultValue={formData.startDate} onChange={(fieldName, value) => handleChange(fieldName, value, setFormData)} required/>
-                    <FormDropdownItem label="Shift" name="shift" formField="shift" dropdownArray={shiftList} visibleField="value" valueField="key" onChange={(fieldName, value) => handleChange(fieldName, value, setFormData)} required />
+                    <CustomDatePicker label="Date" name="startDate" defaultValue={formData.startDate} disabledDate={disableNonDutyDates} onChange={(fieldName, value) => {
+                        // Yesterday allows only shift C: clear a shift that is no longer allowed
+                        const allowed = shiftsForDate(value, shiftList).map(s => s.key);
+                        setFormData(prev => ({ ...prev, [fieldName]: value, shift: allowed.includes(prev.shift) ? prev.shift : '' }));
+                    }} required/>
+                    <FormDropdownItem label="Shift" name="shift" formField="shift" dropdownArray={shiftsForDate(formData.startDate, shiftList)} visibleField="value" valueField="key" onChange={(fieldName, value) => handleChange(fieldName, value, setFormData)} required />
+
+                    <FormDropdownItem label="Manufacturer" name="organisation" formField="organisation" dropdownArray={ORGANISATION_LIST} visibleField="value" valueField="key" onChange={(fieldName, value) => handleChange(fieldName, value, setFormData)} required />
 
                     <FormDropdownItem label='Mill' name='mill' formField="mill" dropdownArray={millDropdownList} valueField='key' visibleField='value' onChange={(fieldName, value) => {
                         handleChange(fieldName, value, setFormData);

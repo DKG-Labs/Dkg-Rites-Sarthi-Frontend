@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import EnhancedDataTable from '../../../components/common/EnhancedDataTable';
-import CastingDateRangeFilter, { getDefaultCastingRange, inCastingRange } from '../../../components/common/CastingDateRangeFilter';
+import CastingDateRangeFilter, { getDefaultCastingRange, inCastingRange, toIsoDate } from '../../../components/common/CastingDateRangeFilter';
 import { useShift } from '../../../context/ShiftContext';
 import { apiService } from '../../../services/api';
 import { useToast } from '../../../context/ToastContext';
@@ -264,6 +264,11 @@ const MomentOfResistance = () => {
                     return declById.get(String(m[1]).trim());
                 }
 
+                // The record names its production batch, and that batch is not loaded (cast outside the selected
+                // range). Batch numbers are reused, so matching by number here would pin it on a newer batch.
+                const hasValue = (v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v) !== 'null' && String(v) !== 'undefined';
+                if (hasValue(pId) || (m && hasValue(m[1]))) return null;
+
                 const bNo = String(record?.batchNumber || declaredMatch?.batchNumber || '').trim();
                 if (!bNo) return null;
 
@@ -274,15 +279,20 @@ const MomentOfResistance = () => {
                 // Only keep candidates whose drawing / casting date / plant do not contradict the record.
                 const recDwg = normalizeDwg(extractDrawingNo(record, declaredMatch) || record?.sleeperType || declaredMatch?.sleeperType);
                 const recPlant = String(record?.plantId || declaredMatch?.plantId || '').replace(':', '').trim();
+                // A record cannot belong to a lot cast after the record was tested / entered (batch numbers are reused)
+                const recDate = toIsoDate(record?.dateOfTesting) || toIsoDate(record?.createdDate)
+                    || toIsoDate(declaredMatch?.createdDate);
                 const candidates = allCandidates.filter(cand => {
                     const cDwg = normalizeDwg(extractDrawingNo(cand) || cand?.sleeperType);
                     const cPlant = String(cand.plantId || '').replace(':', '').trim();
                     const dwgKnown = Boolean(recDwg && cDwg);
                     const dwgOk = dwgKnown && (cDwg === recDwg || cDwg.includes(recDwg) || recDwg.includes(cDwg));
                     const plantOk = !recPlant || !cPlant || recPlant === cPlant;
+                    const cCast = toIsoDate(cand.castingDate || cand.dateOfCasting || cand.date);
+                    const castOk = !recDate || !cCast || cCast <= recDate;
                     // When both drawings are known they decide. The casting date stored on a test record is not
                     // used here: older records hold the date of testing in it.
-                    return plantOk && (!dwgKnown || dwgOk);
+                    return plantOk && castOk && (!dwgKnown || dwgOk);
                 });
                 if (candidates.length === 0) return null;
                 if (candidates.length === 1) return candidates[0];
@@ -340,6 +350,8 @@ const MomentOfResistance = () => {
                 if (decl && decl.id) return String(decl.id);
                 const direct = record?.productionDeclarationId || declaredMatch?.productionDeclarationId;
                 if (direct && String(direct) !== 'null' && String(direct) !== 'undefined') return String(direct);
+                const tag = `${record?.remarks || ''} ${declaredMatch?.remarks || ''}`.match(/\[DeclId:\s*([^\]]+)\]/i);
+                if (tag && tag[1] && tag[1].trim()) return tag[1].trim();
                 return null;
             };
 

@@ -547,6 +547,32 @@ const items = [
           { key: "3.1.2", icon: <FileTextOutlined />, label: "SMS Heats", path: "/sms/record/sms/heat", permission: "records" },
         ],
       },
+      { key: "3.2", icon: <RadarChartOutlined />, label: "NDT", path: "/sms/record/ndt", module: "ndt", permission: "records" },
+      {
+        key: "3.3",
+        icon: <EyeOutlined />,
+        label: "Visual Inspection",
+        module: "vi",
+        permission: "records",
+        items: [
+          { key: "3.3.1", icon: <FileTextOutlined />, label: "Accept / Reject", path: "/sms/record/vi/acptRej", permission: "records" },
+          { key: "3.3.2", icon: <FileTextOutlined />, label: "Acceptance", path: "/sms/record/vi/acpt", permission: "records" },
+          { key: "3.3.3", icon: <FileTextOutlined />, label: "Defect Analysis", path: "/sms/record/vi/defect", permission: "records" },
+        ],
+      },
+      {
+        key: "3.4",
+        icon: <DeploymentUnitOutlined />,
+        label: "Welding",
+        module: "welding",
+        permission: "records",
+        items: [
+          { key: "3.4.1", icon: <FileTextOutlined />, label: "New Weld", path: "/sms/record/welding/newWeld", permission: "records" },
+          { key: "3.4.2", icon: <FileTextOutlined />, label: "Welding Summary", path: "/sms/record/welding/summary", permission: "records" },
+          { key: "3.4.3", icon: <FileTextOutlined />, label: "Test Sample", path: "/sms/record/welding/testSample", permission: "records" },
+        ],
+      },
+      { key: "3.5", icon: <ExperimentOutlined />, label: "QCT", path: "/sms/record/qct/record1", module: "qct", permission: "records" },
     ],
   },
   {

@@ -1,0 +1,105 @@
+/* Production Status – light theme, tokens from FRONTEND_DESIGN_RULES.md §1.2 */
+.ps-page { display: flex; flex-direction: column; gap: 16px; padding: 16px; background: #f8fafc; color: #1e293b; }
+.ps-header h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.ps-header p { margin: 4px 0 0; font-size: 14px; color: #64748b; }
+
+.ps-toolbar {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ps-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #64748b; min-width: 150px; }
+.ps-field input {
+  height: 40px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: #1e293b;
+  border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff;
+}
+.ps-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+.ps-field--select { min-width: 180px; }
+.ps-field--search { min-width: 200px; }
+.ps-export { display: flex; gap: 8px; margin-left: auto; }
+
+.ps-btn {
+  height: 40px; padding: 0 16px; font-size: 13px; font-weight: 500; cursor: pointer;
+  color: #1e293b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ps-btn:hover:not(:disabled) { border-color: #2563eb; }
+.ps-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+.ps-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ps-btn--primary { color: #ffffff; background: #2563eb; border-color: #2563eb; }
+.ps-btn--primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+
+.ps-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ps-kpi {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px;
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ps-kpi-label { font-size: 13px; color: #64748b; }
+.ps-kpi-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ps-kpi-value small { font-size: 12px; font-weight: 400; color: #64748b; }
+.ps-kpi-hint { font-size: 12px; color: #64748b; }
+
+.ps-table-wrap { overflow-x: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.ps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ps-table th { position: sticky; top: 0; background: #f8fafc; text-align: left; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+.ps-table td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+/* combined lists (drawings / types / railways) wrap */
+.ps-table td.ps-wrap { white-space: normal; min-width: 160px; max-width: 360px; overflow-wrap: anywhere; line-height: 1.45; }
+@media (max-width: 480px) { .ps-table td.ps-wrap { min-width: 140px; max-width: 220px; } }
+.ps-table .ps-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ps-table th.ps-num .ps-sort { justify-content: flex-end; }
+.ps-table .ps-sno { width: 56px; color: #64748b; padding: 10px 12px; }
+.ps-sort {
+  display: flex; width: 100%; gap: 4px; padding: 10px 12px; font: inherit; font-weight: 600; color: #1e293b;
+  background: none; border: 0; cursor: pointer; text-align: inherit;
+}
+.ps-sort:focus-visible { outline: none; box-shadow: inset 0 0 0 3px rgba(59, 130, 246, 0.12); }
+.ps-clickable { cursor: pointer; }
+.ps-clickable:hover td, .ps-clickable:focus-visible td { background: #f8fafc; }
+.ps-clickable:focus-visible { outline: none; }
+.ps-row-acceptance td:nth-child(3) { color: #16a34a; font-weight: 500; }
+.ps-total td { font-weight: 600; background: #f8fafc; }
+
+.ps-state { padding: 32px 16px; text-align: center; font-size: 14px; color: #64748b; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.ps-state--error { color: #dc2626; background: #fef2f2; }
+.ps-state--error .ps-btn { margin-top: 8px; }
+
+.ps-skeleton { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #f8fafc, #e2e8f0, #f8fafc); background-size: 200% 100%; animation: ps-shimmer 1.2s ease-in-out infinite; }
+.ps-skeleton--kpi { height: 24px; width: 60%; }
+@keyframes ps-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.ps-detail-head { display: flex; align-items: center; gap: 12px; }
+.ps-plant-name { margin: 0; font-size: 16px; font-weight: 600; }
+.ps-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font-size: 13px; color: #64748b; }
+
+@media (max-width: 768px) {
+  .ps-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ps-export { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .ps-page { padding: 12px; }
+  .ps-field, .ps-field--select, .ps-field--search { min-width: 0; flex: 1 1 100%; }
+  .ps-export { width: 100%; }
+  .ps-export .ps-btn { flex: 1; }
+  .ps-kpis { grid-template-columns: 1fr; }
+  .ps-detail-head { flex-wrap: wrap; }
+  .ps-pager { justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-skeleton { animation: none; }
+  .ps-btn { transition: none; }
+}
+
+.ps-page-size { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.ps-seg { display: inline-flex; padding: 3px; gap: 2px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 10px; }
+.ps-seg button {
+  min-width: 40px; height: 32px; padding: 0 10px; font: inherit; font-size: 13px; color: #64748b; cursor: pointer;
+  background: transparent; border: 0; border-radius: 7px; font-variant-numeric: tabular-nums;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ps-seg button:hover:not(:disabled):not(.is-active) { color: #1e293b; }
+.ps-seg button.is-active { color: #2563eb; font-weight: 600; background: #ffffff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+.ps-seg button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+.ps-seg button:disabled { cursor: not-allowed; opacity: 0.55; }
+.ps-product-switch { margin-bottom: 12px; }
+@media (max-width: 480px) { .ps-pager { flex-wrap: wrap; } .ps-page-size { width: 100%; } }

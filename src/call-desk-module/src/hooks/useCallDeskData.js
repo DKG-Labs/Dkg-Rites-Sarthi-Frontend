@@ -207,7 +207,10 @@ export const useCallDeskData = (activeTab = 'pending', callType = 'ERC') => {
         rio: item.rio,
         ritesRio: item.rio || '',
         submissionCount: item.workflowSequence || 1,
-        returnReason: internalStatus === CALL_STATUS.RETURN_TO_VENDOR ? item.remarks : null
+        returnReason: internalStatus === CALL_STATUS.RETURN_TO_VENDOR ? item.remarks : null,
+        // Call value rule: parked at Call Desk (≥ ₹50 lakh incl. GST, mapped IE not Regular)
+        parkReason: item.parkReason || null,
+        callValue: item.callValue ?? null
       };
     });
 

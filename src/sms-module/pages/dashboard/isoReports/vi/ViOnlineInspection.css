@@ -1,0 +1,57 @@
+/* ISO F/CR/BSP/7.5/16/02 – landscape A4, all columns on one page */
+.vi-iso-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.vi-iso {
+  /* fit the available width (columns shrink, fixed layout); scroll only below 760px (phones) */
+  width: 100%; max-width: 277mm; min-width: 760px; margin: 0 auto; padding: 12px; background: #fff; color: #000;
+  box-sizing: border-box;
+  font-family: "Times New Roman", "Noto Serif Devanagari", serif;
+}
+.vi-iso table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.vi-iso td, .vi-iso th { border: 1px solid #000; padding: 2px; font-size: 9px !important; line-height: 1.2; vertical-align: middle; overflow-wrap: anywhere; }
+.vi-iso .b { font-weight: 700; }
+
+.vi-iso-head td { text-align: center; }
+.vi-iso-head .vi-iso-logo { width: 28%; }
+.vi-iso-head .vi-iso-logo svg { display: block; margin: 0 auto 2px; }
+.vi-iso-head .vi-iso-title { width: 42%; font-size: 11px !important; }
+.vi-iso-head .vi-iso-iso { width: 30%; }
+.vi-iso-approved { display: flex; justify-content: space-between; margin-top: 8px; padding: 0 4px; }
+.vi-iso-meta td { border-top: 0; text-align: left; }
+.vi-iso-meta td:nth-child(2) { display: table-cell; }
+.vi-iso-meta td:nth-child(2) span + span { margin-left: 40px; }
+
+.vi-iso-grid { border-top: 0; }
+.vi-iso-grid th { font-weight: 700; text-align: center; }
+.vi-iso-grid .vi-iso-sub th { font-weight: 400; }
+.vi-iso-grid .vi-iso-sub th.left { text-align: left; }
+.vi-iso-grid .vi-iso-sub .val { font-weight: 700; }
+.vi-iso-grid th.small { font-weight: 400; font-size: 9px !important; }
+.vi-iso-grid th.vert { height: 110px; padding: 0; }
+.vi-iso-grid th.vert span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 400; }
+.vi-iso-grid td { text-align: center; word-break: break-word; }
+.vi-iso-grid tr.blank td { height: 20px; }
+
+.vi-iso-foot { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 6px; font-size: 11px; }
+.vi-iso-names { display: grid; grid-template-columns: 160px 160px; row-gap: 4px; margin: 8px 0 0 12px; }
+.vi-iso-sign { text-align: left; }
+
+@media print {
+  .vi-iso-scroll { overflow: visible; }
+  /* own margin inside the sheet: react-to-print's default page has no margin, so the border touched the paper edge */
+  .vi-iso { width: 100%; min-width: 0; padding: 10mm 8mm; box-sizing: border-box; }
+  .vi-iso tr { page-break-inside: avoid; }
+}
+
+/* Defect Analysis For Long Rail Visual Inspection (RSM/URM) */
+.vi-da-title { text-align: center; font-size: 13px; line-height: 1.5; }
+.vi-da-title .u { text-decoration: underline; }
+.vi-da-meta { display: flex; justify-content: space-around; font-size: 11px; margin: 4px 0 8px; }
+.vi-da-grid { border-top: 1px solid #000 !important; }
+.vi-da-grid th.left, .vi-da-grid td.left { text-align: left; }
+.vi-da-grid tbody td { height: 18px; }
+.vi-da-grid tr.vi-da-sign td { height: 70px; text-align: left; padding-left: 50%; }
+
+/* Portrait welding ISO formats (TLT, Hardness) reuse the header/grid styles */
+.vi-iso.iso-portrait { max-width: 210mm; min-width: 0; }
+.vi-iso .vi-iso-fmt { text-align: right; font-size: 10px; font-weight: 700; margin: 4px 0 8px; }
+.vi-iso .vi-iso-grid td.left, .vi-iso .vi-iso-grid th.left { text-align: left; }

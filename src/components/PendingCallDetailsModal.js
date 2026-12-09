@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getAuthHeaders, getStoredUser } from '../services/authService';
 import { API_BASE_URL } from '../services/apiConfig';
@@ -28,6 +28,37 @@ const PendingCallDetailsModal = ({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [tcPdfLoading, setTcPdfLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
+
+  // PASSIVE IEs (logged in > 500 m from their mapped unit, or location not verifiable) cannot
+  // start, reschedule or cancel a call. Same rule as the Railway Board Active/Passive Login pages.
+  // Only Process IEs are checked; Main IEs are never blocked.
+  // Local development (npm start / localhost): the PASSIVE login check is skipped
+  const isLocalDev = process.env.NODE_ENV === 'development' || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const isProcessIE = !isLocalDev && (localStorage.getItem('roleName') || '').toLowerCase().includes('process');
+  const [loginMode, setLoginMode] = useState({ loading: isProcessIE, isPassive: false, info: null, error: null });
+  useEffect(() => {
+    if (!isOpen || !isProcessIE) return;
+    let cancelled = false;
+    setLoginMode(m => ({ ...m, loading: true }));
+    fetch(`${API_BASE_URL}/api/active-logins/me`, { headers: getAuthHeaders() })
+      .then(async res => {
+        if (!res.ok) throw new Error(`Could not check your login location (HTTP ${res.status}).`);
+        return res.json();
+      })
+      .then(info => { if (!cancelled) setLoginMode({ loading: false, isPassive: info?.loginMode !== 'ACTIVE', info, error: null }); })
+      .catch(err => { if (!cancelled) setLoginMode({ loading: false, isPassive: true, info: null, error: err.message }); });
+    return () => { cancelled = true; };
+  }, [isOpen, isProcessIE]);
+  const blockCallActions = loginMode.loading || loginMode.isPassive;
+  const passiveMessage = () => {
+    const info = loginMode.info;
+    const radius = info?.activeRadiusMeters ?? 500;
+    if (loginMode.error) return loginMode.error;
+    if (info?.distanceMeters != null) {
+      return `You are logged in ${info.distanceMeters} m from your mapped unit${info.plantName ? ` (${info.plantName})` : ''}. Start, Reschedule and Cancel are available only within ${radius} m of the unit.`;
+    }
+    return `${info?.modeReason || 'Your login location could not be verified'}. Start, Reschedule and Cancel are available only when you log in within ${radius} m of your mapped unit.`;
+  };
 
   const notify = (msg, type = 'success') => {
     if (showNotification) {
@@ -264,14 +295,21 @@ const PendingCallDetailsModal = ({
             <span style={{ color: '#3b82f6' }}>⚡</span> Actions & Documents
           </h3>
 
+          {!loginMode.loading && loginMode.isPassive && (
+            <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', lineHeight: 1.45, marginBottom: '16px' }}>
+              <strong>PASSIVE login — call actions are hidden.</strong><br />
+              {passiveMessage()}
+            </div>
+          )}
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '16px' }}>
             {availableActions.includes('schedule') && (
               <button className="btn btn-secondary" disabled={Boolean(rioMismatch)} onClick={() => !rioMismatch && onSchedule()} style={{ width: '100%', height: '100%', minHeight: '80px', borderRadius: '16px', fontWeight: 'bold', opacity: rioMismatch ? 0.5 : 1, cursor: rioMismatch ? 'not-allowed' : 'pointer' }}>SCHEDULE</button>
             )}
-            {availableActions.includes('reschedule') && (
+            {!blockCallActions && availableActions.includes('reschedule') && (
               <button className="btn btn-secondary" disabled={Boolean(rioMismatch)} onClick={() => !rioMismatch && onReschedule()} style={{ width: '100%', height: '100%', minHeight: '80px', borderRadius: '16px', fontWeight: 'bold', opacity: rioMismatch ? 0.5 : 1, cursor: rioMismatch ? 'not-allowed' : 'pointer' }}>RESCHEDULE</button>
             )}
-            {availableActions.includes('start') && (
+            {!blockCallActions && availableActions.includes('start') && (
               <button className="btn btn-primary" disabled={Boolean(rioMismatch)} onClick={() => !rioMismatch && onStart()} style={{ width: '100%', height: '100%', minHeight: '80px', borderRadius: '16px', fontWeight: 'bold', opacity: rioMismatch ? 0.5 : 1, cursor: rioMismatch ? 'not-allowed' : 'pointer' }}>START</button>
             )}
             {availableActions.includes('resume') && (
@@ -281,7 +319,7 @@ const PendingCallDetailsModal = ({
               <button className="btn btn-primary" disabled={Boolean(rioMismatch)} onClick={() => !rioMismatch && onEnterShiftDetails(false)} style={{ width: '100%', height: '100%', minHeight: '80px', borderRadius: '16px', fontWeight: 'bold', opacity: rioMismatch ? 0.5 : 1, cursor: rioMismatch ? 'not-allowed' : 'pointer' }}>ENTER SHIFT DETAILS</button>
             )}
 
-            {call.status !== 'CANCELLED' ? (
+            {call.status !== 'CANCELLED' ? (blockCallActions ? null :
               <button
                 className="btn btn-danger"
                 disabled={Boolean(rioMismatch)}

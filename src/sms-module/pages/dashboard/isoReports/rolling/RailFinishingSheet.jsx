@@ -103,7 +103,7 @@ const RailFinishingSheet = ({ mill, data }) => {
         <tr>
           <td colSpan={3} style={{ ...cell, height: 110, verticalAlign: "bottom", textAlign: "right", paddingRight: 40 }}>
             <div>हस्ताक्षर / Signature: .............................</div>
-            <div style={{ marginTop: 10 }}>(नाम / Name: ........................................)</div>
+            <div style={{ marginTop: 10 }}>(नाम / Name: {data?.ieName || "........................................"})</div>
           </td>
         </tr>
       </tbody>

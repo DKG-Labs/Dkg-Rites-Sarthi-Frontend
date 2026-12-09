@@ -33,7 +33,7 @@ const FinishingVerificationRsm = () => {
 
   return (
     <>
-      <SearchFilter showDate showShift showRailSection onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showRailSection onFinish={onFinish} />
       <div className="a4-container" ref={repRef}>
         <IsoHeader
           engTitle="TITLE: FORMAT FOR VERIFICATION <br /> REPORT (RAIL FINISHING)-RSM <br /> Clause No. 8.5 of ISO 9001:2015"

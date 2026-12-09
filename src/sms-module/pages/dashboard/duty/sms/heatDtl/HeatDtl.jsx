@@ -343,7 +343,9 @@ const HeatDtl = () => {
 
     if (!hasAnyInput) return "Empty";
     if (hasTotalWt && parseFloat(data?.totalCastWt) > 0) return "Completed";
-    if (hasPrimeWt && hasCoWt && hasRejWt) return "Completed";
+    // All three weights filled is not enough: all zeros = not complete (same rule as the backend)
+    const bloomWt = (parseFloat(data?.weightOfPrimeBlooms) || 0) + (parseFloat(data?.weightOfCoBlooms) || 0) + (parseFloat(data?.weightOfRejectedBlooms) || 0);
+    if (hasPrimeWt && hasCoWt && hasRejWt && bloomWt > 0) return "Completed";
     return "Partially Filled";
   };
 
@@ -1392,7 +1394,7 @@ const HeatDtl = () => {
       // onValuesChange={handleBloomDtlChange}
       >
         <FormSearchItem
-          label="Enter Heat Number"
+          label="Heat number"
           name="heatNo"
           onSearch={handleHeatNoSearch}
           onChange={(fieldName, value) =>
@@ -1424,64 +1426,77 @@ const HeatDtl = () => {
           </div>
         ) : (
           <>
-            {/* Heat Status & Stage Progression Banner */}
-            <div className="my-3 p-3.5 sm:p-4 rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white shadow-lg border border-slate-700/80">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-700/60">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Heat Status</span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xl font-bold text-emerald-400 tracking-tight">{calculatedStatus}</span>
-                    <span className="text-[11px] px-2.5 py-0.5 bg-slate-800 border border-slate-600/80 rounded-full text-slate-300 font-medium">
-                      {isSms2 ? "BSP-SMS2 Rule" : "BSP-SMS3 Rule"}
-                    </span>
+            {/* Heat status: one stage track, Converter → Bloom. Only the track carries colour. */}
+            {(() => {
+              const stages = [
+                { key: 'S1', name: 'Converter', state: stage1State },
+                { key: 'S2', name: 'Degassing', state: stage2State },
+                { key: 'S3', name: 'Casting', state: stage3State },
+                { key: 'S4', name: 'Chemistry', state: stage4State },
+                ...(!isSms2 ? [{ key: 'S5', name: 'Bloom details', state: stage5State }] : []),
+              ];
+              const doneCount = stages.filter((s) => s.state === 'Completed').length;
+              const stateLabel = { Completed: 'Complete', 'Partially Filled': 'Partly filled', Empty: 'Not started' };
+              const headline = calculatedStatus === 'Diverted'
+                ? 'Diverted heat'
+                : calculatedStatus === 'Complete'
+                ? 'All stages complete'
+                : `Next: ${calculatedStatus.charAt(0)}${calculatedStatus.slice(1).toLowerCase()}`;
+              return (
+                <div className="my-4 px-4 py-3 rounded-xl bg-white border border-slate-200">
+                  <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <p className="m-0 text-base font-medium text-slate-900">
+                      <span className="text-slate-500 font-normal">Heat status · </span>{headline}
+                    </p>
+                    <p className="m-0 text-xs text-slate-500 tabular-nums">
+                      {doneCount} of {stages.length} complete · {currentSmsType}
+                    </p>
                   </div>
-                </div>
-                <div className="text-[11px] text-slate-400">
-                  <span className="hidden sm:inline">Highest sequentially completed stage</span>
-                </div>
-              </div>
 
-              <div className={`grid gap-2 ${isSms2 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-5'}`}>
-                {[
-                  { key: 'S1', title: 'S1: Converter', state: stage1State },
-                  { key: 'S2', title: 'S2: Degassing', state: stage2State },
-                  { key: 'S3', title: 'S3: Casting', state: stage3State },
-                  { key: 'S4', title: 'S4: Chemistry', state: stage4State },
-                  ...(!isSms2 ? [{ key: 'S5', title: 'S5: Bloom', state: stage5State }] : [])
-                ].map((stage) => {
-                  const isCompleted = stage.state === 'Completed';
-                  const isPartial = stage.state === 'Partially Filled';
-                  return (
-                    <div
-                      key={stage.key}
-                      className={`flex flex-col items-center justify-center py-2 px-2 rounded-lg border text-center transition-all ${
-                        isCompleted
-                          ? 'bg-emerald-950/50 border-emerald-500/50 text-emerald-200'
-                          : isPartial
-                          ? 'bg-amber-950/50 border-amber-500/50 text-amber-200'
-                          : 'bg-slate-800/50 border-slate-700/70 text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold">
-                        <span
-                          className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                            isCompleted
-                              ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]'
-                              : isPartial
-                              ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.9)]'
-                              : 'bg-slate-500'
-                          }`}
-                        />
-                        <span className="truncate">{stage.title}</span>
-                      </div>
-                      <span className="text-[10px] font-medium opacity-85 mt-0.5 uppercase tracking-wide">
-                        {stage.state}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                  <ol className="m-0 p-0 list-none flex flex-col gap-2 sm:flex-row sm:gap-0">
+                    {stages.map((stage, i) => {
+                      const done = stage.state === 'Completed';
+                      const partial = stage.state === 'Partially Filled';
+                      const railDone = done && i < stages.length - 1 && stages[i + 1].state !== 'Empty';
+                      return (
+                        <li key={stage.key} className="relative flex items-center gap-3 sm:flex-1 sm:flex-col sm:items-start sm:gap-1">
+                          {/* rail to the next stage (desktop) */}
+                          {i < stages.length - 1 && (
+                            <span
+                              aria-hidden="true"
+                              className={`hidden sm:block absolute top-3 left-8 right-2 h-px ${railDone ? 'bg-teal-600' : 'bg-slate-200'}`}
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors ${
+                              done
+                                ? 'bg-teal-600 border-teal-600 text-white'
+                                : partial
+                                ? 'bg-amber-50 border-amber-500 text-amber-700'
+                                : 'bg-white border-slate-300 text-slate-500'
+                            }`}
+                          >
+                            {done ? (
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M5 12l5 5L20 7" />
+                              </svg>
+                            ) : (
+                              i + 1
+                            )}
+                          </span>
+                          <span className="flex flex-col leading-tight sm:pr-2">
+                            <span className="text-[13px] text-slate-900">{stage.name}</span>
+                            <span className={`text-xs ${partial ? 'text-amber-700' : 'text-slate-500'}`}>
+                              {stateLabel[stage.state] || stage.state}
+                            </span>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              );
+            })()}
 
             {/* Stage 1: Converter */}
             <Divider />

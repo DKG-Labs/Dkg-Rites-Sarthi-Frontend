@@ -4,6 +4,7 @@ import { useReactToPrint } from "react-to-print";
 import { useSelector } from "react-redux";
 import SearchFilter from "../sms/SearchFilter";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf } from "../isoNames";
 import { ReactComponent as Logo } from "../../../../assets/images/logo.svg";
 import "./ViOnlineInspection.css";
 
@@ -40,10 +41,12 @@ const ViOnlineInspection = () => {
   const dateShift = [report.date, report.shift].filter(Boolean).join(" / ");
   const sectionGrade = [report.railSection, report.railGrade].filter(Boolean).join(" / ");
   const length = rows[0]?.stdOffLength ?? "";
+  // IE(s) who filled the VI duty of the shift → Name of Inspecting Engineers (1–4)
+  const ies = ieNamesOf(rows).split(", ").filter(Boolean);
 
   return (
     <>
-      <SearchFilter showDate showShift showRailGrade showRailSection onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showRailGrade showRailSection onFinish={onFinish} />
 
       <div className="vi-iso-scroll">
         <div className="vi-iso" ref={repRef}>
@@ -151,8 +154,8 @@ const ViOnlineInspection = () => {
             <div>
               <div className="b">निरीक्षण अभियंताओं के नाम/Name of Inspecting Engineers</div>
               <div className="vi-iso-names">
-                <span>1.</span><span>3.</span>
-                <span>2.</span><span>4.</span>
+                <span>1. {ies[0] || ""}</span><span>3. {ies[2] || ""}</span>
+                <span>2. {ies[1] || ""}</span><span>4. {ies.slice(3).join(", ")}</span>
               </div>
             </div>
             <div className="vi-iso-sign">

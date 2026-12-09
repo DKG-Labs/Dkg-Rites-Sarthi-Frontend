@@ -7,6 +7,7 @@ import { Button, Table } from "antd";
 import { useSelector } from 'react-redux'
 import { useReactToPrint } from "react-to-print";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf, nameOrDots } from "../isoNames";
 import { bi, mapHeats, padRows, dateShift } from "./chemIsoShared";
 import "./ChemicalIso.css";
 
@@ -72,7 +73,7 @@ const ChemicalAnalysis2 = () => {
       // same heats as page 1 (cast no. / seq. no.); residual values are entered by the lab
       const { data } = await apiCall("POST", "/iso/getSmsChemicalAnalysis", token, search);
       const heats = mapHeats(data?.responseData).map((h) => ({ key: h.key, sno: h.sno, heatNo: h.heatNo, seqNo: h.seqNo, remarks: h.remarks }));
-      setFormData({ date: search.date, shift: search.shift, sms: search.sms, heats });
+      setFormData({ date: search.date, shift: search.shift, sms: search.sms, heats, ieName: ieNamesOf(data?.responseData) });
     } catch (error) {
       console.log(error);
       setFormData({ date: search.date, shift: search.shift, sms: search.sms, heats: [] });
@@ -88,7 +89,7 @@ const ChemicalAnalysis2 = () => {
 
   return (
     <div>
-      <SearchFilter showDate showShift showSms onFinish={onFinish} />
+      <SearchFilter showOrganisation showDate showShift showSms onFinish={onFinish} />
       <div className="a4-container landscape chem-iso" ref={repRef}>
         <div className="content">
           <IsoHeader
@@ -122,7 +123,7 @@ const ChemicalAnalysis2 = () => {
             <div className="border-r border-black p-2">
               <h2 className="!text-xs">Signature हस्ताक्षर</h2>
               <h2 className="!text-xs my-4">(RITES) (राइट्स)</h2>
-              <h2 className="!text-xs">(Name नाम: ............................................)</h2>
+              <h2 className="!text-xs">(Name नाम: {nameOrDots(formData.ieName, "............................................")})</h2>
             </div>
             <div className="p-2">
               <h2 className="!text-xs">Signature हस्ताक्षर</h2>

@@ -26,6 +26,7 @@ import { apiCall } from "../../../../../utils/CommonFunctions";
 import { useSelector } from "react-redux";
 import IconBtn from "../../../../../components/DKG_IconBtn";
 import { use } from "react";
+import { getQctPlant, keepQctPlant } from "../qctPlant";
 
 const {
   millDropdownList,
@@ -186,6 +187,8 @@ const QctSampleDeclarationForm = () => {
     shift: 'A', // Default shift
     dutyId: 'QCT280825001' // Use provided duty ID for QCT operations
   };
+  // Manufacturing plant chosen on the QCT Sample List; every sample saved here belongs to it
+  const plant = getQctPlant();
 
   // Add this function to handle sample field changes
   const handleSampleFieldChange = (index, field, value) => {
@@ -209,6 +212,7 @@ const QctSampleDeclarationForm = () => {
         sampleId: sample.sampleId,
         // Use actual duty ID from QCT duty
         dutyId: qctGeneralInfo.dutyId,
+        organisation: plant,
       }));
 
       console.log("Samples being saved:", samples);
@@ -233,6 +237,7 @@ const QctSampleDeclarationForm = () => {
   };
 
   const handleFormSubmit = () => {
+    keepQctPlant();
     navigate("/sms/qct/sampleList");
   };
 
@@ -240,7 +245,7 @@ const QctSampleDeclarationForm = () => {
     try {
       const { data } = await apiCall(
         "GET",
-        `/qct/getQctDtlByDutyId?dutyId=${qctGeneralInfo.dutyId}`,
+        `/qct/getQctDtlByDutyId?dutyId=${qctGeneralInfo.dutyId}&organisation=${encodeURIComponent(plant)}`,
         token
       );
       console.log(data.responseData);
@@ -257,7 +262,8 @@ const QctSampleDeclarationForm = () => {
         ...formData,
         // Convert strandNo to integer using helper function
         strandNo: convertRomanToInteger(formData.strandNo),
-        dutyId: qctGeneralInfo.dutyId
+        dutyId: qctGeneralInfo.dutyId,
+        organisation: plant
       };
 
       console.log("Update data being sent:", updateData);
@@ -271,6 +277,11 @@ const QctSampleDeclarationForm = () => {
   };
 
   useEffect(() => {
+    // No plant chosen yet (page opened directly) → choose it on the Sample List first
+    if (!plant) {
+      navigate("/sms/qct/sampleList", { replace: true });
+      return;
+    }
     populateTableData();
   }, []);
 
@@ -278,6 +289,11 @@ const QctSampleDeclarationForm = () => {
     <FormContainer>
       <SubHeader title="QCT - Sample Declaration" link="/" />
       <GeneralInfo data={qctGeneralInfo} />
+      {plant && (
+        <div className="text-sm text-gray-600 mb-3">
+          Manufacturing plant: <strong className="text-gray-900">{plant}</strong>
+        </div>
+      )}
 
       <FormBody initialValues={formData} onFinish={handleFormSubmit}>
         <Divider>Samples Declared for Testing</Divider>

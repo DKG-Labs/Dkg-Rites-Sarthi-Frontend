@@ -7,6 +7,7 @@ import { Button } from "antd";
 import { useReactToPrint } from "react-to-print";
 import { useSelector } from "react-redux";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import SriPageTwo from "./SriPageTwo";
 
 const SriFinalInsp = () => {
 	const repRef = useRef();
@@ -84,6 +85,7 @@ const SriFinalInsp = () => {
 				}
 				: {};
 
+			const res = data?.responseData || {};
 			const finalFormData = {
 				cls52,
 				cls60,
@@ -91,6 +93,11 @@ const SriFinalInsp = () => {
 				shift: formData.shift,
 				railGrade: formData.railGrade,
 				railSection: formData.railSection,
+				manufacturer: formData.organisation,
+				ieName: res.ieName,
+				usfdOnline: res.usfdOnline,
+				weldRsm: res.weldRsm,
+				weldUrm: res.weldUrm,
 			};
 
 			setFormData(finalFormData);
@@ -102,6 +109,7 @@ const SriFinalInsp = () => {
 	return (
 		<>
 			<SearchFilter
+				showOrganisation
 				showDate
 				showShift
 				showRailGrade
@@ -116,7 +124,7 @@ const SriFinalInsp = () => {
 				/>
 				<Subheading
 					formatNo="F/CR-BSP-7.5-16-01"
-					page="1 OF 1"
+					page="1 OF 2"
 					pageRev="NIL"
 					textVis
 					textVal="अंतिम निरीक्षण रिपोर्ट / FINAL INSPECTION REPORT"
@@ -127,6 +135,9 @@ const SriFinalInsp = () => {
 					secVis
 					secVal={formData.railSection}
 				/>
+				{formData.manufacturer && (
+					<div className="cell-style text-sm">Manufacturer: <strong>{formData.manufacturer}</strong></div>
+				)}
 
 				<div className="overflow-x-auto iso-table">
 					<table className="iso-table w-full">
@@ -1249,7 +1260,7 @@ const SriFinalInsp = () => {
 									<div className="flex justify-end items-end mt-8">
 
 									हस्ताक्षर / Signature: .............................................................. <br /> <br />
-									नाम/ Name: ..........................................................................
+									नाम/ Name: {formData.ieName || ".........................................................................."}
 									</div>
 								</td>
 							</tr>
@@ -1276,6 +1287,11 @@ const SriFinalInsp = () => {
 
 						</tbody>
 					</table>
+				</div>
+
+				{/* Page 2: USFD on-line (short rails) + flash butt welded rail joints */}
+				<div style={{ pageBreakBefore: "always" }} className="mt-8">
+					<SriPageTwo data={formData} />
 				</div>
 			</div>
 			<Button

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import IsoHeader from '../../../../components/DKG_IsoHeader'
 import VerificationSearchFilter from './SearchFilter'
 import { apiCall } from '../../../../utils/CommonFunctions'
+import { ieNamesOf, nameOrDots } from '../isoNames'
 import './VerificationIso.css'
 import { useSelector } from 'react-redux'
 import { Button } from 'antd'
@@ -224,6 +225,8 @@ const VerificationIso = () => {
         sms: formData.sms,
         ladleToTundishUsed: data?.responseData?.[0]?.isLadleToTundishUsed === true ? "Yes" : "No",
         tundishToMouldUsed: data?.responseData?.[0]?.isTundishToMouldUsed === true ? "Yes" : "No",
+        organisation: formData.organisation,
+        ieName: ieNamesOf(data?.responseData),
       });
     } 
     catch(error) {
@@ -238,7 +241,7 @@ const VerificationIso = () => {
 
   return (
     <div>
-    <VerificationSearchFilter showDate showShift showRailGrade showSms onFinish={onFinish} />
+    <VerificationSearchFilter showOrganisation showDate showShift showRailGrade showSms onFinish={onFinish} />
     <div className='a4-container sms-ver-iso' ref={repRef}>
       <IsoHeader
         engTitle="WITNESSED / VERIFICATION REPORT <br /> (CONVERTER & CASTING)"
@@ -483,7 +486,7 @@ yard (once in a day)
       <br />
 
       <div className='mr-8'>
-      नाम / Name: ........................................
+      नाम / Name: {nameOrDots(formData.ieName)}
       </div>
 
     </div>

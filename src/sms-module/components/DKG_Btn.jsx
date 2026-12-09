@@ -9,7 +9,7 @@ import { useSaving } from '../utils/saveActivity';
  *
  * Submit buttons also give feedback:
  *  - spinner + blocked while a save request is running
- *  - "Please fill all required fields" + scroll to the first one when the form has errors
+ *  - the first field's error message (+N more) + scroll to that field when the form has errors
  */
 const Btn = ({ text, children, onClick, htmlType, className, disabled, loading, ...rest }) => {
   const isSubmit = htmlType === 'submit';
@@ -22,9 +22,12 @@ const Btn = ({ text, children, onClick, htmlType, className, disabled, loading, 
     // runs after antd's own submit validation; only reports, never submits
     setTimeout(() => {
       form.validateFields().catch((err) => {
-        const first = err?.errorFields?.[0];
+        const fields = err?.errorFields || [];
+        const first = fields[0];
         if (!first) return;
-        message.warning('Please fill all required fields');
+        // Show the real reason (e.g. "Heat Number must be 6 digits or smaller."), not a generic text
+        const reason = (first.errors?.[0] || 'Please fill all required fields').replace(/\.$/, '');
+        message.warning(fields.length > 1 ? `${reason} (+${fields.length - 1} more)` : reason);
         try { form.scrollToField(first.name, { behavior: 'smooth', block: 'center' }); } catch (_) { /* field not mounted */ }
       });
     }, 0);

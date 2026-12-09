@@ -689,6 +689,29 @@ textarea.ant-input {
   background: var(--neutral-100) !important;
 }
 
+/* While any SMS save is running (body.dkg-saving, see utils/saveActivity.js) an open modal cannot be
+   cancelled or closed: Cancel / × / mask click are blocked and Cancel and × look disabled */
+body.dkg-saving .ant-modal-wrap {
+  pointer-events: none !important;
+}
+body.dkg-saving .ant-modal-close,
+body.dkg-saving .ant-modal .ant-btn-default {
+  opacity: 0.5 !important;
+}
+
+/* Disabled secondary buttons must look disabled (e.g. Cancel while a save is running);
+   the !important rules above otherwise kept them looking clickable */
+.ant-btn-default:disabled,
+.ant-btn-default[disabled],
+.ant-btn-default:disabled:hover,
+.ant-btn-default[disabled]:hover {
+  background: var(--neutral-50) !important;
+  border-color: var(--neutral-200) !important;
+  color: var(--neutral-400) !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+}
+
 /* TEXT button */
 .ant-btn-text {
   background: transparent !important;
@@ -765,7 +788,7 @@ textarea.ant-input {
   font-size: var(--fs-xs) !important;
 }
 
-.ant-table-tbody>tr>td {
+.ant-table-tbody>tr:not(.ant-table-measure-row)>td {
   padding: 0.6rem 0.75rem !important;
   border-bottom: 1px solid var(--border-color) !important;
   font-size: var(--fs-sm) !important;
@@ -774,11 +797,25 @@ textarea.ant-input {
   background-color: transparent !important;
 }
 
-.ant-table-tbody>tr:hover>td {
+/* Ant Design injects .ant-table-measure-row when scroll.x is set; keep it 0px so no empty strip shows under the header */
+.ant-table-tbody>tr.ant-table-measure-row,
+.ant-table-tbody>tr.ant-table-measure-row>td,
+.ant-table-tbody>tr.ant-table-measure-row>td * {
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  overflow: hidden !important;
+}
+
+.ant-table-tbody>tr:not(.ant-table-measure-row):hover>td {
   background: rgba(33, 128, 141, 0.03) !important;
 }
 
-.ant-table-tbody>tr:last-child>td {
+.ant-table-tbody>tr:not(.ant-table-measure-row):last-child>td {
   border-bottom: none !important;
 }
 
@@ -1264,8 +1301,101 @@ textarea.ant-input {
   background: var(--primary-color) !important;
 }
 
-.search-input .ant-btn-primary {
+/* Add new heat modal (SMS Shift Summary): plain white header, close aligned with the title, quiet error state */
+.ant-modal.dkg-heat-modal .ant-modal-content {
+  padding: 0 !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+}
+.ant-modal.dkg-heat-modal .ant-modal-header {
+  margin: 0 !important;
+  padding: 14px 20px !important;
+  background: #fff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+.ant-modal.dkg-heat-modal .ant-modal-title {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 24px !important;
+  color: #0f172a !important;
+}
+.ant-modal.dkg-heat-modal .ant-modal-close {
+  top: 10px !important;
+  right: 12px !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+}
+.ant-modal.dkg-heat-modal .ant-modal-close:hover {
+  background: #f1f5f9 !important;
+}
+.ant-modal.dkg-heat-modal .ant-modal-body {
+  padding: 16px 20px !important;
+}
+.ant-modal.dkg-heat-modal .ant-form-item {
+  margin-bottom: 12px !important;
+}
+.ant-modal.dkg-heat-modal .ant-form-item-label {
+  padding-bottom: 4px !important;
+}
+.ant-modal.dkg-heat-modal .ant-form-item-label > label {
+  font-size: 13px !important;
+  height: auto !important;
+}
+.ant-modal.dkg-heat-modal .ant-input,
+.ant-modal.dkg-heat-modal .ant-select,
+.ant-modal.dkg-heat-modal .ant-select .ant-select-selector {
+  height: 40px !important;
+  border-radius: 8px !important;
+}
+.ant-modal.dkg-heat-modal .ant-select .ant-select-selection-item,
+.ant-modal.dkg-heat-modal .ant-select .ant-select-selection-placeholder {
+  line-height: 38px !important;
+}
+.ant-modal.dkg-heat-modal .ant-btn {
+  height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 8px !important;
+}
+.dkg-heat-modal .ant-form-item-has-error .ant-input,
+.dkg-heat-modal .ant-form-item-has-error .ant-input:focus {
+  background: #fff !important;
+  border-color: #dc2626 !important;
+  box-shadow: none !important;
+}
+.dkg-heat-modal .ant-form-item-explain-error {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+/* SMS search field (DKG_FormSearchItem): one 40px input group, hairline border, teal search button */
+.dkg-search {
+  max-width: 360px;
+}
+.dkg-search .ant-input-search .ant-input,
+.dkg-search .ant-input-search .ant-input-affix-wrapper {
+  height: 40px !important;
+  border-color: #cbd5e1 !important;
+  border-radius: 8px 0 0 8px !important;
+  box-shadow: none !important;
+}
+.dkg-search .ant-input-search .ant-input:focus,
+.dkg-search .ant-input-search .ant-input:hover {
+  border-color: var(--primary-color) !important;
+}
+.dkg-search .ant-input-search .ant-btn {
+  width: 44px;
+  height: 40px !important;
+  border-radius: 0 8px 8px 0 !important;
+  box-shadow: none !important;
+}
+.dkg-search .ant-btn-primary {
   background: var(--primary-color) !important;
+  border-color: var(--primary-color) !important;
+  color: #fff !important;
+}
+.dkg-search .ant-btn-primary:hover {
+  filter: brightness(0.94);
 }
 
 /* ============================================================
@@ -1319,7 +1449,7 @@ textarea.ant-input {
 }
 
 .iso-table .ant-table-thead>tr>th,
-.iso-table .ant-table-tbody>tr>td {
+.iso-table .ant-table-tbody>tr:not(.ant-table-measure-row)>td {
   font-size: var(--fs-xs) !important;
   border-color: #000 !important;
 }

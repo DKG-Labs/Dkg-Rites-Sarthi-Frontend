@@ -5,6 +5,7 @@ const num = (v) => (v === null || v === undefined ? '-' : v);
 /** Leaf columns in display order; `group` makes the two-row header. Used by the table and both exports. */
 export const NDT_LEAF_COLUMNS = [
   { key: 'date', label: 'Date', value: (r) => dayjs(r.date).format('D-MMM-YY') },
+  { key: 'ieName', label: 'IE', value: (r) => r.ieName || '-' },
   { key: 'shift', label: 'Shift', value: (r) => r.shift || '-', shiftOnly: true },
   { key: 'manufacturer', label: 'Manufacturer', value: (r) => r.manufacturer || '-' },
   { key: 'ndtStation', label: 'NDT Station', value: (r) => r.ndtStation || '-' },

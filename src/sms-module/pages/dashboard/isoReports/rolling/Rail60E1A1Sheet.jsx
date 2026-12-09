@@ -34,7 +34,7 @@ const Info = ({ label, value, span }) => (
   </td>
 );
 
-const Rail60E1A1Sheet = ({ dateShiftText, micrometerNo, vernierNo, gauges, rows = [] }) => {
+const Rail60E1A1Sheet = ({ dateShiftText, micrometerNo, vernierNo, gauges, rows = [], ieName }) => {
   const data = rows.map(norm);
   const blanks = Math.max(0, ROWS - data.length);
 
@@ -116,6 +116,7 @@ const Rail60E1A1Sheet = ({ dateShiftText, micrometerNo, vernierNo, gauges, rows 
       <div style={{ textAlign: "right", marginTop: 40, marginRight: 30, fontSize: 12, fontWeight: 600 }}>
         <div>निरीक्षण अभियंता के हस्ताक्षर</div>
         <div>Signature of Inspecting Engineer</div>
+        <div style={{ marginTop: 10 }}>नाम / Name: {ieName || "........................................"}</div>
       </div>
     </div>
   );

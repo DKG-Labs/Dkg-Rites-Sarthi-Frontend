@@ -24,16 +24,20 @@ const REASONS = [
   { value: "OXYGEN", label: "Oxygen" },
 ];
 
-const wt = (v) => (v === null || v === undefined || v === "" ? "-" : Number(v).toFixed(3));
+// A shift ended as "No Casting" has no heats: its counts and weights show "-"
+const wt = (v, r) => (r?.noCasting || v === null || v === undefined || v === "" ? "-" : Number(v).toFixed(3));
+const count = (v, r) => (r?.noCasting ? "-" : v);
 
 const columns = [
   { title: "Date", dataIndex: "dateAndShift", key: "dateAndShift", fixed: "left" },
+  { title: "IE", dataIndex: "ieName", key: "ieName", render: (v) => v || "-" },
   { title: "Manufacturer", dataIndex: "manufacturer", key: "manufacturer" },
   { title: "SMS & Caster Number", dataIndex: "smsCaster", key: "smsCaster" },
   { title: "Rail Grade", dataIndex: "railGrade", key: "railGrade" },
-  { title: "No. of Heats Casted", dataIndex: "numberOfHeatsCast", key: "numberOfHeatsCast", align: "right" },
-  { title: "No. of Heats Rejected", dataIndex: "numberOfHeatsRejected", key: "numberOfHeatsRejected", align: "right" },
-  { title: "No. of Diverted Heats", dataIndex: "numberOfDivertedHeats", key: "numberOfDivertedHeats", align: "right" },
+  { title: "No. of Heats Casted", dataIndex: "numberOfHeatsCast", key: "numberOfHeatsCast", align: "right",
+    render: (v, r) => (r?.noCasting ? <span className="text-slate-500">No casting</span> : v) },
+  { title: "No. of Heats Rejected", dataIndex: "numberOfHeatsRejected", key: "numberOfHeatsRejected", align: "right", render: count },
+  { title: "No. of Diverted Heats", dataIndex: "numberOfDivertedHeats", key: "numberOfDivertedHeats", align: "right", render: count },
   { title: "Rejected Heat Numbers", dataIndex: "rejectedHeatNumbers", key: "rejectedHeatNumbers",
     render: (v) => v || "-" },
   { title: "Reason for Rejection", dataIndex: "reasonForRejection", key: "reasonForRejection",

@@ -5,6 +5,7 @@ import SearchFilter from "../sms/SearchFilter";
 import IsoHeader from "../../../../components/DKG_IsoHeader";
 import Subheading from "../sms/Subheading";
 import { apiCall } from "../../../../utils/CommonFunctions";
+import { ieNamesOf } from "../isoNames";
 import { useSelector } from "react-redux";
 import { useReactToPrint } from "react-to-print";
 import { dateShift } from "./isoRows";
@@ -51,7 +52,7 @@ const RollingControlIso60E1A1 = () => {
         token,
         { ...formData, railSection: "60E1A1", mill: "RSM" }
       );
-      setFormData(mergeHeatDetails(data?.responseData, formData));
+      setFormData({ ...mergeHeatDetails(data?.responseData, formData), ieName: ieNamesOf(data?.responseData) });
     } catch (error) {
       console.log(error);
     }
@@ -72,6 +73,7 @@ const RollingControlIso60E1A1 = () => {
       )}/>; */}
 
       <SearchFilter
+        showOrganisation
         showDate
         showShift
         showRailGrade
@@ -87,6 +89,7 @@ const RollingControlIso60E1A1 = () => {
           vernierNo={formData?.vernierNumber}
           gauges={formData?.numberOfGauges}
           rows={formData?.heatDtlList || []}
+          ieName={formData?.ieName}
         />
       </div>
       <Button

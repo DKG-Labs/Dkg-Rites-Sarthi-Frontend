@@ -35,6 +35,13 @@ const ViAcceptanceReport = () => {
       filterable: true
     },
     {
+      title: 'IE',
+      dataIndex: 'ieName',
+      key: 'ieName',
+      filterable: true,
+      render: (v) => v || '-'
+    },
+    {
       title: 'Rail Grade',
       dataIndex: 'railGrade',
       key: 'railGrade',

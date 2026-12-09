@@ -315,7 +315,7 @@
 //           />
 //           <IconBtn
 //             icon={PlusOutlined}
-//             text="add new heat"
+//             text="Add new heat"
 //             className="absolute left-0 bottom-4"
 //             onClick={() => setIsModalOpen(true)}
 //           />
@@ -474,7 +474,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, message, Modal, Pagination, Table, Button, Radio } from "antd";
+import { Form, message, Modal, Pagination, Table, Button } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { useSelector } from "react-redux";
 import SubHeader from "../../../../../components/DKG_SubHeader";
@@ -514,6 +514,8 @@ const SmsHeatSummary = () => {
 
   const smsGeneralInfo = useSelector((state) => state.smsDuty);
   const { token } = useSelector((state) => state.auth);
+  // JSPL heat numbers have 7 digits; other plants 6
+  const maxHeatDigits = String(smsGeneralInfo?.organisation || smsGeneralInfo?.plant || '').trim().toUpperCase() === 'JSPL' ? 7 : 6;
 
   const [form] = Form.useForm();
   const [modalForm] = Form.useForm();
@@ -743,11 +745,11 @@ const SmsHeatSummary = () => {
               Promise.reject(new Error("Heat No. must not contain decimal values or string values.")),
           },
         ]);
-      } else if (isValid && parseInt(value.length) > 6) {
+      } else if (isValid && parseInt(value.length) > maxHeatDigits) {
         setHeatRule([
           {
             validator: (_, val) =>
-              Promise.reject(new Error("Heat Number must 6 digits or smaller.")),
+              Promise.reject(new Error(`Heat Number must be ${maxHeatDigits} digits or smaller.`)),
           },
         ]);
       } else {
@@ -906,7 +908,7 @@ const SmsHeatSummary = () => {
           <div className="flex justify-start -mt-2 mb-2">
             <IconBtn
               icon={PlusOutlined}
-              text="add new heat"
+              text="Add new heat"
               onClick={() => setIsModalOpen(true)}
             />
           </div>
@@ -1018,7 +1020,7 @@ const SmsHeatSummary = () => {
           <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
             <IconBtn
               icon={PlusOutlined}
-              text="add new heat"
+              text="Add new heat"
               onClick={() => setIsModalOpen(true)}
             />
             <Pagination
@@ -1035,49 +1037,36 @@ const SmsHeatSummary = () => {
 
       <section className="mt-2">
         <Form form={form} layout="vertical" onFinish={onFinish}>
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-5 mb-5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3.5 pb-2 border-b border-slate-200 flex items-center justify-between">
-              <span>Equipment & Process Checklist</span>
-              <span className="text-[11px] font-normal lowercase text-slate-400">select yes / no</span>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl px-4 pt-4 pb-2 mb-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
+              <h3 className="m-0 text-sm font-medium text-slate-900">Equipment and process checklist</h3>
+              <span className="text-xs text-slate-500">Yes / No for this shift</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-8">
               {booleanQuestions.map(({ key, label }) => {
-                const isChecked = formData[key] === true;
+                const value = formData[key] ?? false;
+                const setValue = (v) => setFormData((prev) => ({ ...prev, [key]: v }));
                 return (
-                  <div
-                    key={key}
-                    className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
-                      isChecked
-                        ? "bg-teal-50/40 border-teal-200 shadow-sm"
-                        : "bg-white border-slate-200 shadow-sm"
-                    }`}
-                  >
-                    <span className="text-xs sm:text-sm font-semibold text-slate-800 leading-snug flex-1 pr-2">
-                      {label}
-                    </span>
-                    <div className="flex-shrink-0">
-                      <Radio.Group
-                        value={formData[key] ?? false}
-                        onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, [key]: e.target.value }))
-                        }
-                        optionType="button"
-                        buttonStyle="solid"
-                        size="small"
-                      >
-                        <Radio.Button
-                          value={true}
-                          className="!px-3 !font-bold !text-xs !rounded-l-lg"
-                        >
-                          Yes
-                        </Radio.Button>
-                        <Radio.Button
-                          value={false}
-                          className="!px-3 !font-bold !text-xs !rounded-r-lg"
-                        >
-                          No
-                        </Radio.Button>
-                      </Radio.Group>
+                  <div key={key} className="flex items-center justify-between gap-4 py-3 border-t border-slate-100">
+                    <span className="text-sm text-slate-800 leading-snug">{label}</span>
+                    <div role="radiogroup" aria-label={label} className="flex flex-shrink-0 rounded-lg border border-slate-300 overflow-hidden">
+                      {[{ v: true, t: 'Yes' }, { v: false, t: 'No' }].map(({ v, t }) => {
+                        const on = value === v;
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setValue(v)}
+                            className={`h-8 w-12 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${
+                              on ? 'bg-teal-700 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                            } ${v === false ? 'border-l border-slate-300' : ''}`}
+                          >
+                            {t}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -1085,7 +1074,8 @@ const SmsHeatSummary = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
+          {/* same inset (16) and column gap (32) as the checklist card, so both grids share one set of columns */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 px-4">
             <FormInputItem
               label="Make of Casting Powder Used"
               name="makeOfCastingPowder"
@@ -1110,6 +1100,8 @@ const SmsHeatSummary = () => {
         title="Add new heat"
         open={isModalOpen}
         centered
+        className="dkg-heat-modal"
+        width={440}
         onCancel={() => {
           if (!addHeatLoading) {
             setIsModalOpen(false);
@@ -1125,8 +1117,8 @@ const SmsHeatSummary = () => {
           initialValues={newHeat}
         >
           <FormInputItem
-            label="Enter Heat Number"
-            placeholder="012345"
+            label="Heat number"
+            placeholder={maxHeatDigits === 7 ? "Up to 7 digits, e.g. 2621225" : "Up to 6 digits, e.g. 012345"}
             name="heatNo"
             rules={heatRule}
             value={newHeat.heatNo}
@@ -1134,26 +1126,28 @@ const SmsHeatSummary = () => {
             required
             disabled={addHeatLoading}
           />
-          <FormInputItem
-            label="Turn Down Temperature"
-            placeholder="1630"
-            name="turnDownTemp"
-            value={newHeat.turnDownTemp}
-            onChange={(_, value) => handleNewHeatValChange("turnDownTemp", value)}
-            disabled={addHeatLoading}
-          />
-          <FormDropdownItem
-            label="Witnessed / Verified"
-            name="turnDownTempWv"
-            formField="turnDownTempWv"
-            dropdownArray={wvDropDown}
-            visibleField="value"
-            valueField="key"
-            value={newHeat.turnDownTempWv}
-            onChange={(_, value) => handleNewHeatValChange("turnDownTempWv", value)}
-            disabled={addHeatLoading}
-          />
-          <div className="flex justify-end items-center gap-3 mt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3">
+            <FormInputItem
+              label="Turn down temp. (°C)"
+              placeholder="1630"
+              name="turnDownTemp"
+              value={newHeat.turnDownTemp}
+              onChange={(_, value) => handleNewHeatValChange("turnDownTemp", value)}
+              disabled={addHeatLoading}
+            />
+            <FormDropdownItem
+              label="Witnessed / Verified"
+              name="turnDownTempWv"
+              formField="turnDownTempWv"
+              dropdownArray={wvDropDown}
+              visibleField="value"
+              valueField="key"
+              value={newHeat.turnDownTempWv}
+              onChange={(_, value) => handleNewHeatValChange("turnDownTempWv", value)}
+              disabled={addHeatLoading}
+            />
+          </div>
+          <div className="flex justify-end items-center gap-2 pt-4 mt-1 border-t border-slate-100">
             <Button
               onClick={() => setIsModalOpen(false)}
               disabled={addHeatLoading}

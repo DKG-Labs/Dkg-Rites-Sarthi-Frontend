@@ -16,7 +16,7 @@
 .chem-iso .ant-table-bordered > .ant-table-container > .ant-table-content > table,
 .chem-iso .ant-table-bordered table { border-collapse: collapse !important; border: 1px solid #000 !important; }
 .chem-iso .ant-table-thead > tr > th,
-.chem-iso .ant-table-tbody > tr > td {
+.chem-iso .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
   border: 1px solid #000 !important;
 }
 .chem-iso .ant-table-thead > tr > th {
@@ -24,14 +24,14 @@
   padding: 4px !important; font-size: 11px; text-align: center !important;
 }
 .chem-iso .ant-table-thead > tr > th::before { display: none !important; }   /* antd column separators */
-.chem-iso .ant-table-tbody > tr > td {
+.chem-iso .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
   height: 28px; padding: 2px 4px !important; font-size: 11px; vertical-align: middle; color: #000;
 }
-.chem-iso .ant-table-tbody > tr:hover > td { background: transparent !important; }
+.chem-iso .ant-table-tbody > tr:not(.ant-table-measure-row):hover > td { background: transparent !important; }
 
 /* antd's hidden column-measure row (from scroll.x) showed as an empty strip under the header */
-.chem-iso .ant-table-measure-row,
-.chem-iso .ant-table-measure-row > td { height: 0 !important; padding: 0 !important; border: 0 !important; line-height: 0 !important; }
+.chem-iso .ant-table-tbody > tr.ant-table-measure-row,
+.chem-iso .ant-table-tbody > tr.ant-table-measure-row > td { height: 0 !important; padding: 0 !important; border: 0 !important; line-height: 0 !important; font-size: 0 !important; }
 .chem-iso .ant-table-placeholder { display: none; }
 
 /* On screen: landscape sheet */

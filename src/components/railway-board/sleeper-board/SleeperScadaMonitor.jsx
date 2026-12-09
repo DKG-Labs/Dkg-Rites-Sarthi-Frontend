@@ -26,7 +26,7 @@ const SCADA_UNITS = [
     { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
     { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' },
     // Daya: SPLR/DAYA/GYA/U1/..., SPLR/DAYA/MIR/U1/... (Batching shed-1, line U1 only)
-    { label: 'Gaya', value: 'Gaya', code: 'GYA', manufacturer: 'DAYA', lines: ['U1'] },
+    { label: 'Chandigarh', value: 'Chandigarh', code: 'CDG', manufacturer: 'TIPL' },
     { label: 'Mirza', value: 'Mirza', code: 'MIR', manufacturer: 'DAYA', lines: ['U1'] }
 ];
 

@@ -1429,7 +1429,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     // Ensure the logged-in CM is always an option in the dropdown, even if they have 0 calls
     const loggedInEmpCode = localStorage.getItem('employeeCode');
     const loggedInUserName = localStorage.getItem('userName');
-    
+
     // Only add the logged-in user if they are an actual CM (not an Admin, Railway Board, or SBU Head)
     if (isCmOnlyRole) {
       if (loggedInEmpCode && loggedInUserName) {
@@ -2033,7 +2033,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       // Auto-select logged-in CM, or fall back to all CMs if no match is found
       const loggedInEmpCode = localStorage.getItem('employeeCode');
       const code = String(loggedInEmpCode || '').trim().toLowerCase();
-      
+
       let match = null;
       if (code) {
         match = dynamicFilterOptions.cms.find(cm => String(cm).trim().toLowerCase().startsWith(code));
@@ -2828,7 +2828,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
     const loggedInEmpCode = localStorage.getItem('employeeCode');
     const code = String(loggedInEmpCode || '').trim().toLowerCase();
-    
+
     let match = null;
     if (code) {
       match = dynamicFilterOptions.cms.find(cm => String(cm).trim().toLowerCase().startsWith(code));
@@ -2899,180 +2899,180 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     <div className={`cm-dashboard-container ${isSidebarCollapsed || isEmbedded ? 'sidebar-collapsed' : ''}`} style={isEmbedded ? { height: '100%', minHeight: '80vh', overflow: 'hidden' } : {}}>
       {/* Floating toggle tab — sticks to right edge of sidebar, below app header */}
       {!isEmbedded && (
-      <button
-        onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        style={{
-          position: 'fixed',
-          top: '220px',
-          left: isSidebarCollapsed ? '56px' : '206px',
-          zIndex: 200,
-          width: '26px',
-          height: '26px',
-          borderRadius: '0 6px 6px 0',
-          background: '#14532d',
-          border: 'none',
-          color: '#fff',
-          fontSize: '11px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '2px 2px 6px rgba(0,0,0,0.2)',
-          transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-        }}
-      >
-        <i className={`fa-solid ${isSidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}></i>
-      </button>
+        <button
+          onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          style={{
+            position: 'fixed',
+            top: '220px',
+            left: isSidebarCollapsed ? '56px' : '206px',
+            zIndex: 200,
+            width: '26px',
+            height: '26px',
+            borderRadius: '0 6px 6px 0',
+            background: '#14532d',
+            border: 'none',
+            color: '#fff',
+            fontSize: '11px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '2px 2px 6px rgba(0,0,0,0.2)',
+            transition: 'left 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+          }}
+        >
+          <i className={`fa-solid ${isSidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'}`}></i>
+        </button>
       )}
 
       {/* Sidebar — no header, just nav */}
       {!isEmbedded && (
-      <aside className={`cm-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+        <aside className={`cm-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
 
-        <nav style={{ paddingBottom: '20px', paddingTop: '10px' }}>
-          {/* Dashboard (Direct Item) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Dashboard' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Dashboard');
-                setActiveCallFilter(null);
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-chart-pie"></i>
-              {!isSidebarCollapsed && <span>Dashboard</span>}
+          <nav style={{ paddingBottom: '20px', paddingTop: '10px' }}>
+            {/* Dashboard (Direct Item) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Dashboard' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Dashboard');
+                  setActiveCallFilter(null);
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-chart-pie"></i>
+                {!isSidebarCollapsed && <span>Dashboard</span>}
+              </div>
             </div>
-          </div>
 
-          {/* Call Monitoring (Collapsible Menu) */}
+            {/* Call Monitoring (Collapsible Menu) */}
             <div className="cm-menu-group" style={isSbuHead ? { display: 'none' } : undefined}>
-            <div
-              className={`cm-menu-item ${activeTab === 'Call Monitoring' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Call Monitoring');
-                setActiveCallFilter('all');
-                setCallMenuOpen(!callMenuOpen);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-              style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
-            >
-              {!isSidebarCollapsed ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <i className="cm-menu-item-icon fa-solid fa-phone"></i>
-                    <span>Call Monitoring</span>
+              <div
+                className={`cm-menu-item ${activeTab === 'Call Monitoring' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Call Monitoring');
+                  setActiveCallFilter('all');
+                  setCallMenuOpen(!callMenuOpen);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+                style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
+              >
+                {!isSidebarCollapsed ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <i className="cm-menu-item-icon fa-solid fa-phone"></i>
+                      <span>Call Monitoring</span>
+                    </div>
+                    <i className={`fa-solid fa-xs ${callMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
+                  </>
+                ) : (
+                  <i className="cm-menu-item-icon fa-solid fa-phone"></i>
+                )}
+              </div>
+
+              {callMenuOpen && !isSidebarCollapsed && (
+                <div className="cm-submenu">
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('all')}
+                  >
+                    <i className="fa-solid fa-phone" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    All Calls
                   </div>
-                  <i className={`fa-solid fa-xs ${callMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
-                </>
-              ) : (
-                <i className="cm-menu-item-icon fa-solid fa-phone"></i>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'pending' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('pending')}
+                  >
+                    <i className="fa-solid fa-hourglass-half" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    Pending Calls
+                  </div>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'under_inspection' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('under_inspection')}
+                  >
+                    <i className="fa-solid fa-sliders" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    Under Inspection Calls
+                  </div>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'ic_pending' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('ic_pending')}
+                  >
+                    <i className="fa-solid fa-file-invoice" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    IC Issuance Pending
+                  </div>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'completed' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('completed')}
+                  >
+                    <i className="fa-solid fa-circle-check" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    Completed Calls
+                  </div>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'overdue' ? 'active' : ''}`}
+                    onClick={() => handleCallMonitoringTab('overdue')}
+                  >
+                    <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    Overdue Calls
+                  </div>
+                </div>
               )}
             </div>
 
-            {callMenuOpen && !isSidebarCollapsed && (
-              <div className="cm-submenu">
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('all')}
-                >
-                  <i className="fa-solid fa-phone" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  All Calls
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'pending' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('pending')}
-                >
-                  <i className="fa-solid fa-hourglass-half" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  Pending Calls
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'under_inspection' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('under_inspection')}
-                >
-                  <i className="fa-solid fa-sliders" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  Under Inspection Calls
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'ic_pending' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('ic_pending')}
-                >
-                  <i className="fa-solid fa-file-invoice" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  IC Issuance Pending
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'completed' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('completed')}
-                >
-                  <i className="fa-solid fa-circle-check" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  Completed Calls
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Call Monitoring' && activeCallFilter === 'overdue' ? 'active' : ''}`}
-                  onClick={() => handleCallMonitoringTab('overdue')}
-                >
-                  <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  Overdue Calls
-                </div>
+            {/* IE Monitoring (Collapsible Menu) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${['IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('IE wise Call Status');
+                  setIeMenuOpen(!ieMenuOpen);
+                  setCallMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+                style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
+              >
+                {!isSidebarCollapsed ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <i className="cm-menu-item-icon fa-solid fa-users-viewfinder"></i>
+                      <span>IE Monitoring</span>
+                    </div>
+                    <i className={`fa-solid fa-xs ${ieMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
+                  </>
+                ) : (
+                  <i className="cm-menu-item-icon fa-solid fa-users-viewfinder"></i>
+                )}
               </div>
-            )}
-          </div>
 
-          {/* IE Monitoring (Collapsible Menu) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${['IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('IE wise Call Status');
-                setIeMenuOpen(!ieMenuOpen);
-                setCallMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-              style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
-            >
-              {!isSidebarCollapsed ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <i className="cm-menu-item-icon fa-solid fa-users-viewfinder"></i>
-                    <span>IE Monitoring</span>
+              {ieMenuOpen && !isSidebarCollapsed && (
+                <div className="cm-submenu">
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'IE wise Call Status' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('IE wise Call Status')}
+                  >
+                    <i className="fa-solid fa-map-pin" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    IE wise Call Status
                   </div>
-                  <i className={`fa-solid fa-xs ${ieMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
-                </>
-              ) : (
-                <i className="cm-menu-item-icon fa-solid fa-users-viewfinder"></i>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'IE Performance Monitoring' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('IE Performance Monitoring')}
+                  >
+                    <i className="fa-solid fa-trophy" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    IE Performance Monitoring
+                  </div>
+                </div>
               )}
             </div>
-
-            {ieMenuOpen && !isSidebarCollapsed && (
-              <div className="cm-submenu">
-                <div
-                  className={`cm-submenu-link ${activeTab === 'IE wise Call Status' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('IE wise Call Status')}
-                >
-                  <i className="fa-solid fa-map-pin" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  IE wise Call Status
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'IE Performance Monitoring' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('IE Performance Monitoring')}
-                >
-                  <i className="fa-solid fa-trophy" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  IE Performance Monitoring
-                </div>
-              </div>
-            )}
-          </div>
 
             {/* RB View (SBU Head only) — replaces Vendor Quality Monitoring; shows the complete Railway Board view */}
             {isSbuHead && (
-          <div className="cm-menu-group">
-            <div
+              <div className="cm-menu-group">
+                <div
                   className={`cm-menu-item ${activeTab === 'RB View' ? 'active' : ''}`}
                   onClick={() => {
                     setActiveTab('RB View');
@@ -3134,197 +3134,178 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             {/* Vendor Quality Monitoring (Collapsible Menu) — hidden for SBU Head (replaced by RB View) */}
             <div className="cm-menu-group" style={isSbuHead ? { display: 'none' } : undefined}>
               <div
-              className={`cm-menu-item ${['Vendor Quality Monitoring', 'Charts', 'All Reports', 'SQC Analysis', 'SCADA Monitoring'].includes(activeTab) ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Charts');
-                setVendorMenuOpen(!vendorMenuOpen);
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-              style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
-            >
-              {!isSidebarCollapsed ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <i className="cm-menu-item-icon fa-solid fa-industry"></i>
-                    <span>Vendor Quality Monitoring</span>
+                className={`cm-menu-item ${['Vendor Quality Monitoring', 'Charts', 'All Reports', 'SQC Analysis', 'SCADA Monitoring'].includes(activeTab) ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Charts');
+                  setVendorMenuOpen(!vendorMenuOpen);
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+                style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
+              >
+                {!isSidebarCollapsed ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <i className="cm-menu-item-icon fa-solid fa-industry"></i>
+                      <span>Vendor Quality Monitoring</span>
+                    </div>
+                    <i className={`fa-solid fa-xs ${vendorMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
+                  </>
+                ) : (
+                  <i className="cm-menu-item-icon fa-solid fa-industry"></i>
+                )}
+              </div>
+
+              {vendorMenuOpen && !isSidebarCollapsed && (
+                <div className="cm-submenu">
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Charts' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('Charts')}
+                  >
+                    <i className="fa-solid fa-chart-column" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    Charts
                   </div>
-                  <i className={`fa-solid fa-xs ${vendorMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
-                </>
-              ) : (
-                <i className="cm-menu-item-icon fa-solid fa-industry"></i>
+
+                  {getSidebarReportsByProduct(selectedReportProduct).map(reportName => (
+                    <div
+                      key={reportName}
+                      className={`cm-submenu-link ${activeTab === 'All Reports' && activeReportTab === reportName ? 'active' : ''}`}
+                      onClick={() => {
+                        setActiveTab('All Reports');
+                        setActiveReportTab(reportName);
+                      }}
+                      style={{ fontSize: '11.5px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px' }}
+                    >
+                      <i className="fa-solid fa-file-lines" style={{ fontSize: '11px', opacity: 0.8 }}></i>
+                      <span style={{ lineHeight: '1.2' }}>{reportName}</span>
+                    </div>
+                  ))}
+
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'SQC Analysis' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('SQC Analysis')}
+                  >
+                    <i className="fa-solid fa-chart-line" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    SQC Analysis
+                  </div>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'SCADA Monitoring' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('SCADA Monitoring')}
+                  >
+                    <i className="fa-solid fa-desktop" style={{ marginRight: '8px', fontSize: '11px' }}></i>
+                    SCADA Monitoring
+                  </div>
+                </div>
               )}
             </div>
 
-            {vendorMenuOpen && !isSidebarCollapsed && (
-              <div className="cm-submenu">
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Charts' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('Charts')}
-                >
-                  <i className="fa-solid fa-chart-column" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  Charts
-                </div>
+            {/* PO Lifecycle (Direct Item) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'PO Lifecycle' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('PO Lifecycle');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-file-contract"></i>
+                {!isSidebarCollapsed && <span>PO Lifecycle</span>}
+              </div>
+            </div>
 
-                {getSidebarReportsByProduct(selectedReportProduct).map(reportName => (
+            {/* Monthly Report (view only; upload / delete is RITES Admin) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Monthly Report' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Monthly Report');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-calendar-days"></i>
+                {!isSidebarCollapsed && <span>Monthly Report</span>}
+              </div>
+            </div>
+
+            {/* Production Status: plant-wise production vs Final IC (ERC / Sleeper / Rail Pad) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Production Status' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Production Status');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-industry"></i>
+                {!isSidebarCollapsed && <span>Production Status</span>}
+              </div>
+            </div>
+
+            {/* Reports (Collapsible Menu) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${['Mandays Calculation', 'Billing Sheet'].includes(activeTab) ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Mandays Calculation');
+                  setReportsMenuOpen(!reportsMenuOpen);
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                }}
+                style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
+              >
+                {!isSidebarCollapsed ? (
+                  <>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <i className="cm-menu-item-icon fa-solid fa-download"></i>
+                      <span>Reports</span>
+                    </div>
+                    <i className={`fa-solid fa-xs ${reportsMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
+                  </>
+                ) : (
+                  <i className="cm-menu-item-icon fa-solid fa-download"></i>
+                )}
+              </div>
+
+              {reportsMenuOpen && !isSidebarCollapsed && (
+                <div className="cm-submenu">
                   <div
-                    key={reportName}
-                    className={`cm-submenu-link ${activeTab === 'All Reports' && activeReportTab === reportName ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab('All Reports');
-                      setActiveReportTab(reportName);
-                    }}
+                    className={`cm-submenu-link ${activeTab === 'Mandays Calculation' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('Mandays Calculation')}
                     style={{ fontSize: '11.5px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px' }}
                   >
-                    <i className="fa-solid fa-file-lines" style={{ fontSize: '11px', opacity: 0.8 }}></i>
-                    <span style={{ lineHeight: '1.2' }}>{reportName}</span>
+                    <i className="fa-solid fa-calculator" style={{ fontSize: '11px', opacity: 0.8 }} />
+                    <span style={{ lineHeight: '1.2' }}>Process Inspection Mandays Calculation</span>
                   </div>
-                ))}
-
-                <div
-                  className={`cm-submenu-link ${activeTab === 'SQC Analysis' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('SQC Analysis')}
-                >
-                  <i className="fa-solid fa-chart-line" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  SQC Analysis
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'SCADA Monitoring' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('SCADA Monitoring')}
-                >
-                  <i className="fa-solid fa-desktop" style={{ marginRight: '8px', fontSize: '11px' }}></i>
-                  SCADA Monitoring
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* PO Lifecycle (Direct Item) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'PO Lifecycle' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('PO Lifecycle');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-file-contract"></i>
-              {!isSidebarCollapsed && <span>PO Lifecycle</span>}
-            </div>
-          </div>
-
-          {/* Monthly Report (view only; upload / delete is RITES Admin) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Monthly Report' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Monthly Report');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-calendar-days"></i>
-              {!isSidebarCollapsed && <span>Monthly Report</span>}
-            </div>
-          </div>
-
-          {/* Production Status: plant-wise production vs Final IC (ERC / Sleeper / Rail Pad) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Production Status' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Production Status');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-industry"></i>
-              {!isSidebarCollapsed && <span>Production Status</span>}
-            </div>
-          </div>
-
-          {/* Reports (Collapsible Menu) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${['Mandays Calculation', 'Billing Sheet'].includes(activeTab) ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Mandays Calculation');
-                setReportsMenuOpen(!reportsMenuOpen);
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-              }}
-              style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
-            >
-              {!isSidebarCollapsed ? (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <i className="cm-menu-item-icon fa-solid fa-download"></i>
-                    <span>Reports</span>
+                  <div
+                    className={`cm-submenu-link ${activeTab === 'Billing Sheet' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('Billing Sheet')}
+                    style={{ fontSize: '11.5px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px' }}
+                  >
+                    <i className="fa-solid fa-file-invoice-dollar" style={{ fontSize: '11px', opacity: 0.8 }} />
+                    <span style={{ lineHeight: '1.2' }}>Billing Sheet</span>
                   </div>
-                  <i className={`fa-solid fa-xs ${reportsMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
-                </>
-              ) : (
-                <i className="cm-menu-item-icon fa-solid fa-download"></i>
+                </div>
               )}
             </div>
-
-            {reportsMenuOpen && !isSidebarCollapsed && (
-              <div className="cm-submenu">
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Mandays Calculation' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('Mandays Calculation')}
-                  style={{ fontSize: '11.5px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                  <i className="fa-solid fa-calculator" style={{ fontSize: '11px', opacity: 0.8 }} />
-                  <span style={{ lineHeight: '1.2' }}>Process Inspection Mandays Calculation</span>
-                </div>
-                <div
-                  className={`cm-submenu-link ${activeTab === 'Billing Sheet' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('Billing Sheet')}
-                  style={{ fontSize: '11.5px', padding: '6px 8px', display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                  <i className="fa-solid fa-file-invoice-dollar" style={{ fontSize: '11px', opacity: 0.8 }} />
-                  <span style={{ lineHeight: '1.2' }}>Billing Sheet</span>
-                </div>
-              </div>
-            )}
-          </div>
 
             {/* Material Diversion (CM Approvals) — hidden for SBU Head */}
             {!(localStorage.getItem('roleName') || '').includes('SBU Head') && (
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Material Diversion (CM)' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Material Diversion (CM)');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-shuffle"></i>
-              {!isSidebarCollapsed && <span>Diversion Queue (CM)</span>}
-            </div>
-          </div>
-            )}
-
-          {/* Material Diversion (SBU Head Approvals) — only for SBU Head */}
-          {(localStorage.getItem('roleName') || '').includes('SBU Head') && (
             <div className="cm-menu-group">
               <div
-                className={`cm-menu-item ${activeTab === 'Material Diversion (SBU)' ? 'active' : ''}`}
+                className={`cm-menu-item ${activeTab === 'Material Diversion (CM)' ? 'active' : ''}`}
                 onClick={() => {
-                  setActiveTab('Material Diversion (SBU)');
+                  setActiveTab('Material Diversion (CM)');
                   setCallMenuOpen(false);
                   setIeMenuOpen(false);
                   setVendorMenuOpen(false);
@@ -3332,147 +3313,166 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                 }}
               >
                 <i className="cm-menu-item-icon fa-solid fa-shuffle"></i>
-                {!isSidebarCollapsed && <span>Diversion Queue (SBU)</span>}
+                {!isSidebarCollapsed && <span>Diversion Queue (CM)</span>}
               </div>
             </div>
-          )}
+            )}
 
-          {/* UDM / IMMS Consignee Rejections (same page as Railway Board) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'UDM Rejections' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('UDM Rejections');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-triangle-exclamation"></i>
-              {!isSidebarCollapsed && <span>UDM Rejections</span>}
-            </div>
-          </div>
+            {/* Material Diversion (SBU Head Approvals) — only for SBU Head */}
+            {(localStorage.getItem('roleName') || '').includes('SBU Head') && (
+              <div className="cm-menu-group">
+                <div
+                  className={`cm-menu-item ${activeTab === 'Material Diversion (SBU)' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('Material Diversion (SBU)');
+                    setCallMenuOpen(false);
+                    setIeMenuOpen(false);
+                    setVendorMenuOpen(false);
+                    setReportsMenuOpen(false);
+                  }}
+                >
+                  <i className="cm-menu-item-icon fa-solid fa-shuffle"></i>
+                  {!isSidebarCollapsed && <span>Diversion Queue (SBU)</span>}
+                </div>
+              </div>
+            )}
 
-          {/* Notification & Approval (Direct Item) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Notification & Approval' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Notification & Approval');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-key"></i>
-              {!isSidebarCollapsed && (
-                <span>
-                  Notification & Approval
-                  {pendingApprovalsCount > 0 && (
-                    <span style={{
-                      marginLeft: '8px',
-                      backgroundColor: '#ef4444',
-                      color: 'white',
-                      padding: '2px 7px',
-                      borderRadius: '20px',
-                      fontSize: '10px',
-                      fontWeight: 'bold'
-                    }}>{pendingApprovalsCount}</span>
-                  )}
-                </span>
-              )}
+            {/* UDM / IMMS Consignee Rejections (same page as Railway Board) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'UDM Rejections' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('UDM Rejections');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-triangle-exclamation"></i>
+                {!isSidebarCollapsed && <span>UDM Rejections</span>}
+              </div>
             </div>
-          </div>
-          {/* Inspection Certificates (Direct Item) */}
-          <div className="cm-menu-group">
-            <div
-              className={`cm-menu-item ${activeTab === 'Inspection Certificates' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab('Inspection Certificates');
-                setCallMenuOpen(false);
-                setIeMenuOpen(false);
-                setVendorMenuOpen(false);
-                setReportsMenuOpen(false);
-              }}
-            >
-              <i className="cm-menu-item-icon fa-solid fa-file-shield"></i>
-              {!isSidebarCollapsed && (
-                <span>Inspection Certificates</span>
-              )}
+
+            {/* Notification & Approval (Direct Item) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Notification & Approval' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Notification & Approval');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-key"></i>
+                {!isSidebarCollapsed && (
+                  <span>
+                    Notification & Approval
+                    {pendingApprovalsCount > 0 && (
+                      <span style={{
+                        marginLeft: '8px',
+                        backgroundColor: '#ef4444',
+                        color: 'white',
+                        padding: '2px 7px',
+                        borderRadius: '20px',
+                        fontSize: '10px',
+                        fontWeight: 'bold'
+                      }}>{pendingApprovalsCount}</span>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-        </nav>
-      </aside>
+            {/* Inspection Certificates (Direct Item) */}
+            <div className="cm-menu-group">
+              <div
+                className={`cm-menu-item ${activeTab === 'Inspection Certificates' ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab('Inspection Certificates');
+                  setCallMenuOpen(false);
+                  setIeMenuOpen(false);
+                  setVendorMenuOpen(false);
+                  setReportsMenuOpen(false);
+                }}
+              >
+                <i className="cm-menu-item-icon fa-solid fa-file-shield"></i>
+                {!isSidebarCollapsed && (
+                  <span>Inspection Certificates</span>
+                )}
+              </div>
+            </div>
+          </nav>
+        </aside>
       )}
 
       {/* Main Panel Content Area */}
       <main className="cm-main-panel" style={isEmbedded ? { marginLeft: 0, width: '100%', padding: '10px' } : {}}>
         <Suspense fallback={<div className="cm-tab-loading" role="status" aria-live="polite"><span className="cm-skeleton cm-skeleton-line" /><span className="cm-skeleton cm-skeleton-line" /><span className="cm-skeleton cm-skeleton-block" /><span className="cm-tab-loading-text">Loading…</span></div>}>
-        {anyDataLoading && (
-          <div className="cm-top-progress" role="progressbar" aria-label="Loading data"><span /></div>
-        )}
+          {anyDataLoading && (
+            <div className="cm-top-progress" role="progressbar" aria-label="Loading data"><span /></div>
+          )}
 
-        {/* Custom Notifications Toast */}
-        {notification && (
-          <div style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            backgroundColor: notification.type === 'success' ? '#15803d' : notification.type === 'error' ? '#b91c1c' : '#1d4ed8',
-            color: 'white',
-            padding: '12px 24px',
-            borderRadius: '12px',
-            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
-            zIndex: 2000,
-            fontWeight: '500',
-            transition: 'all 0.3s ease'
-          }}>
-            {notification.text}
-          </div>
-        )}
-
-        {/* Shared Header for Core CM & IE Monitoring Tabs */}
-        {['Dashboard', 'Call Monitoring', 'IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) && (
-          <div className="cm-panel-header">
-            <div className="cm-panel-title-area">
-              <h1 className="cm-panel-title">
-                {activeTab === 'Dashboard' ? 'Controlling Manager Dashboard' :
-                  activeTab === 'Call Monitoring' ? 'Call Monitoring Center' :
-                    activeTab === 'IE wise Call Status' ? 'Inspection Engineers Wise Call Status' :
-                      'Inspection Engineers Performance Monitoring'}
-              </h1>
-              <p className="cm-panel-subtitle">
-                {activeTab === 'Dashboard' || activeTab === 'Call Monitoring' ?
-                  'Live monitoring, validation, and analytics of ERC, Sleeper, and Rail Pad inspection assignments.' :
-                  activeTab === 'IE wise Call Status' ?
-                    'Performance breakdown and current operational assignment statuses of assigned IEs.' :
-                    'SLA compliance logs, average completed call statistics, and workload capacity ratings.'}
-              </p>
+          {/* Custom Notifications Toast */}
+          {notification && (
+            <div style={{
+              position: 'fixed',
+              top: '20px',
+              right: '20px',
+              backgroundColor: notification.type === 'success' ? '#15803d' : notification.type === 'error' ? '#b91c1c' : '#1d4ed8',
+              color: 'white',
+              padding: '12px 24px',
+              borderRadius: '12px',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.1)',
+              zIndex: 2000,
+              fontWeight: '500',
+              transition: 'all 0.3s ease'
+            }}>
+              {notification.text}
             </div>
-            <div className="cm-header-actions">
-              {callsUpdatedAt && (
-                <span className="cm-updated-at" title="Data is cached for 5 minutes; use Refresh for the latest">
-                  {callsLoading ? 'Updating…' : `Updated ${callsUpdatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`}
-                </span>
-              )}
-              <button
-                className="btn btn--outline"
-                onClick={() => setCallsRefreshKey(k => k + 1)}
-                disabled={callsLoading}
-                title="Fetch the latest data"
-              >
-                <i className={`fa-solid fa-arrows-rotate ${callsLoading ? 'fa-spin' : ''}`} style={{ marginRight: '6px' }}></i> Refresh
-              </button>
-              <button className="btn btn--outline" onClick={handleResetFilters}>
-                <i className="fa-solid fa-rotate-left" style={{ marginRight: '6px' }}></i> Reset Filters
-              </button>
-            </div>
-          </div>
-        )}
+          )}
 
-        {/* KPI Cards Layered Grid - only for Dashboard */}
+          {/* Shared Header for Core CM & IE Monitoring Tabs */}
+          {['Dashboard', 'Call Monitoring', 'IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) && (
+            <div className="cm-panel-header">
+              <div className="cm-panel-title-area">
+                <h1 className="cm-panel-title">
+                  {activeTab === 'Dashboard' ? (isSbuHead ? 'SBU HEAD Dashboard' : 'Controlling Manager Dashboard') :
+                    activeTab === 'Call Monitoring' ? 'Call Monitoring Center' :
+                      activeTab === 'IE wise Call Status' ? 'Inspection Engineers Wise Call Status' :
+                        'Inspection Engineers Performance Monitoring'}
+                </h1>
+                <p className="cm-panel-subtitle">
+                  {activeTab === 'Dashboard' || activeTab === 'Call Monitoring' ?
+                    'Live monitoring, validation, and analytics of ERC, Sleeper, and Rail Pad inspection assignments.' :
+                    activeTab === 'IE wise Call Status' ?
+                      'Performance breakdown and current operational assignment statuses of assigned IEs.' :
+                      'SLA compliance logs, average completed call statistics, and workload capacity ratings.'}
+                </p>
+              </div>
+              <div className="cm-header-actions">
+                {callsUpdatedAt && (
+                  <span className="cm-updated-at" title="Data is cached for 5 minutes; use Refresh for the latest">
+                    {callsLoading ? 'Updating…' : `Updated ${callsUpdatedAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`}
+                  </span>
+                )}
+                <button
+                  className="btn btn--outline"
+                  onClick={() => setCallsRefreshKey(k => k + 1)}
+                  disabled={callsLoading}
+                  title="Fetch the latest data"
+                >
+                  <i className={`fa-solid fa-arrows-rotate ${callsLoading ? 'fa-spin' : ''}`} style={{ marginRight: '6px' }}></i> Refresh
+                </button>
+                <button className="btn btn--outline" onClick={handleResetFilters}>
+                  <i className="fa-solid fa-rotate-left" style={{ marginRight: '6px' }}></i> Reset Filters
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* KPI Cards Layered Grid - only for Dashboard */}
           {/* SBU Head: all 7 cards in a single horizontal line */}
           {activeTab === 'Dashboard' && isCommonListRole && (
             <section className="cm-kpi-layer-container">
@@ -3504,86 +3504,86 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           )}
 
           {activeTab === 'Dashboard' && !isCommonListRole && (
-          <section className="cm-kpi-layer-container">
-            {/* First Row: 3 Cards */}
-            <div className="cm-kpi-row cm-kpi-row-1">
-              <div
-                className={`cm-kpi-card card-light-green ${activeCallFilter === 'all' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('all'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">Total Calls</span>
-                  <i className="cm-kpi-icon fa-solid fa-list-check"></i>
+            <section className="cm-kpi-layer-container">
+              {/* First Row: 3 Cards */}
+              <div className="cm-kpi-row cm-kpi-row-1">
+                <div
+                  className={`cm-kpi-card card-light-green ${activeCallFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('all'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">Total Calls</span>
+                    <i className="cm-kpi-icon fa-solid fa-list-check"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.total}</div>
+                  <div className="cm-kpi-footer">Calls in current view</div>
                 </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.total}</div>
-                <div className="cm-kpi-footer">Calls in current view</div>
+
+                <div
+                  className={`cm-kpi-card card-amber ${activeCallFilter === 'pending' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('pending'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">Pending Calls</span>
+                    <i className="cm-kpi-icon fa-solid fa-hourglass-half"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.pending}</div>
+                  <div className="cm-kpi-footer">Raised & uninitiated by IE</div>
+                </div>
+
+                <div
+                  className={`cm-kpi-card card-light-blue ${activeCallFilter === 'under_inspection' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('under_inspection'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">Under Inspection Calls</span>
+                    <i className="cm-kpi-icon fa-solid fa-sliders"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.underInspection}</div>
+                  <div className="cm-kpi-footer">Initiated but not completed</div>
+                </div>
               </div>
 
-              <div
-                className={`cm-kpi-card card-amber ${activeCallFilter === 'pending' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('pending'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">Pending Calls</span>
-                  <i className="cm-kpi-icon fa-solid fa-hourglass-half"></i>
+              {/* Second Row: 3 Cards */}
+              <div className="cm-kpi-row cm-kpi-row-2">
+                <div
+                  className={`cm-kpi-card card-light-indigo ${activeCallFilter === 'ic_pending' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('ic_pending'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">IC Issuance Pending</span>
+                    <i className="cm-kpi-icon fa-solid fa-file-invoice"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.icPending}</div>
+                  <div className="cm-kpi-footer">Pending IC issuance</div>
                 </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.pending}</div>
-                <div className="cm-kpi-footer">Raised & uninitiated by IE</div>
-              </div>
 
-              <div
-                className={`cm-kpi-card card-light-blue ${activeCallFilter === 'under_inspection' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('under_inspection'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">Under Inspection Calls</span>
-                  <i className="cm-kpi-icon fa-solid fa-sliders"></i>
+                <div
+                  className={`cm-kpi-card card-spring-green ${activeCallFilter === 'completed' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('completed'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">Completed Calls</span>
+                    <i className="cm-kpi-icon fa-solid fa-circle-check"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.completed}</div>
+                  <div className="cm-kpi-footer">Finished & IC Dispatched</div>
                 </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.underInspection}</div>
-                <div className="cm-kpi-footer">Initiated but not completed</div>
-              </div>
-            </div>
 
-            {/* Second Row: 3 Cards */}
-            <div className="cm-kpi-row cm-kpi-row-2">
-              <div
-                className={`cm-kpi-card card-light-indigo ${activeCallFilter === 'ic_pending' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('ic_pending'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">IC Issuance Pending</span>
-                  <i className="cm-kpi-icon fa-solid fa-file-invoice"></i>
+                <div
+                  className={`cm-kpi-card card-ruby ${activeCallFilter === 'overdue' ? 'active' : ''}`}
+                  onClick={() => { setActiveCallFilter('overdue'); setCurrentPage(1); }}
+                >
+                  <div className="cm-kpi-header">
+                    <span className="cm-kpi-title">Overdue Calls</span>
+                    <i className="cm-kpi-icon fa-solid fa-triangle-exclamation"></i>
+                  </div>
+                  <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.overdue}</div>
+                  <div className="cm-kpi-footer">Crossed desired date by 7d</div>
                 </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.icPending}</div>
-                <div className="cm-kpi-footer">Pending IC issuance</div>
               </div>
-
-              <div
-                className={`cm-kpi-card card-spring-green ${activeCallFilter === 'completed' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('completed'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">Completed Calls</span>
-                  <i className="cm-kpi-icon fa-solid fa-circle-check"></i>
-                </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.completed}</div>
-                <div className="cm-kpi-footer">Finished & IC Dispatched</div>
-              </div>
-
-              <div
-                className={`cm-kpi-card card-ruby ${activeCallFilter === 'overdue' ? 'active' : ''}`}
-                onClick={() => { setActiveCallFilter('overdue'); setCurrentPage(1); }}
-              >
-                <div className="cm-kpi-header">
-                  <span className="cm-kpi-title">Overdue Calls</span>
-                  <i className="cm-kpi-icon fa-solid fa-triangle-exclamation"></i>
-                </div>
-                <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : kpiStats.overdue}</div>
-                <div className="cm-kpi-footer">Crossed desired date by 7d</div>
-              </div>
-            </div>
-          </section>
-        )}
+            </section>
+          )}
 
         {/* Cascading Global Filters Panel for IE Monitoring (Date -> RIO -> Product -> Stage -> CM -> IE) */}
         {(['IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) || (isCommonListRole && ['Dashboard', 'Call Monitoring'].includes(activeTab))) && (
@@ -3667,211 +3667,676 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
               />
             )}
 
-            {filtersExpanded && (
-              <div style={{ padding: '12px 16px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', background: '#fafafa', borderTop: '1px solid #f0fdf4', borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px' }}>
-                {/* Inline Popover Selectors */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+              {filtersExpanded && (
+                <div style={{ padding: '12px 16px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', background: '#fafafa', borderTop: '1px solid #f0fdf4', borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px' }}>
+                  {/* Inline Popover Selectors */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
 
-                  {/* CM Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => setOpenDropdown(openDropdown === 'cm' ? null : 'cm')}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: selectedCMs.length < dynamicFilterOptions.cms.length ? '#f0fdf4' : '#fff',
-                        border: `1px solid ${selectedCMs.length < dynamicFilterOptions.cms.length ? '#bbf7d0' : '#e2e8f0'}`,
-                        color: selectedCMs.length < dynamicFilterOptions.cms.length ? '#166534' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-user-gear" style={{ color: '#166534', opacity: 0.8 }} />
-                      <span>CM: {getCMsPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'cm' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
+                    {/* CM Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === 'cm' ? null : 'cm')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedCMs.length < dynamicFilterOptions.cms.length ? '#f0fdf4' : '#fff',
+                          border: `1px solid ${selectedCMs.length < dynamicFilterOptions.cms.length ? '#bbf7d0' : '#e2e8f0'}`,
+                          color: selectedCMs.length < dynamicFilterOptions.cms.length ? '#166534' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-user-gear" style={{ color: '#166534', opacity: 0.8 }} />
+                        <span>CM: {getCMsPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'cm' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
 
-                    {openDropdown === 'cm' && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        marginTop: '6px',
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                        zIndex: 999,
-                        minWidth: '180px',
-                        padding: '8px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px'
-                      }}>
-                        <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by CM</div>
-                        {dynamicFilterOptions.cms.map(cm => {
-                          const on = selectedCMs.includes(cm);
-                          return (
-                            <div
-                              key={cm}
-                              onClick={() => toggleFilterOption(cm, selectedCMs, setSelectedCMs)}
-                              className={`cm-filter-dropdown-item ${on ? 'selected cm' : ''}`}
-                            >
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <div style={{
-                                  width: '14px',
-                                  height: '14px',
-                                  borderRadius: '3px',
-                                  border: `1px solid ${on ? '#166534' : '#cbd5e1'}`,
-                                  background: on ? '#166534' : '#fff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: '#fff',
-                                  fontSize: '9px'
-                                }}>
-                                  {on && <i className="fa-solid fa-check" />}
-                                </div>
-                                {cm}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Region Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => setOpenDropdown(openDropdown === 'region' ? null : 'region')}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: selectedRegions.length < 4 ? '#f0fdf4' : '#fff',
-                        border: `1px solid ${selectedRegions.length < 4 ? '#bbf7d0' : '#e2e8f0'}`,
-                        color: selectedRegions.length < 4 ? '#166534' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-location-dot" style={{ color: '#166534', opacity: 0.8 }} />
-                      <span>Region: {getRegionsPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'region' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
-
-                    {openDropdown === 'region' && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        marginTop: '6px',
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                        zIndex: 999,
-                        minWidth: '180px',
-                        padding: '8px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px'
-                      }}>
-                        <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Region</div>
-                        {dynamicFilterOptions.regions.map(rio => {
-                          const on = selectedRegions.includes(rio);
-                          return (
-                            <div
-                              key={rio}
-                              onClick={() => toggleFilterOption(rio, selectedRegions, setSelectedRegions)}
-                              className={`cm-filter-dropdown-item ${on ? 'selected region' : ''}`}
-                            >
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <div style={{
-                                  width: '14px',
-                                  height: '14px',
-                                  borderRadius: '3px',
-                                  border: `1px solid ${on ? '#166534' : '#cbd5e1'}`,
-                                  background: on ? '#166534' : '#fff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: '#fff',
-                                  fontSize: '9px'
-                                }}>
-                                  {on && <i className="fa-solid fa-check" />}
-                                </div>
-                                {rio}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* IE Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => {
-                        setOpenDropdown(openDropdown === 'ie' ? null : 'ie');
-                        setIeSearchQuery('');
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: selectedIEs.length < INITIAL_IES.length ? '#eff6ff' : '#fff',
-                        border: `1px solid ${selectedIEs.length < INITIAL_IES.length ? '#bfdbfe' : '#e2e8f0'}`,
-                        color: selectedIEs.length < INITIAL_IES.length ? '#1d4ed8' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-user-tie" style={{ color: '#1d4ed8', opacity: 0.8 }} />
-                      <span>IE: {getIEsPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'ie' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
-
-                    {openDropdown === 'ie' && (() => {
-                      const filteredIEs = dynamicFilterOptions.ies.filter(ie =>
-                        (ie || '').toLowerCase().includes(ieSearchQuery.toLowerCase())
-                      );
-                      const areAllFilteredSelected = filteredIEs.length > 0 && filteredIEs.every(ie => selectedIEs.includes(ie));
-
-                      const handleSelectAllIEs = () => {
-                        if (areAllFilteredSelected) {
-                          // Deselect all filtered IEs
-                          setSelectedIEs(prev => prev.filter(name => !filteredIEs.includes(name)));
-                        } else {
-                          // Select all filtered IEs (union)
-                          setSelectedIEs(prev => {
-                            const union = new Set([...prev, ...filteredIEs]);
-                            return Array.from(union);
-                          });
-                        }
-                        setCurrentPage(1);
-                      };
-
-                      return (
+                      {openDropdown === 'cm' && (
                         <div style={{
                           position: 'absolute',
                           top: '100%',
                           left: 0,
+                          marginTop: '6px',
+                          background: '#fff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                          zIndex: 999,
+                          minWidth: '180px',
+                          padding: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px'
+                        }}>
+                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by CM</div>
+                          {dynamicFilterOptions.cms.map(cm => {
+                            const on = selectedCMs.includes(cm);
+                            return (
+                              <div
+                                key={cm}
+                                onClick={() => toggleFilterOption(cm, selectedCMs, setSelectedCMs)}
+                                className={`cm-filter-dropdown-item ${on ? 'selected cm' : ''}`}
+                              >
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div style={{
+                                    width: '14px',
+                                    height: '14px',
+                                    borderRadius: '3px',
+                                    border: `1px solid ${on ? '#166534' : '#cbd5e1'}`,
+                                    background: on ? '#166534' : '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#fff',
+                                    fontSize: '9px'
+                                  }}>
+                                    {on && <i className="fa-solid fa-check" />}
+                                  </div>
+                                  {cm}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Region Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === 'region' ? null : 'region')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedRegions.length < 4 ? '#f0fdf4' : '#fff',
+                          border: `1px solid ${selectedRegions.length < 4 ? '#bbf7d0' : '#e2e8f0'}`,
+                          color: selectedRegions.length < 4 ? '#166534' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-location-dot" style={{ color: '#166534', opacity: 0.8 }} />
+                        <span>Region: {getRegionsPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'region' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'region' && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: 0,
+                          marginTop: '6px',
+                          background: '#fff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                          zIndex: 999,
+                          minWidth: '180px',
+                          padding: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px'
+                        }}>
+                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Region</div>
+                          {dynamicFilterOptions.regions.map(rio => {
+                            const on = selectedRegions.includes(rio);
+                            return (
+                              <div
+                                key={rio}
+                                onClick={() => toggleFilterOption(rio, selectedRegions, setSelectedRegions)}
+                                className={`cm-filter-dropdown-item ${on ? 'selected region' : ''}`}
+                              >
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div style={{
+                                    width: '14px',
+                                    height: '14px',
+                                    borderRadius: '3px',
+                                    border: `1px solid ${on ? '#166534' : '#cbd5e1'}`,
+                                    background: on ? '#166534' : '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#fff',
+                                    fontSize: '9px'
+                                  }}>
+                                    {on && <i className="fa-solid fa-check" />}
+                                  </div>
+                                  {rio}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* IE Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => {
+                          setOpenDropdown(openDropdown === 'ie' ? null : 'ie');
+                          setIeSearchQuery('');
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedIEs.length < INITIAL_IES.length ? '#eff6ff' : '#fff',
+                          border: `1px solid ${selectedIEs.length < INITIAL_IES.length ? '#bfdbfe' : '#e2e8f0'}`,
+                          color: selectedIEs.length < INITIAL_IES.length ? '#1d4ed8' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-user-tie" style={{ color: '#1d4ed8', opacity: 0.8 }} />
+                        <span>IE: {getIEsPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'ie' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'ie' && (() => {
+                        const filteredIEs = dynamicFilterOptions.ies.filter(ie =>
+                          (ie || '').toLowerCase().includes(ieSearchQuery.toLowerCase())
+                        );
+                        const areAllFilteredSelected = filteredIEs.length > 0 && filteredIEs.every(ie => selectedIEs.includes(ie));
+
+                        const handleSelectAllIEs = () => {
+                          if (areAllFilteredSelected) {
+                            // Deselect all filtered IEs
+                            setSelectedIEs(prev => prev.filter(name => !filteredIEs.includes(name)));
+                          } else {
+                            // Select all filtered IEs (union)
+                            setSelectedIEs(prev => {
+                              const union = new Set([...prev, ...filteredIEs]);
+                              return Array.from(union);
+                            });
+                          }
+                          setCurrentPage(1);
+                        };
+
+                        return (
+                          <div style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            marginTop: '6px',
+                            background: '#fff',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '8px',
+                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                            zIndex: 999,
+                            minWidth: '220px',
+                            padding: '8px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px'
+                          }}>
+                            <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Engineer</div>
+
+                            {/* Search Input inside Dropdown */}
+                            <div style={{ padding: '2px 4px', marginBottom: '4px' }}>
+                              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '8px', color: '#94a3b8', fontSize: '10px' }} />
+                                <input
+                                  type="text"
+                                  placeholder="Search engineers..."
+                                  value={ieSearchQuery}
+                                  onChange={(e) => setIeSearchQuery(e.target.value)}
+                                  onClick={(e) => e.stopPropagation()} /* Prevents closing or side effects */
+                                  style={{
+                                    width: '100%',
+                                    padding: '5px 8px 5px 24px',
+                                    fontSize: '11px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: '4px',
+                                    outline: 'none',
+                                    fontFamily: 'inherit'
+                                  }}
+                                />
+                                {ieSearchQuery && (
+                                  <i
+                                    className="fa-solid fa-xmark"
+                                    onClick={(e) => { e.stopPropagation(); setIeSearchQuery(''); }}
+                                    style={{ position: 'absolute', right: '8px', color: '#94a3b8', cursor: 'pointer', fontSize: '10px' }}
+                                  />
+                                )}
+                              </div>
+                            </div>
+
+                            {filteredIEs.length === 0 ? (
+                              <div style={{ padding: '8px', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
+                                No engineers found
+                              </div>
+                            ) : (
+                              <>
+                                {/* Select All Option */}
+                                <div
+                                  onClick={handleSelectAllIEs}
+                                  className={`cm-filter-dropdown-item ${areAllFilteredSelected ? 'selected ie' : ''}`}
+                                  style={{
+                                    borderBottom: '1px solid #f1f5f9',
+                                    paddingBottom: '6px',
+                                    marginBottom: '4px',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700' }}>
+                                    <div style={{
+                                      width: '14px',
+                                      height: '14px',
+                                      borderRadius: '3px',
+                                      border: `1px solid ${areAllFilteredSelected ? '#1d4ed8' : '#cbd5e1'}`,
+                                      background: areAllFilteredSelected ? '#1d4ed8' : '#fff',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: '#fff',
+                                      fontSize: '9px'
+                                    }}>
+                                      {areAllFilteredSelected && <i className="fa-solid fa-check" />}
+                                    </div>
+                                    Select All {ieSearchQuery && `(${filteredIEs.length})`}
+                                  </span>
+                                </div>
+
+                                {/* Filtered List */}
+                                <div style={{ maxHeight: '160px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                  {filteredIEs.map(ie => {
+                                    const on = selectedIEs.includes(ie);
+                                    return (
+                                      <div
+                                        key={ie}
+                                        onClick={() => toggleFilterOption(ie, selectedIEs, setSelectedIEs)}
+                                        className={`cm-filter-dropdown-item ${on ? 'selected ie' : ''}`}
+                                      >
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <div style={{
+                                            width: '14px',
+                                            height: '14px',
+                                            borderRadius: '3px',
+                                            border: `1px solid ${on ? '#1d4ed8' : '#cbd5e1'}`,
+                                            background: on ? '#1d4ed8' : '#fff',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: '#fff',
+                                            fontSize: '9px'
+                                          }}>
+                                            {on && <i className="fa-solid fa-check" />}
+                                          </div>
+                                          {ie}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Product Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === 'product' ? null : 'product')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedProducts.length < 3 ? '#faf5ff' : '#fff',
+                          border: `1px solid ${selectedProducts.length < 3 ? '#e9d5ff' : '#e2e8f0'}`,
+                          color: selectedProducts.length < 3 ? '#7c3aed' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-cubes" style={{ color: '#7c3aed', opacity: 0.8 }} />
+                        <span>Product: {getProductsPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'product' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'product' && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          left: 0,
+                          marginTop: '6px',
+                          background: '#fff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                          zIndex: 999,
+                          minWidth: '160px',
+                          padding: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px'
+                        }}>
+                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Product</div>
+                          {['ERC', 'Sleeper', 'Rail Pad'].map(prod => {
+                            const on = selectedProducts.includes(prod);
+                            return (
+                              <div
+                                key={prod}
+                                onClick={() => toggleFilterOption(prod, selectedProducts, setSelectedProducts)}
+                                className={`cm-filter-dropdown-item ${on ? 'selected product' : ''}`}
+                              >
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div style={{
+                                    width: '14px',
+                                    height: '14px',
+                                    borderRadius: '3px',
+                                    border: `1px solid ${on ? '#7c3aed' : '#cbd5e1'}`,
+                                    background: on ? '#7c3aed' : '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#fff',
+                                    fontSize: '9px'
+                                  }}>
+                                    {on && <i className="fa-solid fa-check" />}
+                                  </div>
+                                  {prod}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Vendor Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => {
+                          setOpenDropdown(openDropdown === 'vendor' ? null : 'vendor');
+                          setVendorSearchQuery('');
+                        }}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedVendors.length < INITIAL_VENDORS.length ? '#fffbeb' : '#fff',
+                          border: `1px solid ${selectedVendors.length < INITIAL_VENDORS.length ? '#fde68a' : '#e2e8f0'}`,
+                          color: selectedVendors.length < INITIAL_VENDORS.length ? '#b45309' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-industry" style={{ color: '#d97706', opacity: 0.8 }} />
+                        <span>Vendor: {getVendorsPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'vendor' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'vendor' && (() => {
+                        const filteredVendors = dynamicFilterOptions.vendors.filter(v =>
+                          (v || '').toLowerCase().includes(vendorSearchQuery.toLowerCase())
+                        );
+                        const areAllFilteredSelected = filteredVendors.length > 0 && filteredVendors.every(v => selectedVendors.includes(v));
+
+                        const handleSelectAllVendors = () => {
+                          if (areAllFilteredSelected) {
+                            // Deselect all filtered Vendors
+                            setSelectedVendors(prev => prev.filter(name => !filteredVendors.includes(name)));
+                          } else {
+                            // Select all filtered Vendors (union)
+                            setSelectedVendors(prev => {
+                              const union = new Set([...prev, ...filteredVendors]);
+                              return Array.from(union);
+                            });
+                          }
+                          setCurrentPage(1);
+                        };
+
+                        return (
+                          <div style={{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            marginTop: '6px',
+                            background: '#fff',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '8px',
+                            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                            zIndex: 999,
+                            minWidth: '240px',
+                            padding: '8px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px'
+                          }}>
+                            <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Vendor</div>
+
+                            {/* Search Input inside Dropdown */}
+                            <div style={{ padding: '2px 4px', marginBottom: '4px' }}>
+                              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                                <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '8px', color: '#94a3b8', fontSize: '10px' }} />
+                                <input
+                                  type="text"
+                                  placeholder="Search vendors..."
+                                  value={vendorSearchQuery}
+                                  onChange={(e) => setVendorSearchQuery(e.target.value)}
+                                  onClick={(e) => e.stopPropagation()} /* Prevents closing or side effects */
+                                  style={{
+                                    width: '100%',
+                                    padding: '5px 8px 5px 24px',
+                                    fontSize: '11px',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: '4px',
+                                    outline: 'none',
+                                    fontFamily: 'inherit'
+                                  }}
+                                />
+                                {vendorSearchQuery && (
+                                  <i
+                                    className="fa-solid fa-xmark"
+                                    onClick={(e) => { e.stopPropagation(); setVendorSearchQuery(''); }}
+                                    style={{ position: 'absolute', right: '8px', color: '#94a3b8', cursor: 'pointer', fontSize: '10px' }}
+                                  />
+                                )}
+                              </div>
+                            </div>
+
+                            {filteredVendors.length === 0 ? (
+                              <div style={{ padding: '8px', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
+                                No vendors found
+                              </div>
+                            ) : (
+                              <>
+                                {/* Select All Option */}
+                                <div
+                                  onClick={handleSelectAllVendors}
+                                  className={`cm-filter-dropdown-item ${areAllFilteredSelected ? 'selected vendor' : ''}`}
+                                  style={{
+                                    borderBottom: '1px solid #f1f5f9',
+                                    paddingBottom: '6px',
+                                    marginBottom: '4px',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700' }}>
+                                    <div style={{
+                                      width: '14px',
+                                      height: '14px',
+                                      borderRadius: '3px',
+                                      border: `1px solid ${areAllFilteredSelected ? '#b45309' : '#cbd5e1'}`,
+                                      background: areAllFilteredSelected ? '#b45309' : '#fff',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      color: '#fff',
+                                      fontSize: '9px'
+                                    }}>
+                                      {areAllFilteredSelected && <i className="fa-solid fa-check" />}
+                                    </div>
+                                    Select All {vendorSearchQuery && `(${filteredVendors.length})`}
+                                  </span>
+                                </div>
+
+                                {/* Filtered List */}
+                                <div style={{ maxHeight: '160px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                  {filteredVendors.map(v => {
+                                    const on = selectedVendors.includes(v);
+                                    return (
+                                      <div
+                                        key={v}
+                                        onClick={() => toggleFilterOption(v, selectedVendors, setSelectedVendors)}
+                                        className={`cm-filter-dropdown-item ${on ? 'selected vendor' : ''}`}
+                                      >
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                          <div style={{
+                                            width: '14px',
+                                            height: '14px',
+                                            borderRadius: '3px',
+                                            border: `1px solid ${on ? '#b45309' : '#cbd5e1'}`,
+                                            background: on ? '#b45309' : '#fff',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            color: '#fff',
+                                            fontSize: '9px'
+                                          }}>
+                                            {on && <i className="fa-solid fa-check" />}
+                                          </div>
+                                          {v}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Stage Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === 'stage' ? null : 'stage')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: selectedStages.length < 3 ? '#fff7ed' : '#fff',
+                          border: `1px solid ${selectedStages.length < 3 ? '#fed7aa' : '#e2e8f0'}`,
+                          color: selectedStages.length < 3 ? '#c2410c' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-layer-group" style={{ color: '#ea580c', opacity: 0.8 }} />
+                        <span>Stage: {getStagesPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'stage' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'stage' && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          right: 0,
+                          marginTop: '6px',
+                          background: '#fff',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                          zIndex: 999,
+                          minWidth: '150px',
+                          padding: '8px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '4px'
+                        }}>
+                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Stage</div>
+                          {dynamicFilterOptions.stages.map(stg => {
+                            const on = selectedStages.includes(stg);
+                            return (
+                              <div
+                                key={stg}
+                                onClick={() => toggleFilterOption(stg, selectedStages, setSelectedStages)}
+                                className={`cm-filter-dropdown-item ${on ? 'selected stage' : ''}`}
+                              >
+                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <div style={{
+                                    width: '14px',
+                                    height: '14px',
+                                    borderRadius: '3px',
+                                    border: `1px solid ${on ? '#c2410c' : '#cbd5e1'}`,
+                                    background: on ? '#c2410c' : '#fff',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#fff',
+                                    fontSize: '9px'
+                                  }}>
+                                    {on && <i className="fa-solid fa-check" />}
+                                  </div>
+                                  {stg}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Date Range Select */}
+                    <div style={{ position: 'relative' }}>
+                      <button
+                        onClick={() => setOpenDropdown(openDropdown === 'date' ? null : 'date')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '7px 12px',
+                          borderRadius: '6px',
+                          background: (startDate || endDate) ? '#fef2f2' : '#fff',
+                          border: `1px solid ${(startDate || endDate) ? '#fca5a5' : '#e2e8f0'}`,
+                          color: (startDate || endDate) ? '#991b1b' : '#4b5563',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s'
+                        }}
+                      >
+                        <i className="fa-solid fa-calendar-days" style={{ color: '#ef4444', opacity: 0.8 }} />
+                        <span>Dates: {getDatesPreview()}</span>
+                        <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'date' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      </button>
+
+                      {openDropdown === 'date' && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '100%',
+                          right: 0,
                           marginTop: '6px',
                           background: '#fff',
                           border: '1px solid #e2e8f0',
@@ -3879,893 +4344,428 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
                           zIndex: 999,
                           minWidth: '220px',
-                          padding: '8px',
+                          padding: '12px',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: '4px'
+                          gap: '8px'
                         }}>
-                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Engineer</div>
+                          <div style={{ fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Date Range</div>
 
-                          {/* Search Input inside Dropdown */}
-                          <div style={{ padding: '2px 4px', marginBottom: '4px' }}>
-                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                              <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '8px', color: '#94a3b8', fontSize: '10px' }} />
-                              <input
-                                type="text"
-                                placeholder="Search engineers..."
-                                value={ieSearchQuery}
-                                onChange={(e) => setIeSearchQuery(e.target.value)}
-                                onClick={(e) => e.stopPropagation()} /* Prevents closing or side effects */
-                                style={{
-                                  width: '100%',
-                                  padding: '5px 8px 5px 24px',
-                                  fontSize: '11px',
-                                  border: '1px solid #cbd5e1',
-                                  borderRadius: '4px',
-                                  outline: 'none',
-                                  fontFamily: 'inherit'
-                                }}
-                              />
-                              {ieSearchQuery && (
-                                <i
-                                  className="fa-solid fa-xmark"
-                                  onClick={(e) => { e.stopPropagation(); setIeSearchQuery(''); }}
-                                  style={{ position: 'absolute', right: '8px', color: '#94a3b8', cursor: 'pointer', fontSize: '10px' }}
-                                />
-                              )}
-                            </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '10px', fontWeight: '600', color: '#4b5563' }}>Start Date</label>
+                            <input
+                              type="date"
+                              value={startDate}
+                              onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
+                              style={{ padding: '6px', fontSize: '11px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#1a2e1a', outline: 'none', width: '100%', fontFamily: 'inherit' }}
+                            />
                           </div>
 
-                          {filteredIEs.length === 0 ? (
-                            <div style={{ padding: '8px', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
-                              No engineers found
-                            </div>
-                          ) : (
-                            <>
-                              {/* Select All Option */}
-                              <div
-                                onClick={handleSelectAllIEs}
-                                className={`cm-filter-dropdown-item ${areAllFilteredSelected ? 'selected ie' : ''}`}
-                                style={{
-                                  borderBottom: '1px solid #f1f5f9',
-                                  paddingBottom: '6px',
-                                  marginBottom: '4px',
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700' }}>
-                                  <div style={{
-                                    width: '14px',
-                                    height: '14px',
-                                    borderRadius: '3px',
-                                    border: `1px solid ${areAllFilteredSelected ? '#1d4ed8' : '#cbd5e1'}`,
-                                    background: areAllFilteredSelected ? '#1d4ed8' : '#fff',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: '#fff',
-                                    fontSize: '9px'
-                                  }}>
-                                    {areAllFilteredSelected && <i className="fa-solid fa-check" />}
-                                  </div>
-                                  Select All {ieSearchQuery && `(${filteredIEs.length})`}
-                                </span>
-                              </div>
-
-                              {/* Filtered List */}
-                              <div style={{ maxHeight: '160px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                {filteredIEs.map(ie => {
-                                  const on = selectedIEs.includes(ie);
-                                  return (
-                                    <div
-                                      key={ie}
-                                      onClick={() => toggleFilterOption(ie, selectedIEs, setSelectedIEs)}
-                                      className={`cm-filter-dropdown-item ${on ? 'selected ie' : ''}`}
-                                    >
-                                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <div style={{
-                                          width: '14px',
-                                          height: '14px',
-                                          borderRadius: '3px',
-                                          border: `1px solid ${on ? '#1d4ed8' : '#cbd5e1'}`,
-                                          background: on ? '#1d4ed8' : '#fff',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          color: '#fff',
-                                          fontSize: '9px'
-                                        }}>
-                                          {on && <i className="fa-solid fa-check" />}
-                                        </div>
-                                        {ie}
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
-
-                  {/* Product Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => setOpenDropdown(openDropdown === 'product' ? null : 'product')}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: selectedProducts.length < 3 ? '#faf5ff' : '#fff',
-                        border: `1px solid ${selectedProducts.length < 3 ? '#e9d5ff' : '#e2e8f0'}`,
-                        color: selectedProducts.length < 3 ? '#7c3aed' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-cubes" style={{ color: '#7c3aed', opacity: 0.8 }} />
-                      <span>Product: {getProductsPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'product' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
-
-                    {openDropdown === 'product' && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        marginTop: '6px',
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                        zIndex: 999,
-                        minWidth: '160px',
-                        padding: '8px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px'
-                      }}>
-                        <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Product</div>
-                        {['ERC', 'Sleeper', 'Rail Pad'].map(prod => {
-                          const on = selectedProducts.includes(prod);
-                          return (
-                            <div
-                              key={prod}
-                              onClick={() => toggleFilterOption(prod, selectedProducts, setSelectedProducts)}
-                              className={`cm-filter-dropdown-item ${on ? 'selected product' : ''}`}
-                            >
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <div style={{
-                                  width: '14px',
-                                  height: '14px',
-                                  borderRadius: '3px',
-                                  border: `1px solid ${on ? '#7c3aed' : '#cbd5e1'}`,
-                                  background: on ? '#7c3aed' : '#fff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: '#fff',
-                                  fontSize: '9px'
-                                }}>
-                                  {on && <i className="fa-solid fa-check" />}
-                                </div>
-                                {prod}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Vendor Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => {
-                        setOpenDropdown(openDropdown === 'vendor' ? null : 'vendor');
-                        setVendorSearchQuery('');
-                      }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: selectedVendors.length < INITIAL_VENDORS.length ? '#fffbeb' : '#fff',
-                        border: `1px solid ${selectedVendors.length < INITIAL_VENDORS.length ? '#fde68a' : '#e2e8f0'}`,
-                        color: selectedVendors.length < INITIAL_VENDORS.length ? '#b45309' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-industry" style={{ color: '#d97706', opacity: 0.8 }} />
-                      <span>Vendor: {getVendorsPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'vendor' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
-
-                    {openDropdown === 'vendor' && (() => {
-                      const filteredVendors = dynamicFilterOptions.vendors.filter(v =>
-                        (v || '').toLowerCase().includes(vendorSearchQuery.toLowerCase())
-                      );
-                      const areAllFilteredSelected = filteredVendors.length > 0 && filteredVendors.every(v => selectedVendors.includes(v));
-
-                      const handleSelectAllVendors = () => {
-                        if (areAllFilteredSelected) {
-                          // Deselect all filtered Vendors
-                          setSelectedVendors(prev => prev.filter(name => !filteredVendors.includes(name)));
-                        } else {
-                          // Select all filtered Vendors (union)
-                          setSelectedVendors(prev => {
-                            const union = new Set([...prev, ...filteredVendors]);
-                            return Array.from(union);
-                          });
-                        }
-                        setCurrentPage(1);
-                      };
-
-                      return (
-                        <div style={{
-                          position: 'absolute',
-                          top: '100%',
-                          left: 0,
-                          marginTop: '6px',
-                          background: '#fff',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '8px',
-                          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                          zIndex: 999,
-                          minWidth: '240px',
-                          padding: '8px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '4px'
-                        }}>
-                          <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Vendor</div>
-
-                          {/* Search Input inside Dropdown */}
-                          <div style={{ padding: '2px 4px', marginBottom: '4px' }}>
-                            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                              <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '8px', color: '#94a3b8', fontSize: '10px' }} />
-                              <input
-                                type="text"
-                                placeholder="Search vendors..."
-                                value={vendorSearchQuery}
-                                onChange={(e) => setVendorSearchQuery(e.target.value)}
-                                onClick={(e) => e.stopPropagation()} /* Prevents closing or side effects */
-                                style={{
-                                  width: '100%',
-                                  padding: '5px 8px 5px 24px',
-                                  fontSize: '11px',
-                                  border: '1px solid #cbd5e1',
-                                  borderRadius: '4px',
-                                  outline: 'none',
-                                  fontFamily: 'inherit'
-                                }}
-                              />
-                              {vendorSearchQuery && (
-                                <i
-                                  className="fa-solid fa-xmark"
-                                  onClick={(e) => { e.stopPropagation(); setVendorSearchQuery(''); }}
-                                  style={{ position: 'absolute', right: '8px', color: '#94a3b8', cursor: 'pointer', fontSize: '10px' }}
-                                />
-                              )}
-                            </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '10px', fontWeight: '600', color: '#4b5563' }}>End Date</label>
+                            <input
+                              type="date"
+                              value={endDate}
+                              onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
+                              style={{ padding: '6px', fontSize: '11px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#1a2e1a', outline: 'none', width: '100%', fontFamily: 'inherit' }}
+                            />
                           </div>
 
-                          {filteredVendors.length === 0 ? (
-                            <div style={{ padding: '8px', fontSize: '11px', color: '#94a3b8', textAlign: 'center' }}>
-                              No vendors found
-                            </div>
-                          ) : (
-                            <>
-                              {/* Select All Option */}
-                              <div
-                                onClick={handleSelectAllVendors}
-                                className={`cm-filter-dropdown-item ${areAllFilteredSelected ? 'selected vendor' : ''}`}
-                                style={{
-                                  borderBottom: '1px solid #f1f5f9',
-                                  paddingBottom: '6px',
-                                  marginBottom: '4px',
-                                  cursor: 'pointer'
-                                }}
-                              >
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700' }}>
-                                  <div style={{
-                                    width: '14px',
-                                    height: '14px',
-                                    borderRadius: '3px',
-                                    border: `1px solid ${areAllFilteredSelected ? '#b45309' : '#cbd5e1'}`,
-                                    background: areAllFilteredSelected ? '#b45309' : '#fff',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    color: '#fff',
-                                    fontSize: '9px'
-                                  }}>
-                                    {areAllFilteredSelected && <i className="fa-solid fa-check" />}
-                                  </div>
-                                  Select All {vendorSearchQuery && `(${filteredVendors.length})`}
-                                </span>
-                              </div>
-
-                              {/* Filtered List */}
-                              <div style={{ maxHeight: '160px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                {filteredVendors.map(v => {
-                                  const on = selectedVendors.includes(v);
-                                  return (
-                                    <div
-                                      key={v}
-                                      onClick={() => toggleFilterOption(v, selectedVendors, setSelectedVendors)}
-                                      className={`cm-filter-dropdown-item ${on ? 'selected vendor' : ''}`}
-                                    >
-                                      <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <div style={{
-                                          width: '14px',
-                                          height: '14px',
-                                          borderRadius: '3px',
-                                          border: `1px solid ${on ? '#b45309' : '#cbd5e1'}`,
-                                          background: on ? '#b45309' : '#fff',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          color: '#fff',
-                                          fontSize: '9px'
-                                        }}>
-                                          {on && <i className="fa-solid fa-check" />}
-                                        </div>
-                                        {v}
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            </>
+                          {(startDate || endDate) && (
+                            <button
+                              onClick={() => { setStartDate(''); setEndDate(''); setCurrentPage(1); }}
+                              style={{
+                                marginTop: '4px',
+                                padding: '6px',
+                                background: '#fef2f2',
+                                border: '1px solid #fee2e2',
+                                borderRadius: '4px',
+                                color: '#ef4444',
+                                fontSize: '10px',
+                                fontWeight: '600',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Clear Dates
+                            </button>
                           )}
                         </div>
-                      );
-                    })()}
-                  </div>
+                      )}
+                    </div>
 
-                  {/* Stage Select */}
-                  <div style={{ position: 'relative' }}>
+                    {/* Reset Button */}
                     <button
-                      onClick={() => setOpenDropdown(openDropdown === 'stage' ? null : 'stage')}
+                      onClick={handleResetFilters}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '6px',
                         padding: '7px 12px',
                         borderRadius: '6px',
-                        background: selectedStages.length < 3 ? '#fff7ed' : '#fff',
-                        border: `1px solid ${selectedStages.length < 3 ? '#fed7aa' : '#e2e8f0'}`,
-                        color: selectedStages.length < 3 ? '#c2410c' : '#4b5563',
+                        background: '#fff',
+                        border: '1px solid #e2e8f0',
+                        color: '#ef4444',
                         fontSize: '11px',
                         fontWeight: '600',
                         cursor: 'pointer',
                         transition: 'all 0.15s'
                       }}
+                      className="filter-reset-btn"
                     >
-                      <i className="fa-solid fa-layer-group" style={{ color: '#ea580c', opacity: 0.8 }} />
-                      <span>Stage: {getStagesPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'stage' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                      <i className="fa-solid fa-rotate-left" style={{ fontSize: '10px' }} />
+                      <span>Reset</span>
                     </button>
 
-                    {openDropdown === 'stage' && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        right: 0,
-                        marginTop: '6px',
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                        zIndex: 999,
-                        minWidth: '150px',
-                        padding: '8px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '4px'
-                      }}>
-                        <div style={{ padding: '4px 8px', fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Stage</div>
-                        {dynamicFilterOptions.stages.map(stg => {
-                          const on = selectedStages.includes(stg);
-                          return (
-                            <div
-                              key={stg}
-                              onClick={() => toggleFilterOption(stg, selectedStages, setSelectedStages)}
-                              className={`cm-filter-dropdown-item ${on ? 'selected stage' : ''}`}
-                            >
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <div style={{
-                                  width: '14px',
-                                  height: '14px',
-                                  borderRadius: '3px',
-                                  border: `1px solid ${on ? '#c2410c' : '#cbd5e1'}`,
-                                  background: on ? '#c2410c' : '#fff',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  color: '#fff',
-                                  fontSize: '9px'
-                                }}>
-                                  {on && <i className="fa-solid fa-check" />}
-                                </div>
-                                {stg}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Date Range Select */}
-                  <div style={{ position: 'relative' }}>
-                    <button
-                      onClick={() => setOpenDropdown(openDropdown === 'date' ? null : 'date')}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '7px 12px',
-                        borderRadius: '6px',
-                        background: (startDate || endDate) ? '#fef2f2' : '#fff',
-                        border: `1px solid ${(startDate || endDate) ? '#fca5a5' : '#e2e8f0'}`,
-                        color: (startDate || endDate) ? '#991b1b' : '#4b5563',
-                        fontSize: '11px',
-                        fontWeight: '600',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s'
-                      }}
-                    >
-                      <i className="fa-solid fa-calendar-days" style={{ color: '#ef4444', opacity: 0.8 }} />
-                      <span>Dates: {getDatesPreview()}</span>
-                      <i className="fa-solid fa-chevron-down" style={{ fontSize: '9px', opacity: 0.7, transform: openDropdown === 'date' ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                    </button>
-
-                    {openDropdown === 'date' && (
-                      <div style={{
-                        position: 'absolute',
-                        top: '100%',
-                        right: 0,
-                        marginTop: '6px',
-                        background: '#fff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-                        zIndex: 999,
-                        minWidth: '220px',
-                        padding: '12px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '8px'
-                      }}>
-                        <div style={{ fontSize: '9px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Filter by Date Range</div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <label style={{ fontSize: '10px', fontWeight: '600', color: '#4b5563' }}>Start Date</label>
-                          <input
-                            type="date"
-                            value={startDate}
-                            onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
-                            style={{ padding: '6px', fontSize: '11px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#1a2e1a', outline: 'none', width: '100%', fontFamily: 'inherit' }}
-                          />
-                        </div>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <label style={{ fontSize: '10px', fontWeight: '600', color: '#4b5563' }}>End Date</label>
-                          <input
-                            type="date"
-                            value={endDate}
-                            onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
-                            style={{ padding: '6px', fontSize: '11px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#1a2e1a', outline: 'none', width: '100%', fontFamily: 'inherit' }}
-                          />
-                        </div>
-
-                        {(startDate || endDate) && (
-                          <button
-                            onClick={() => { setStartDate(''); setEndDate(''); setCurrentPage(1); }}
-                            style={{
-                              marginTop: '4px',
-                              padding: '6px',
-                              background: '#fef2f2',
-                              border: '1px solid #fee2e2',
-                              borderRadius: '4px',
-                              color: '#ef4444',
-                              fontSize: '10px',
-                              fontWeight: '600',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Clear Dates
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Reset Button */}
-                  <button
-                    onClick={handleResetFilters}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '7px 12px',
-                      borderRadius: '6px',
-                      background: '#fff',
-                      border: '1px solid #e2e8f0',
-                      color: '#ef4444',
-                      fontSize: '11px',
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s'
-                    }}
-                    className="filter-reset-btn"
-                  >
-                    <i className="fa-solid fa-rotate-left" style={{ fontSize: '10px' }} />
-                    <span>Reset</span>
-                  </button>
-
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Date Range Picker - Show only for Call Monitoring */}
-        {activeTab === 'Call Monitoring' && (
-          <div style={{ marginBottom: '10px', display: 'flex' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '16px', background: '#fff', padding: '10px 20px', borderRadius: '12px', border: '1px solid #bbf7d0', width: 'fit-content' }}>
-              <span style={{ fontWeight: '700', color: '#166534', fontSize: '13px' }}>FROM</span>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
-                  style={{ padding: '8px 12px', borderRadius: '8px', border: 'none', background: '#f0fdf4', color: '#166534', fontSize: '14px', outline: 'none', cursor: 'pointer', fontWeight: '500' }}
-                />
-              </div>
-              <span style={{ fontWeight: '700', color: '#166534', fontSize: '13px' }}>TO</span>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
-                  style={{ padding: '8px 12px', borderRadius: '8px', border: 'none', background: '#f0fdf4', color: '#166534', fontSize: '14px', outline: 'none', cursor: 'pointer', fontWeight: '500' }}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {((activeTab === 'Dashboard' && activeCallFilter !== null) || activeTab === 'Call Monitoring') && (
-          <>
-            {/* Calls Table Section */}
-            <section className="cm-list-card">
-              <div className="cm-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div className="cm-list-info">
-                  <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#166534', margin: 0 }}>
-                    Inspection Calls Details List
-                    <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#4b6b4b', marginLeft: '8px' }}>
-                      ({!activeCallFilter ? 'All Calls' : activeCallFilter === 'all' ? 'All Calls' : `${activeCallFilter.toUpperCase().replace('_', ' ')}`})
-                    </span>
-                  </h3>
-                  <span className="cm-list-count-badge">
-                    {sortedCalls.length} of {calls.length} entries
-                  </span>
-                </div>
-
-                {/* Table Header Global Search Bar */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  {selectedCallObjects.length === 0 && eligibleFilteredCalls.length > 0 && (
-                    <button
-                      type="button"
-                      className="cm-bulk-toolbar-link"
-                      onClick={toggleSelectAllPageCalls}
-                      title="Select all eligible calls on this page for assignment / reassignment"
-                    >
-                      <i className="fa-regular fa-square-check" style={{ marginRight: '5px', color: '#166534' }} />
-                      Select Page ({eligiblePageCalls.length})
-                    </button>
-                  )}
-                  <div style={{ position: 'relative', width: '340px' }}>
-                    <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#166534', fontSize: '13px', opacity: 0.7 }} />
-                    <input
-                      type="text"
-                      placeholder="Search in table..."
-                      value={searchQuery}
-                      onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                      style={{
-                        width: '100%',
-                        padding: '8px 12px 8px 32px',
-                        borderRadius: '6px',
-                        border: '1px solid #bbf7d0',
-                        background: '#fff',
-                        fontSize: '13px',
-                        color: '#1a2e1a',
-                        outline: 'none',
-                        fontFamily: 'inherit',
-                        transition: 'border-color 0.15s ease'
-                      }}
-                    />
-                    {searchQuery && (
-                      <i
-                        className="fa-solid fa-xmark"
-                        onClick={() => setSearchQuery('')}
-                        style={{ position: 'absolute', right: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '13px', cursor: 'pointer' }}
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Sticky Bulk Assign / Reassign Action Toolbar */}
-              {selectedCallObjects.length > 0 && (
-                <div className="cm-bulk-toolbar">
-                  <div className="cm-bulk-toolbar-left">
-                    <span className="cm-bulk-selected-badge">
-                      <i className="fa-solid fa-check-double" />
-                      {selectedCallObjects.length} call{selectedCallObjects.length === 1 ? '' : 's'} selected
-                    </span>
-                    {eligibleFilteredCalls.length > eligiblePageCalls.length && selectedCallObjects.length < eligibleFilteredCalls.length && (
-                      <button
-                        type="button"
-                        className="cm-bulk-toolbar-link"
-                        onClick={selectAllFilteredEligibleCalls}
-                      >
-                        Select all {eligibleFilteredCalls.length} filtered eligible calls
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="cm-bulk-toolbar-link"
-                      onClick={clearSelectedCalls}
-                    >
-                      Clear selection
-                    </button>
-                  </div>
-                  <div className="cm-bulk-toolbar-right">
-                    <button
-                      type="button"
-                      className="cm-bulk-assign-cta"
-                      onClick={handleOpenBulkAssignModal}
-                    >
-                      <i className="fa-solid fa-user-pen" />
-                      <span>Assign / Reassign IE ({selectedCallObjects.length})</span>
-                    </button>
                   </div>
                 </div>
               )}
+            </section>
+          )}
 
-              <div className="cm-table-wrapper">
-                <table className="cm-table">
-                  <thead>
-                    <tr>
-                      <th className="cm-checkbox-col" title="Select eligible calls on this page">
-                        <input
-                          ref={pageHeaderCheckboxRef}
-                          type="checkbox"
-                          className="cm-row-checkbox"
-                          checked={areAllPageEligibleSelected}
-                          disabled={eligiblePageCalls.length === 0}
-                          onChange={toggleSelectAllPageCalls}
-                          aria-label="Select all eligible calls on page"
+          {/* Date Range Picker - Show only for Call Monitoring */}
+          {activeTab === 'Call Monitoring' && (
+            <div style={{ marginBottom: '10px', display: 'flex' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '16px', background: '#fff', padding: '10px 20px', borderRadius: '12px', border: '1px solid #bbf7d0', width: 'fit-content' }}>
+                <span style={{ fontWeight: '700', color: '#166534', fontSize: '13px' }}>FROM</span>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => { setStartDate(e.target.value); setCurrentPage(1); }}
+                    style={{ padding: '8px 12px', borderRadius: '8px', border: 'none', background: '#f0fdf4', color: '#166534', fontSize: '14px', outline: 'none', cursor: 'pointer', fontWeight: '500' }}
+                  />
+                </div>
+                <span style={{ fontWeight: '700', color: '#166534', fontSize: '13px' }}>TO</span>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => { setEndDate(e.target.value); setCurrentPage(1); }}
+                    style={{ padding: '8px 12px', borderRadius: '8px', border: 'none', background: '#f0fdf4', color: '#166534', fontSize: '14px', outline: 'none', cursor: 'pointer', fontWeight: '500' }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {((activeTab === 'Dashboard' && activeCallFilter !== null) || activeTab === 'Call Monitoring') && (
+            <>
+              {/* Calls Table Section */}
+              <section className="cm-list-card">
+                <div className="cm-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="cm-list-info">
+                    <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#166534', margin: 0 }}>
+                      Inspection Calls Details List
+                      <span style={{ fontSize: '12px', fontWeight: 'normal', color: '#4b6b4b', marginLeft: '8px' }}>
+                        ({!activeCallFilter ? 'All Calls' : activeCallFilter === 'all' ? 'All Calls' : `${activeCallFilter.toUpperCase().replace('_', ' ')}`})
+                      </span>
+                    </h3>
+                    <span className="cm-list-count-badge">
+                      {sortedCalls.length} of {calls.length} entries
+                    </span>
+                  </div>
+
+                  {/* Table Header Global Search Bar */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    {selectedCallObjects.length === 0 && eligibleFilteredCalls.length > 0 && (
+                      <button
+                        type="button"
+                        className="cm-bulk-toolbar-link"
+                        onClick={toggleSelectAllPageCalls}
+                        title="Select all eligible calls on this page for assignment / reassignment"
+                      >
+                        <i className="fa-regular fa-square-check" style={{ marginRight: '5px', color: '#166534' }} />
+                        Select Page ({eligiblePageCalls.length})
+                      </button>
+                    )}
+                    <div style={{ position: 'relative', width: '340px' }}>
+                      <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#166534', fontSize: '13px', opacity: 0.7 }} />
+                      <input
+                        type="text"
+                        placeholder="Search in table..."
+                        value={searchQuery}
+                        onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                        style={{
+                          width: '100%',
+                          padding: '8px 12px 8px 32px',
+                          borderRadius: '6px',
+                          border: '1px solid #bbf7d0',
+                          background: '#fff',
+                          fontSize: '13px',
+                          color: '#1a2e1a',
+                          outline: 'none',
+                          fontFamily: 'inherit',
+                          transition: 'border-color 0.15s ease'
+                        }}
+                      />
+                      {searchQuery && (
+                        <i
+                          className="fa-solid fa-xmark"
+                          onClick={() => setSearchQuery('')}
+                          style={{ position: 'absolute', right: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', fontSize: '13px', cursor: 'pointer' }}
                         />
-                      </th>
-                      <th className="sortable" style={{ whiteSpace: 'nowrap' }} onClick={() => handleSort('callNumber')}>
-                        Call Number {renderCallSortIcon('callNumber')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('poNumber')}>
-                        PO Number {renderCallSortIcon('poNumber')}
-                      </th>
-                      <th className="sortable" style={{ minWidth: '130px' }} onClick={() => handleSort('dpDate')}>
-                        DP Date &amp; Ext. DP Date {renderCallSortIcon('dpDate')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('vendorName')}>
-                        Vendor Name {renderCallSortIcon('vendorName')}
-                      </th>
-                      <th className="sortable" style={{ minWidth: '140px' }} onClick={() => handleSort('desiredInspectionDate')}>
-                        Desired Inspection Date &amp; Call Date {renderCallSortIcon('desiredInspectionDate')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('ieName')}>
-                        IE Name {renderCallSortIcon('ieName')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('cmName')}>
-                        CM Name {renderCallSortIcon('cmName')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('status')}>
-                        Status {renderCallSortIcon('status')}
-                      </th>
-                      <th className="sortable" onClick={() => handleSort('documents')}>
-                        Documents {renderCallSortIcon('documents')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {showKpiSkeleton ? (
-                      // Skeleton rows while the first load is in progress (instead of "No matching calls")
-                      Array.from({ length: 6 }).map((_, i) => (
-                        <tr key={`sk-${i}`} className="cm-skeleton-row">
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Sticky Bulk Assign / Reassign Action Toolbar */}
+                {selectedCallObjects.length > 0 && (
+                  <div className="cm-bulk-toolbar">
+                    <div className="cm-bulk-toolbar-left">
+                      <span className="cm-bulk-selected-badge">
+                        <i className="fa-solid fa-check-double" />
+                        {selectedCallObjects.length} call{selectedCallObjects.length === 1 ? '' : 's'} selected
+                      </span>
+                      {eligibleFilteredCalls.length > eligiblePageCalls.length && selectedCallObjects.length < eligibleFilteredCalls.length && (
+                        <button
+                          type="button"
+                          className="cm-bulk-toolbar-link"
+                          onClick={selectAllFilteredEligibleCalls}
+                        >
+                          Select all {eligibleFilteredCalls.length} filtered eligible calls
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="cm-bulk-toolbar-link"
+                        onClick={clearSelectedCalls}
+                      >
+                        Clear selection
+                      </button>
+                    </div>
+                    <div className="cm-bulk-toolbar-right">
+                      <button
+                        type="button"
+                        className="cm-bulk-assign-cta"
+                        onClick={handleOpenBulkAssignModal}
+                      >
+                        <i className="fa-solid fa-user-pen" />
+                        <span>Assign / Reassign IE ({selectedCallObjects.length})</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="cm-table-wrapper">
+                  <table className="cm-table">
+                    <thead>
+                      <tr>
+                        <th className="cm-checkbox-col" title="Select eligible calls on this page">
+                          <input
+                            ref={pageHeaderCheckboxRef}
+                            type="checkbox"
+                            className="cm-row-checkbox"
+                            checked={areAllPageEligibleSelected}
+                            disabled={eligiblePageCalls.length === 0}
+                            onChange={toggleSelectAllPageCalls}
+                            aria-label="Select all eligible calls on page"
+                          />
+                        </th>
+                        <th className="sortable" style={{ whiteSpace: 'nowrap' }} onClick={() => handleSort('callNumber')}>
+                          Call Number {renderCallSortIcon('callNumber')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('poNumber')}>
+                          PO Number {renderCallSortIcon('poNumber')}
+                        </th>
+                        <th className="sortable" style={{ minWidth: '130px' }} onClick={() => handleSort('dpDate')}>
+                          DP Date &amp; Ext. DP Date {renderCallSortIcon('dpDate')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('vendorName')}>
+                          Vendor Name {renderCallSortIcon('vendorName')}
+                        </th>
+                        <th className="sortable" style={{ minWidth: '140px' }} onClick={() => handleSort('desiredInspectionDate')}>
+                          Desired Inspection Date &amp; Call Date {renderCallSortIcon('desiredInspectionDate')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('ieName')}>
+                          IE Name {renderCallSortIcon('ieName')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('cmName')}>
+                          CM Name {renderCallSortIcon('cmName')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('status')}>
+                          Status {renderCallSortIcon('status')}
+                        </th>
+                        <th className="sortable" onClick={() => handleSort('documents')}>
+                          Documents {renderCallSortIcon('documents')}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {showKpiSkeleton ? (
+                        // Skeleton rows while the first load is in progress (instead of "No matching calls")
+                        Array.from({ length: 6 }).map((_, i) => (
+                          <tr key={`sk-${i}`} className="cm-skeleton-row">
                             <td colSpan="10"><span className="cm-skeleton cm-skeleton-line" /></td>
-                        </tr>
-                      ))
-                    ) : paginatedCalls.length > 0 ? (
-                      paginatedCalls.flatMap((call) => {
-                        const ies = call.ieName ? call.ieName.split(',').map(ie => ie.trim()) : ['Unassigned'];
-                        const isEligibleForAssign = isCallEligibleForCmAssign(call);
-                        const isRowSelected = isEligibleForAssign && selectedCallNumbers.includes(call.callNumber);
-                        return ies.map((singleIeName, ieIndex) => {
-                          // Concatenated status is formatted cleanly without a trailing hyphen when subStatus is blank
-                          const concatenatedStatus = call.subStatus ? `${call.status}-${call.subStatus}` : call.status;
+                          </tr>
+                        ))
+                      ) : paginatedCalls.length > 0 ? (
+                        paginatedCalls.flatMap((call) => {
+                          const ies = call.ieName ? call.ieName.split(',').map(ie => ie.trim()) : ['Unassigned'];
+                          const isEligibleForAssign = isCallEligibleForCmAssign(call);
+                          const isRowSelected = isEligibleForAssign && selectedCallNumbers.includes(call.callNumber);
+                          return ies.map((singleIeName, ieIndex) => {
+                            // Concatenated status is formatted cleanly without a trailing hyphen when subStatus is blank
+                            const concatenatedStatus = call.subStatus ? `${call.status}-${call.subStatus}` : call.status;
 
-                          let statusColor = '#3b82f6';
-                          let statusBg = 'rgba(59, 130, 246, 0.1)';
-                          if (call.status === 'Pending') {
-                            statusColor = '#d97706';
-                            statusBg = '#fef3c7';
-                          } else if (call.status === 'Under Inspection') {
-                            statusColor = '#ea580c';
-                            statusBg = '#ffedd5';
-                          } else if (call.status === 'IC Issuance Pending') {
-                            statusColor = '#ef4444';
-                            statusBg = '#fee2e2';
-                          } else if (call.status === 'Completed') {
-                            statusColor = '#15803d';
-                            statusBg = '#dcfce7';
-                          }
+                            let statusColor = '#3b82f6';
+                            let statusBg = 'rgba(59, 130, 246, 0.1)';
+                            if (call.status === 'Pending') {
+                              statusColor = '#d97706';
+                              statusBg = '#fef3c7';
+                            } else if (call.status === 'Under Inspection') {
+                              statusColor = '#ea580c';
+                              statusBg = '#ffedd5';
+                            } else if (call.status === 'IC Issuance Pending') {
+                              statusColor = '#ef4444';
+                              statusBg = '#fee2e2';
+                            } else if (call.status === 'Completed') {
+                              statusColor = '#15803d';
+                              statusBg = '#dcfce7';
+                            }
 
-                          const overdueFlag = isOverdue(call);
+                            const overdueFlag = isOverdue(call);
 
-                          return (
-                            <tr
-                              key={`${call.id}-${ieIndex}`}
-                              className={isRowSelected ? 'cm-row-selected' : ''}
-                              style={{ background: overdueFlag ? '#fef2f2' : '' }}
-                            >
-                              {/* 0. Selection Checkbox */}
-                              <td className="cm-checkbox-col">
-                                <input
-                                  type="checkbox"
-                                  className="cm-row-checkbox"
-                                  checked={isRowSelected}
-                                  disabled={!isEligibleForAssign}
-                                  title={
-                                    !isEligibleForAssign
-                                      ? `Cannot assign/reassign calls in "${call.status || 'completed'}" status`
-                                      : isRowSelected
-                                        ? `Deselect ${call.callNumber}`
-                                        : `Select ${call.callNumber} for assignment / reassignment`
-                                  }
-                                  onChange={() => toggleCallSelection(call.callNumber)}
-                                  aria-label={`Select call ${call.callNumber}`}
-                                />
-                              </td>
+                            return (
+                              <tr
+                                key={`${call.id}-${ieIndex}`}
+                                className={isRowSelected ? 'cm-row-selected' : ''}
+                                style={{ background: overdueFlag ? '#fef2f2' : '' }}
+                              >
+                                {/* 0. Selection Checkbox */}
+                                <td className="cm-checkbox-col">
+                                  <input
+                                    type="checkbox"
+                                    className="cm-row-checkbox"
+                                    checked={isRowSelected}
+                                    disabled={!isEligibleForAssign}
+                                    title={
+                                      !isEligibleForAssign
+                                        ? `Cannot assign/reassign calls in "${call.status || 'completed'}" status`
+                                        : isRowSelected
+                                          ? `Deselect ${call.callNumber}`
+                                          : `Select ${call.callNumber} for assignment / reassignment`
+                                    }
+                                    onChange={() => toggleCallSelection(call.callNumber)}
+                                    aria-label={`Select call ${call.callNumber}`}
+                                  />
+                                </td>
 
-                              {/* 1. Call Number */}
-                              <td style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
-                                {call.callNumber}
-                                {overdueFlag && <span style={{ color: '#ef4444', marginLeft: '4px' }} title="Overdue Warning">⚠️</span>}
-                              </td>
+                                {/* 1. Call Number */}
+                                <td style={{ fontWeight: 'bold', whiteSpace: 'nowrap' }}>
+                                  {call.callNumber}
+                                  {overdueFlag && <span style={{ color: '#ef4444', marginLeft: '4px' }} title="Overdue Warning">⚠️</span>}
+                                </td>
 
-                              {/* 2. PO Number - hyperlink to download PO */}
-                              <td className="wrap-cell">
-                                <button
-                                  type="button"
-                                  className="cm-table-link"
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    color: '#2563eb',
-                                    textDecoration: 'underline',
-                                    cursor: 'pointer',
-                                    padding: 0,
-                                    font: 'inherit',
-                                    textAlign: 'left',
-                                    fontWeight: '600',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px'
-                                  }}
-                                  disabled={downloadingPo === call.poNumber}
-                                  title="Click to download PO document"
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    downloadCrisPoDocument(
-                                      call.poNumber,
-                                      call.pdfPath,
-                                      setDownloadingPo,
-                                      triggerNotification
-                                    );
-                                  }}
-                                >
-                                  {call.poNumber}
-                                  {downloadingPo === call.poNumber && (
-                                    <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '11px', color: '#2563eb' }} />
-                                  )}
-                                </button>
-                              </td>
-
-                              {/* 3. DP Date & Ext. DP Date */}
-                              <td className="wrap-cell cm-stacked-date-cell">
-                                <div>{formatDate(call.dpDate)}</div>
-                                {call.extDpDate && <div style={{ fontSize: '11px', color: '#4b6b4b' }}>({formatDate(call.extDpDate)})</div>}
-                              </td>
-
-                              {/* 4. Vendor Name */}
-                              <td className="vendor-cell">{call.vendorName}</td>
-
-                              {/* 5. Desired Inspection Date & Call Date */}
-                              <td className="wrap-cell cm-stacked-date-cell">
-                                <div>{formatDate(call.desiredInspectionDate)}</div>
-                                {call.callDate && <div style={{ fontSize: '11px', color: '#4b6b4b' }}>({formatDate(call.callDate)})</div>}
-                              </td>
-
-                              {/* 6. IE Name */}
-                              <td className="wrap-cell">
-                                <span>{singleIeName}</span>
-                                {isEligibleForAssign && ieIndex === 0 && (
+                                {/* 2. PO Number - hyperlink to download PO */}
+                                <td className="wrap-cell">
                                   <button
                                     type="button"
-                                    className="cm-inline-reassign-btn"
-                                    title={`Assign / Reassign IE for ${call.callNumber}`}
-                                    onClick={() => handleOpenSingleAssignModal(call)}
+                                    className="cm-table-link"
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      color: '#2563eb',
+                                      textDecoration: 'underline',
+                                      cursor: 'pointer',
+                                      padding: 0,
+                                      font: 'inherit',
+                                      textAlign: 'left',
+                                      fontWeight: '600',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '6px'
+                                    }}
+                                    disabled={downloadingPo === call.poNumber}
+                                    title="Click to download PO document"
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      downloadCrisPoDocument(
+                                        call.poNumber,
+                                        call.pdfPath,
+                                        setDownloadingPo,
+                                        triggerNotification
+                                      );
+                                    }}
                                   >
-                                    <i className="fa-solid fa-user-pen" />
+                                    {call.poNumber}
+                                    {downloadingPo === call.poNumber && (
+                                      <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '11px', color: '#2563eb' }} />
+                                    )}
                                   </button>
-                                )}
-                              </td>
+                                </td>
 
-                              {/* 7. CM Name */}
-                              <td className="wrap-cell">{call.cmName}</td>
+                                {/* 3. DP Date & Ext. DP Date */}
+                                <td className="wrap-cell cm-stacked-date-cell">
+                                  <div>{formatDate(call.dpDate)}</div>
+                                  {call.extDpDate && <div style={{ fontSize: '11px', color: '#4b6b4b' }}>({formatDate(call.extDpDate)})</div>}
+                                </td>
 
-                              {/* 8. Status */}
-                              <td>
-                                <span
-                                  className="cm-status-badge"
-                                  style={{ color: statusColor, background: statusBg, border: `1px solid ${statusColor}` }}
-                                >
-                                  {concatenatedStatus}
-                                </span>
-                              </td>
+                                {/* 4. Vendor Name */}
+                                <td className="vendor-cell">{call.vendorName}</td>
 
-                              {/* 9. Documents (Real DB documents: PO, Signed IC, Annexures) */}
-                              <td>
-                                {(() => {
-                                  const hasPo = Boolean(call.docs?.po);
-                                  const hasIc = Boolean(call.docs?.ic);
-                                  const annexCount = Number(call.annexureCount || 0);
-                                  const totalDocs = (hasPo ? 1 : 0) + (hasIc ? 1 : 0) + annexCount;
-                                  return (
-                                    <div
-                                      className="cm-doc-download-bar"
-                                      style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                                {/* 5. Desired Inspection Date & Call Date */}
+                                <td className="wrap-cell cm-stacked-date-cell">
+                                  <div>{formatDate(call.desiredInspectionDate)}</div>
+                                  {call.callDate && <div style={{ fontSize: '11px', color: '#4b6b4b' }}>({formatDate(call.callDate)})</div>}
+                                </td>
+
+                                {/* 6. IE Name */}
+                                <td className="wrap-cell">
+                                  <span>{singleIeName}</span>
+                                  {isEligibleForAssign && ieIndex === 0 && (
+                                    <button
+                                      type="button"
+                                      className="cm-inline-reassign-btn"
+                                      title={`Assign / Reassign IE for ${call.callNumber}`}
+                                      onClick={() => handleOpenSingleAssignModal(call)}
                                     >
+                                      <i className="fa-solid fa-user-pen" />
+                                    </button>
+                                  )}
+                                </td>
+
+                                {/* 7. CM Name */}
+                                <td className="wrap-cell">{call.cmName}</td>
+
+                                {/* 8. Status */}
+                                <td>
+                                  <span
+                                    className="cm-status-badge"
+                                    style={{ color: statusColor, background: statusBg, border: `1px solid ${statusColor}` }}
+                                  >
+                                    {concatenatedStatus}
+                                  </span>
+                                </td>
+
+                                {/* 9. Documents (Real DB documents: PO, Signed IC, Annexures) */}
+                                <td>
+                                  {(() => {
+                                    const hasPo = Boolean(call.docs?.po);
+                                    const hasIc = Boolean(call.docs?.ic);
+                                    const annexCount = Number(call.annexureCount || 0);
+                                    const totalDocs = (hasPo ? 1 : 0) + (hasIc ? 1 : 0) + annexCount;
+                                    return (
+                                      <div
+                                        className="cm-doc-download-bar"
+                                        style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                                      >
                                         {(() => {
                                           const isAllBusy = downloadingDocKey === `all:${call.callNumber}`;
                                           const btnStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '24px', padding: '0 8px', fontSize: '11px', fontWeight: 'bold', whiteSpace: 'nowrap', width: '100%' };
                                           return (
                                             <>
                                               {/* Download All: Call Letter + PO + Signed IC + Annexures */}
-                                      <button
-                                        type="button"
-                                        className="cm-doc-link"
+                                              <button
+                                                type="button"
+                                                className="cm-doc-link"
                                                 disabled={!call.callNumber || isAllBusy}
                                                 title={`Download Call Letter${totalDocs > 0 ? ` + ${totalDocs} document(s)` : ''}`}
                                                 onClick={() => handleDownloadAllForRow(call)}
                                                 style={{ ...btnStyle, cursor: (!call.callNumber || isAllBusy) ? 'not-allowed' : 'pointer', opacity: isAllBusy ? 0.7 : 1 }}
-                                      >
+                                              >
                                                 <span>{isAllBusy ? 'Downloading...' : 'Download All'}</span>
-                                      </button>
+                                              </button>
                                               {/* Download Individual: existing Call Documents popup */}
                                               <button
                                                 type="button"
@@ -4779,81 +4779,81 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                                             </>
                                           );
                                         })()}
-                                      {totalDocs > 0 && (
-                                        <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap', justifyContent: 'center' }}>
-                                          {hasPo && (
-                                            <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#dbeafe', color: '#1e40af', fontWeight: 600 }}>PO</span>
-                                          )}
-                                          {hasIc && (
-                                            <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontWeight: 600 }}>IC</span>
-                                          )}
-                                          {annexCount > 0 && (
-                                            <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#fef3c7', color: '#92400e', fontWeight: 600 }}>Anx {annexCount}</span>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })()}
-                              </td>
-                            </tr>
-                          );
-                        });
-                      })
-                    ) : (
-                      <tr>
+                                        {totalDocs > 0 && (
+                                          <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                            {hasPo && (
+                                              <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#dbeafe', color: '#1e40af', fontWeight: 600 }}>PO</span>
+                                            )}
+                                            {hasIc && (
+                                              <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#dcfce7', color: '#166534', fontWeight: 600 }}>IC</span>
+                                            )}
+                                            {annexCount > 0 && (
+                                              <span style={{ fontSize: '9px', padding: '1px 4px', borderRadius: '4px', background: '#fef3c7', color: '#92400e', fontWeight: 600 }}>Anx {annexCount}</span>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
+                                </td>
+                              </tr>
+                            );
+                          });
+                        })
+                      ) : (
+                        <tr>
                           <td colSpan="10">
-                          <div className="cm-empty-state">
-                            <i className="cm-empty-icon fa-solid fa-folder-open"></i>
-                            <h4>No matching inspection calls found</h4>
-                            <p>Try clearing some filters or searching with a different term.</p>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                            <div className="cm-empty-state">
+                              <i className="cm-empty-icon fa-solid fa-folder-open"></i>
+                              <h4>No matching inspection calls found</h4>
+                              <p>Try clearing some filters or searching with a different term.</p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
 
-              {/* Table Pagination */}
-              <div className="cm-pagination">
-                <div className="cm-pagination-info">
-                  Showing <b>{paginatedCalls.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b> to <b>{Math.min(currentPage * pageSize, sortedCalls.length)}</b> of <b>{sortedCalls.length}</b> inspection calls
+                {/* Table Pagination */}
+                <div className="cm-pagination">
+                  <div className="cm-pagination-info">
+                    Showing <b>{paginatedCalls.length > 0 ? (currentPage - 1) * pageSize + 1 : 0}</b> to <b>{Math.min(currentPage * pageSize, sortedCalls.length)}</b> of <b>{sortedCalls.length}</b> inspection calls
+                  </div>
+                  <div className="cm-pagination-controls">
+                    <span style={{ marginRight: '12px' }}>Rows per page:</span>
+                    <select
+                      value={pageSize}
+                      className="cm-filter-select"
+                      style={{ width: '76px', padding: '4px 8px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px' }}
+                      onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
+                    >
+                      <option value="5">5</option>
+                      <option value="10">10</option>
+                      <option value="25">25</option>
+                      <option value="50">50</option>
+                      <option value="100">100</option>
+                    </select>
+                    <button
+                      className="cm-pagination-btn"
+                      disabled={currentPage === 1}
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                    >
+                      ◀ Prev
+                    </button>
+                    <span className="cm-pagination-page">Page {currentPage} of {totalPages}</span>
+                    <button
+                      className="cm-pagination-btn"
+                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                    >
+                      Next ▶
+                    </button>
+                  </div>
                 </div>
-                <div className="cm-pagination-controls">
-                  <span style={{ marginRight: '12px' }}>Rows per page:</span>
-                  <select
-                    value={pageSize}
-                    className="cm-filter-select"
-                    style={{ width: '76px', padding: '4px 8px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px' }}
-                    onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }}
-                  >
-                    <option value="5">5</option>
-                    <option value="10">10</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                  </select>
-                  <button
-                    className="cm-pagination-btn"
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  >
-                    ◀ Prev
-                  </button>
-                  <span className="cm-pagination-page">Page {currentPage} of {totalPages}</span>
-                  <button
-                    className="cm-pagination-btn"
-                    disabled={currentPage === totalPages}
-                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  >
-                    Next ▶
-                  </button>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
         {/* 1. IE wise Call Status view */}
         {activeTab === 'IE wise Call Status' && (
@@ -4893,49 +4893,49 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           ? `Desired Date crossed by > ${overdueDatumDays} Day(s)`
                           : 'Desired Date crossed (Overdue)';
 
-                      return (
+                        return (
                           <tr key={ie.ieKey || ie.ieId || idx}>
                             <td style={{ fontWeight: 'bold' }}>{ie.ieId}</td>
                             <td style={{ fontWeight: '600', color: '#15803d' }}>{ie.ieName}</td>
-                          <td style={{ fontWeight: '600', color: pending > 0 ? '#d97706' : 'inherit' }}>
-                            {pending > 0 ? (
-                              <span
-                                className="cm-table-link"
-                                style={{ cursor: 'pointer', textDecoration: 'underline' }}
+                            <td style={{ fontWeight: '600', color: pending > 0 ? '#d97706' : 'inherit' }}>
+                              {pending > 0 ? (
+                                <span
+                                  className="cm-table-link"
+                                  style={{ cursor: 'pointer', textDecoration: 'underline' }}
                                   onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Pending', ie.pendingCalls, ie.ieKey)}
-                              >
-                                {pending}
-                              </span>
-                            ) : (
-                              pending
-                            )}
-                          </td>
-                          <td style={{ fontWeight: '600', color: underInspection > 0 ? '#ea580c' : 'inherit' }}>
-                            {underInspection > 0 ? (
-                              <span
-                                className="cm-table-link"
-                                style={{ cursor: 'pointer', textDecoration: 'underline' }}
+                                >
+                                  {pending}
+                                </span>
+                              ) : (
+                                pending
+                              )}
+                            </td>
+                            <td style={{ fontWeight: '600', color: underInspection > 0 ? '#ea580c' : 'inherit' }}>
+                              {underInspection > 0 ? (
+                                <span
+                                  className="cm-table-link"
+                                  style={{ cursor: 'pointer', textDecoration: 'underline' }}
                                   onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Under Inspection', ie.underInspectionCalls, ie.ieKey)}
-                              >
-                                {underInspection}
-                              </span>
-                            ) : (
-                              underInspection
-                            )}
-                          </td>
-                          <td style={{ fontWeight: '600', color: icPending > 0 ? '#4338ca' : 'inherit' }}>
-                            {icPending > 0 ? (
-                              <span
-                                className="cm-table-link"
-                                style={{ cursor: 'pointer', textDecoration: 'underline' }}
+                                >
+                                  {underInspection}
+                                </span>
+                              ) : (
+                                underInspection
+                              )}
+                            </td>
+                            <td style={{ fontWeight: '600', color: icPending > 0 ? '#4338ca' : 'inherit' }}>
+                              {icPending > 0 ? (
+                                <span
+                                  className="cm-table-link"
+                                  style={{ cursor: 'pointer', textDecoration: 'underline' }}
                                   onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Pending for IC', ie.icPendingCalls, ie.ieKey)}
-                              >
-                                {icPending}
-                              </span>
-                            ) : (
-                              icPending
-                            )}
-                          </td>
+                                >
+                                  {icPending}
+                                </span>
+                              ) : (
+                                icPending
+                              )}
+                            </td>
                             <td style={{ fontWeight: '600', color: closurePending > 0 ? '#6d28d9' : 'inherit' }}>
                               {closurePending > 0 ? (
                                 <span
@@ -4949,22 +4949,22 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                                 closurePending
                               )}
                             </td>
-                          <td style={{ fontWeight: 'bold', color: overdue > 0 ? '#ef4444' : 'inherit' }}>
-                            {overdue > 0 ? (
-                              <span
-                                className="cm-table-link"
-                                style={{ cursor: 'pointer', textDecoration: 'underline', color: '#ef4444' }}
+                            <td style={{ fontWeight: 'bold', color: overdue > 0 ? '#ef4444' : 'inherit' }}>
+                              {overdue > 0 ? (
+                                <span
+                                  className="cm-table-link"
+                                  style={{ cursor: 'pointer', textDecoration: 'underline', color: '#ef4444' }}
                                   onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Overdue', ie.overdueCalls, ie.ieKey)}
-                              >
-                                {overdue}
+                                >
+                                  {overdue}
                                   <span style={{ color: '#ef4444', marginLeft: '4px' }} title={overdueTip}>⚠️</span>
-                              </span>
-                            ) : (
-                              overdue
-                            )}
-                          </td>
-                        </tr>
-                      );
+                                </span>
+                              ) : (
+                                overdue
+                              )}
+                            </td>
+                          </tr>
+                        );
                       })
                     )}
                   </tbody>
@@ -4980,9 +4980,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                   rows={ieRowsPerPage}
                   onRowsChange={(r) => { setIeRowsPerPage(r); setIePage(0); }}
                 />
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
         {/* 2. IE Performance Monitoring view */}
         {activeTab === 'IE Performance Monitoring' && (
@@ -5029,42 +5029,42 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                         );
                       }
 
-                      const completedCalls = calls.filter(c => callHasIe(c, ie.ieId || ie.id, ie.ieName || ie.name) && isCompletedStatus(c));
-                      const total = completedCalls.length;
+                        const completedCalls = calls.filter(c => callHasIe(c, ie.ieId || ie.id, ie.ieName || ie.name) && isCompletedStatus(c));
+                        const total = completedCalls.length;
 
-                      const overdueAttended = completedCalls.filter(c => {
-                        const desired = new Date(c.desiredInspectionDate);
-                        const callDate = new Date(c.callDate);
-                        const diffTime = callDate - desired;
-                        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                        return diffDays > 7;
-                      }).length;
+                        const overdueAttended = completedCalls.filter(c => {
+                          const desired = new Date(c.desiredInspectionDate);
+                          const callDate = new Date(c.callDate);
+                          const diffTime = callDate - desired;
+                          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                          return diffDays > 7;
+                        }).length;
 
-                      const cancelled = completedCalls.filter(c => c.subStatus === 'Cancelled').length;
-                      const accepted = completedCalls.filter(c => c.subStatus === 'Accepted').length;
-                      const rejected = completedCalls.filter(c => c.subStatus === 'Rejected').length;
-                      const partial = completedCalls.filter(c => c.subStatus === 'Partially Accepted').length;
-                      const withheld = completedCalls.filter(c => c.subStatus === 'Withheld').length;
-                      const icIssued = completedCalls.filter(c => c.subStatus === 'IC Issued').length;
+                        const cancelled = completedCalls.filter(c => c.subStatus === 'Cancelled').length;
+                        const accepted = completedCalls.filter(c => c.subStatus === 'Accepted').length;
+                        const rejected = completedCalls.filter(c => c.subStatus === 'Rejected').length;
+                        const partial = completedCalls.filter(c => c.subStatus === 'Partially Accepted').length;
+                        const withheld = completedCalls.filter(c => c.subStatus === 'Withheld').length;
+                        const icIssued = completedCalls.filter(c => c.subStatus === 'IC Issued').length;
 
-                      return (
-                        <tr key={ie.id}>
-                          <td style={{ fontWeight: 'bold' }}>{ie.id}</td>
-                          <td style={{ fontWeight: '600', color: '#15803d' }}>{ie.name}</td>
-                          <td style={{ fontWeight: 'bold' }}>{total}</td>
-                          <td style={{ fontWeight: '600', color: overdueAttended > 0 ? '#ef4444' : 'inherit' }}>{overdueAttended}</td>
-                          <td style={{ color: cancelled > 0 ? '#64748b' : 'inherit' }}>{cancelled}</td>
-                          <td style={{ color: accepted > 0 ? '#15803d' : 'inherit', fontWeight: '500' }}>{accepted}</td>
-                          <td style={{ color: rejected > 0 ? '#ef4444' : 'inherit', fontWeight: '500' }}>{rejected}</td>
-                          <td style={{ color: partial > 0 ? '#ea580c' : 'inherit' }}>{partial}</td>
-                          <td style={{ color: withheld > 0 ? '#d97706' : 'inherit' }}>{withheld}</td>
-                          <td style={{ color: icIssued > 0 ? '#16a34a' : 'inherit', fontWeight: '600' }}>{icIssued}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        return (
+                          <tr key={ie.id}>
+                            <td style={{ fontWeight: 'bold' }}>{ie.id}</td>
+                            <td style={{ fontWeight: '600', color: '#15803d' }}>{ie.name}</td>
+                            <td style={{ fontWeight: 'bold' }}>{total}</td>
+                            <td style={{ fontWeight: '600', color: overdueAttended > 0 ? '#ef4444' : 'inherit' }}>{overdueAttended}</td>
+                            <td style={{ color: cancelled > 0 ? '#64748b' : 'inherit' }}>{cancelled}</td>
+                            <td style={{ color: accepted > 0 ? '#15803d' : 'inherit', fontWeight: '500' }}>{accepted}</td>
+                            <td style={{ color: rejected > 0 ? '#ef4444' : 'inherit', fontWeight: '500' }}>{rejected}</td>
+                            <td style={{ color: partial > 0 ? '#ea580c' : 'inherit' }}>{partial}</td>
+                            <td style={{ color: withheld > 0 ? '#d97706' : 'inherit' }}>{withheld}</td>
+                            <td style={{ color: icIssued > 0 ? '#16a34a' : 'inherit', fontWeight: '600' }}>{icIssued}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
                 <Pagination
                   currentPage={iePage}
                   totalPages={Math.max(1, Math.ceil(iePerfList.length / ieRowsPerPage))}
@@ -5075,9 +5075,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                   rows={ieRowsPerPage}
                   onRowsChange={(r) => { setIeRowsPerPage(r); setIePage(0); }}
                 />
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
           {/* RB View (SBU Head) — reuses the full Railway Board dashboard so anything new added there appears here automatically */}
           {activeTab === 'RB View' && isSbuHead && (
@@ -5088,673 +5088,579 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             </div>
           )}
 
-        {/* 3. Vendor Quality Monitoring view */}
-        {activeTab === 'Vendor Quality Monitoring' && (
-          <>
-            <div className="cm-panel-header">
-              <div className="cm-panel-title-area">
-                <h1 className="cm-panel-title">Vendor Quality Monitoring</h1>
-                <p className="cm-panel-subtitle">Comprehensive logs of vendor ratings, testing pass/rejection metrics, and alert audits.</p>
+          {/* 3. Vendor Quality Monitoring view */}
+          {activeTab === 'Vendor Quality Monitoring' && (
+            <>
+              <div className="cm-panel-header">
+                <div className="cm-panel-title-area">
+                  <h1 className="cm-panel-title">Vendor Quality Monitoring</h1>
+                  <p className="cm-panel-subtitle">Comprehensive logs of vendor ratings, testing pass/rejection metrics, and alert audits.</p>
+                </div>
               </div>
-            </div>
 
-            <section className="cm-list-card">
-              <div className="cm-table-wrapper">
-                <table className="cm-table">
-                  <thead>
-                    <tr>
-                      <th>Vendor Name</th>
-                      <th>Region Location</th>
-                      <th>Inspections Done</th>
-                      <th>Active Inspection Calls</th>
-                      <th>Rejection Rate (%)</th>
-                      <th>Process Parameter Compliance</th>
-                      <th>Quality Rating</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {INITIAL_VENDORS.map((v) => (
-                      <tr key={v.id}>
-                        <td className="vendor-cell" style={{ fontWeight: 'bold' }}>{v.name}</td>
-                        <td>{v.region}</td>
-                        <td>{v.inspections} tests</td>
-                        <td>{v.activeCalls} calls</td>
-                        <td>
-                          <span
-                            className="cm-status-badge"
-                            style={{
-                              color: v.rejectionRate > 5 ? '#ef4444' : v.rejectionRate > 2.5 ? '#ea580c' : '#15803d',
-                              background: v.rejectionRate > 5 ? '#fee2e2' : v.rejectionRate > 2.5 ? '#ffedd5' : '#dcfce7',
-                              border: v.rejectionRate > 5 ? '1px solid #ef4444' : v.rejectionRate > 2.5 ? '1px solid #ea580c' : '1px solid #15803d'
-                            }}
-                          >
-                            {v.rejectionRate}% Rejection
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <div style={{ fontSize: '11px', color: '#4b6b4b' }}>
-                              ⚡ PLC Calibration: <span style={{ color: '#15803d', fontWeight: 'bold' }}>COMPLIANT</span>
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#4b6b4b' }}>
-                              🌡️ Tempering: <span style={{ color: '#15803d', fontWeight: 'bold' }}>OK (142°C)</span>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ color: '#f59e0b', fontWeight: 'bold', fontSize: '13px' }}>
-                            {'★'.repeat(Math.floor(v.rating))}
-                            {v.rating % 1 !== 0 ? '½' : ''}
-                            <span style={{ color: '#4b6b4b', fontSize: '11px', marginLeft: '6px' }}>({v.rating})</span>
-                          </div>
-                        </td>
+              <section className="cm-list-card">
+                <div className="cm-table-wrapper">
+                  <table className="cm-table">
+                    <thead>
+                      <tr>
+                        <th>Vendor Name</th>
+                        <th>Region Location</th>
+                        <th>Inspections Done</th>
+                        <th>Active Inspection Calls</th>
+                        <th>Rejection Rate (%)</th>
+                        <th>Process Parameter Compliance</th>
+                        <th>Quality Rating</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* 4. Performance Charts View */}
-        {activeTab === 'Charts' && (
-          <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
-            <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
-              <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-
-                {/* GLOBAL PRODUCT SELECTION */}
-                <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                  <button className={`sub-tab-btn ${selectedChartsProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('ERC')}>ERC</button>
-                  <button className={`sub-tab-btn ${selectedChartsProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('Sleeper')}>Sleeper</button>
-                  <button className={`sub-tab-btn ${selectedChartsProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('Rail Pad')}>Rail Pad</button>
-                </div>
-
-                {/* CONTENT AREA */}
-                <div id="prof-content-area" style={{ width: '100%' }}>
-                  <ProfessionalCardSection
-                    activeMainCard="quality"
-                    selectedProduct={selectedChartsProduct}
-                    setSelectedProduct={setSelectedChartsProduct}
-                    fromDate={chartsFromDate}
-                    toDate={chartsToDate}
-                    setFromDate={setChartsFromDate}
-                    setToDate={setChartsToDate}
-                    qualityRejectionData={qQualityRejectionData}
-                    manufacturerRejectionData={qManufacturerRejectionData}
-                    stepWiseRejectionData={qStepWiseRejectionData}
-                    processPerformanceData={qProcessPerformanceData}
-                    paretoAnalysisData={qParetoAnalysisData}
-                    monthlyRejectionTrendData={qMonthlyRejectionTrendData}
-                    inspectionDetailsData={qInspectionDetailsData}
-                  />
-                </div>
-
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 5. SQC Analysis view */}
-        {activeTab === 'SQC Analysis' && (
-          <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
-            <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
-              <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-
-                {/* GLOBAL PRODUCT SELECTION */}
-                <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                  <button className={`sub-tab-btn ${selectedSqcProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('ERC')}>ERC</button>
-                  <button className={`sub-tab-btn ${selectedSqcProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('Sleeper')}>Sleeper</button>
-                  <button className={`sub-tab-btn ${selectedSqcProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('Rail Pad')}>Rail Pad</button>
-                </div>
-
-                {/* CONTENT AREA */}
-                <div id="prof-content-area" style={{ width: '100%' }}>
-                  <ProfessionalCardSection
-                    activeMainCard="sqc"
-                    selectedProduct={selectedSqcProduct}
-                    setSelectedProduct={setSelectedSqcProduct}
-                  />
-                </div>
-
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 6. SCADA Monitoring view */}
-        {activeTab === 'SCADA Monitoring' && (
-          <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
-            <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
-              <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-
-                {/* GLOBAL PRODUCT SELECTION */}
-                <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                  <button className={`sub-tab-btn ${selectedScadaProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('ERC')}>ERC</button>
-                  <button className={`sub-tab-btn ${selectedScadaProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('Sleeper')}>Sleeper</button>
-                  <button className={`sub-tab-btn ${selectedScadaProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('Rail Pad')}>Rail Pad</button>
-                </div>
-
-                {/* CONTENT AREA */}
-                <div id="prof-content-area" style={{ width: '100%' }}>
-                  <ProfessionalCardSection
-                    activeMainCard="scada"
-                    selectedProduct={selectedScadaProduct}
-                    setSelectedProduct={setSelectedScadaProduct}
-                  />
-                </div>
-
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'Monthly Report' && <ErcMonthlyReport readOnly />}
-
-        {activeTab === 'Production Status' && <ProductionStatusPanel />}
-
-        {/* 7. PO Lifecycle view */}
-        {activeTab === 'PO Lifecycle' && (
-          <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
-            <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
-              <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-
-                {/* GLOBAL PRODUCT SELECTION */}
-                <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                  <button className={`sub-tab-btn ${selectedLifecycleProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('ERC')}>ERC</button>
-                  <button className={`sub-tab-btn ${selectedLifecycleProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('Sleeper')}>Sleeper</button>
-                  <button className={`sub-tab-btn ${selectedLifecycleProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('Rail Pad')}>Rail Pad</button>
-                </div>
-
-                {/* CONTENT AREA */}
-                <div id="prof-content-area" style={{ width: '100%' }}>
-                  <ProfessionalCardSection
-                    activeMainCard="lifecycle"
-                    selectedProduct={selectedLifecycleProduct}
-                    poTable={poTable}
-                    setSelectedProduct={setSelectedLifecycleProduct}
-                  />
-                </div>
-
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* UDM / IMMS Consignee Rejections */}
-        {activeTab === 'UDM Rejections' && (
-          <UdmRejectionDashboard
-            mode={['CM', 'Control Manager', 'Controlling Manager'].includes(localStorage.getItem('roleName') || '') ? 'cm'
-              : (localStorage.getItem('roleName') || '').trim().toLowerCase() === 'sbu head' ? 'sbu' : 'board'}
-          />
-        )}
-
-        {/* 8. All Reports view */}
-        {activeTab === 'All Reports' && (
-          <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
-            <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
-              <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
-
-                {/* GLOBAL PRODUCT SELECTION */}
-                <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
-                  <button className={`sub-tab-btn ${selectedReportProduct === 'ERC' ? 'active' : ''}`} onClick={() => handleProductChange('ERC')}>ERC</button>
-                  <button className={`sub-tab-btn ${selectedReportProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => handleProductChange('Sleeper')}>Sleeper</button>
-                  <button className={`sub-tab-btn ${selectedReportProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => handleProductChange('Rail Pad')}>Rail Pad</button>
-                </div>
-
-                {/* TOPBAR / FILTERS */}
-                {!(REPORT_NAME_TO_SLUG[activeReportTab] === 'swp' && selectedReportProduct === 'ERC') && (
-                  <div id="prof-topbar" style={{ borderRadius: '12px', background: '#fff', border: '1px solid #d1fae5', padding: '12px 20px', display: 'flex', flexWrap: 'wrap', gap: '15px', alignItems: 'center', marginBottom: '15px' }}>
-                    <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>From</label>
-                    <input type="date" value={reportFromDate} onChange={(e) => setReportFromDate(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }} />
-                    <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>To</label>
-                    <input type="date" value={reportToDate} onChange={(e) => setReportToDate(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }} />
-
-                    <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>Zone</label>
-                    <select value={selectedReportZone} onChange={(e) => setSelectedReportZone(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }}>
-                      <option value="all">All Zones</option>
-                      <option value="Northern Railway">Northern Railway</option>
-                      <option value="Western Railway">Western Railway</option>
-                    </select>
-
-                    <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>RIO</label>
-                    <select value={selectedReportRio} onChange={(e) => setSelectedReportRio(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }}>
-                      <option value="all">All RITES RIOs</option>
-                      <option value="CRIO">CRIO</option>
-                      <option value="NRIO">NRIO</option>
-                      <option value="ERIO">ERIO</option>
-                      <option value="WRIO">WRIO</option>
-                      <option value="SRIO">SRIO</option>
-                    </select>
-
-                    <button className="btn-apply" style={{ padding: '6px 15px', background: '#15803d', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}><i className="fa-solid fa-magnifying-glass" style={{ marginRight: '4px' }}></i>Apply</button>
-                    <button className="btn-reset" onClick={() => {
-                      setReportFromDate(`${new Date().getFullYear()}-01-01`);
-                      setReportToDate(new Date().toISOString().split('T')[0]);
-                      setSelectedReportProduct('ERC'); setSelectedReportZone('all'); setSelectedReportRio('all');
-                    }} style={{ padding: '6px 15px', background: '#fff', border: '1px solid #d1fae5', color: '#166534', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>Reset</button>
-                  </div>
-                )}
-
-                {/* REPORT VIEWER CONTENT */}
-                <div id="prof-content-area" style={{ width: '100%' }}>
-                  <ProfessionalCardSection
-                    activeMainCard="reports"
-                    selectedProduct={selectedReportProduct}
-                    mprData={mprData} mprLoading={mprLoading} mprPagination={mprPagination}
-                    mprPage={mprPage} setMprPage={setMprPage}
-                    mprRowsPerPage={mprRowsPerPage} setMprRowsPerPage={setMprRowsPerPage}
-                    mauData={mauData} mauLoading={mauLoading} mauPagination={mauPagination}
-                    mauPage={mauPage} setMauPage={setMauPage}
-                    mauRowsPerPage={mauRowsPerPage} setMauRowsPerPage={setMauRowsPerPage}
-                    mpiaData={mpiaData} mpiaLoading={mpiaLoading} mpiaPagination={mpiaPagination}
-                    mpiaPage={mpiaPage} setMpiaPage={setMpiaPage}
-                    mpiaRowsPerPage={mpiaRowsPerPage} setMpiaRowsPerPage={setMpiaRowsPerPage}
-                    lwclData={lwclData} lwclLoading={lwclLoading}
-                    lwclCallNo={lwclCallNo} setLwclCallNo={setLwclCallNo}
-                    lwclLotNo={lwclLotNo} setLwclLotNo={setLwclLotNo}
-                    lwclRequestIds={lwclRequestIds} lwclLotNumbers={lwclLotNumbers}
-                    lwclManufacturer={lwclManufacturer} setLwclManufacturer={setLwclManufacturer}
-                    lwclManufacturersList={lwclManufacturersList}
-                    lwclPoNo={lwclPoNo} setLwclPoNo={setLwclPoNo}
-                    lwclPoNumbersList={lwclPoNumbersList}
-                    level4Data={level4Data} level4Loading={level4Loading}
-                    activeReportFromParent={REPORT_NAME_TO_SLUG[activeReportTab]}
-                    onReportTabChange={(reportSlug) => {
-                      const reportName = Object.keys(REPORT_NAME_TO_SLUG).find(key => REPORT_NAME_TO_SLUG[key] === reportSlug);
-                      if (reportName) setActiveReportTab(reportName);
-                    }}
-                    setSelectedProduct={setSelectedReportProduct}
-                    fromDate={reportFromDate}
-                    toDate={reportToDate}
-                    setFromDate={setReportFromDate}
-                    setToDate={setReportToDate}
-                  />
-                </div>
-
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 9. Reports Download view */}
-        {activeTab === 'Reports' && (
-          <>
-            <div className="cm-panel-header">
-              <div className="cm-panel-title-area">
-                <h1 className="cm-panel-title">Reports & Downloads Console</h1>
-                <p className="cm-panel-subtitle">Generate, compile, and download audit logs, call files, and mandays calculations.</p>
-              </div>
-            </div>
-
-            <section className="cm-filters-card">
-              <h3 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Download Consolidated Files</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginTop: '12px' }}>
-                <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
-                  <div>
-                    <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Active Calls Logs</h4>
-                    <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Consolidated Excel log of all live assignments.</span>
-                  </div>
-                  <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('ALL_CALLS', 'XLS')}>⬇️ Download XLS</button>
-                </div>
-
-                <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
-                  <div>
-                    <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>IE Billing Summary</h4>
-                    <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Travel, mandays, and base rate logs.</span>
-                  </div>
-                  <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('IE_BILLING', 'PDF')}>⬇️ Download PDF</button>
-                </div>
-
-                <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
-                  <div>
-                    <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Vendor Quality Audits</h4>
-                    <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Rejection rates and PLC process logs.</span>
-                  </div>
-                  <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('VENDOR_AUDIT', 'XLS')}>⬇️ Download XLS</button>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* 10. Process Inspection Manday Calculation view */}
-        {activeTab === 'Mandays Calculation' && (
-          <>
-            <div className="cm-panel-header">
-              <div className="cm-panel-title-area">
-                <h1 className="cm-panel-title">Process Inspection Manday Calculation</h1>
-                <p className="cm-panel-subtitle">Dynamic calculation of IE workdays, shift-wise fractional deployments, and sleeper manpower metrics.</p>
-              </div>
-            </div>
-
-            {/* Top-level Primary Filters Card */}
-            <section className="cm-filters-card" style={{ marginBottom: '20px' }} id="manday-filters-container">
-              <div className="cm-filters-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid #f0fdf4', paddingBottom: '8px' }}>
-                <i className="fa-solid fa-calculator" style={{ color: '#166534' }} />
-                <span>Primary Filter Criteria</span>
-              </div>
-              <div className="cm-filters-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', borderTop: 'none', paddingTop: '0', marginTop: '4px' }}>
-
-                {/* Product Dropdown */}
-                <div className="cm-filter-group">
-                  <label className="cm-filter-label" htmlFor="manday-product-select">Product Type</label>
-                  <select
-                    id="manday-product-select"
-                    value={mandayProduct}
-                    className="cm-filter-select"
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '8px', color: '#1a2e1a', fontWeight: '600' }}
-                    onChange={(e) => {
-                      setMandayProduct(e.target.value);
-                      setShowMandayReport(false);
-                      // Clear sub-filters when product changes
-                      setMandayVendor('');
-                      setMandayUnit('');
-                      setMandayCallNumber('');
-                    }}
-                  >
-                    <option value="">-- Select Product --</option>
-                    <option value="ERC">ERC</option>
-                    <option value="Sleeper">Sleeper</option>
-                    <option value="Rail Pad">Rail Pad</option>
-                  </select>
-                </div>
-
-                {/* Calculation Preference Dropdown */}
-                <div className="cm-filter-group">
-                  <label className="cm-filter-label" htmlFor="manday-pref-select">Calculation Preference</label>
-                  <select
-                    id="manday-pref-select"
-                    value={mandayPreference}
-                    className="cm-filter-select"
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '8px', color: '#1a2e1a', fontWeight: '600' }}
-                    onChange={(e) => {
-                      setMandayPreference(e.target.value);
-                      setShowMandayReport(false);
-                      // Clear sub-filters when preference changes
-                      setMandayVendor('');
-                      setMandayUnit('');
-                      setMandayCallNumber('');
-                    }}
-                  >
-                    <option value="">-- Select Calculation Preference --</option>
-                    <option value="Vendor Wise">Vendor Wise</option>
-                    <option value="Call Wise">Call Wise</option>
-                  </select>
-                </div>
-
-              </div>
-            </section>
-
-            {/* Sub-Filters Section - displays once primary filters are chosen */}
-            {mandayProduct && mandayPreference && (
-              <section className="cm-filters-card" style={{ marginBottom: '20px', borderLeft: '4px solid #16a34a' }} id="manday-subfilters-container">
-                <div className="cm-filters-title" style={{ color: '#166534' }}>
-                  <i className="fa-solid fa-sliders" />
-                  <span>Configure {mandayProduct} ({mandayPreference}) Sub-filters</span>
-                </div>
-
-                <div className="cm-filters-grid" style={{ borderTop: '1px solid #f0fdf4', paddingTop: '12px', marginTop: '4px' }}>
-                  {mandayPreference === 'Vendor Wise' ? (
-                    <>
-                      {/* Vendor Selection Dropdown */}
-                      <div className="cm-filter-group">
-                        <label className="cm-filter-label" htmlFor="manday-vendor-select">Vendor Name</label>
-                        <select
-                          id="manday-vendor-select"
-                          value={mandayVendor}
-                          className="cm-filter-select"
-                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer' }}
-                          onChange={(e) => {
-                            setMandayVendor(e.target.value);
-                            setMandayUnit(''); // reset unit
-                          }}
-                        >
-                          <option value="">-- Choose Vendor --</option>
-                          {MANDAY_VENDORS.map(v => (
-                            <option key={v.id} value={v.name}>{v.name}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Unit Selection Dropdown (dependent on vendor) */}
-                      <div className="cm-filter-group">
-                        <label className="cm-filter-label" htmlFor="manday-unit-select">Vendor Unit</label>
-                        <select
-                          id="manday-unit-select"
-                          value={mandayUnit}
-                          className="cm-filter-select"
-                          disabled={!mandayVendor}
-                          style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', background: mandayVendor ? '#fff' : '#f1f5f9', borderRadius: '6px', cursor: mandayVendor ? 'pointer' : 'not-allowed' }}
-                          onChange={(e) => setMandayUnit(e.target.value)}
-                        >
-                          <option value="">-- Choose Unit --</option>
-                          {mandayVendor && MANDAY_UNITS[mandayVendor]?.map(unit => (
-                            <option key={unit} value={unit}>{unit}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Date Range Fields */}
-                      <div className="cm-filter-group">
-                        <label className="cm-filter-label" htmlFor="manday-start-date">Start Date</label>
-                        <input
-                          id="manday-start-date"
-                          type="date"
-                          value={mandayStartDate}
-                          style={{ padding: '7px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
-                          onChange={(e) => setMandayStartDate(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="cm-filter-group">
-                        <label className="cm-filter-label" htmlFor="manday-end-date">End Date</label>
-                        <input
-                          id="manday-end-date"
-                          type="date"
-                          value={mandayEndDate}
-                          style={{ padding: '7px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
-                          onChange={(e) => setMandayEndDate(e.target.value)}
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {/* Call Wise - Single text input for Call Number */}
-                      <div className="cm-filter-group" style={{ gridColumn: 'span 2' }}>
-                        <label className="cm-filter-label" htmlFor="manday-call-input">Call Number</label>
-                        <input
-                          id="manday-call-input"
-                          type="text"
-                          placeholder="Enter call number e.g. CALL-2026-101"
-                          value={mandayCallNumber}
-                          style={{ width: '100%', padding: '9px 14px', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: '600', outline: 'none', fontSize: '13px', letterSpacing: '0.5px' }}
-                          onChange={(e) => setMandayCallNumber(e.target.value)}
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {/* Calculate/Action Button */}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #f0fdf4', paddingTop: '12px', marginTop: '8px' }}>
-                  <button
-                    className="btn btn--primary"
-                    id="manday-calc-button"
-                    style={{ padding: '10px 24px', background: '#166534', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' }}
-                    onClick={() => {
-                      if (mandayPreference === 'Vendor Wise' && (!mandayVendor || !mandayUnit || !mandayStartDate || !mandayEndDate)) {
-                        triggerNotification('Please fill all sub-filters (Vendor, Unit, Date Range) to calculate.', 'warning');
-                        return;
-                      }
-                      if (mandayPreference === 'Call Wise' && !mandayCallNumber) {
-                        triggerNotification('Please select or input a Call Reference Number to fetch details.', 'warning');
-                        return;
-                      }
-                      setShowMandayReport(true);
-                      triggerNotification(`Successfully loaded process inspection mandays for ${mandayProduct}!`, 'success');
-                    }}
-                  >
-                    <i className="fa-solid fa-calculator" />
-                    <span>Calculate Mandays &amp; Generate Sheets</span>
-                  </button>
+                    </thead>
+                    <tbody>
+                      {INITIAL_VENDORS.map((v) => (
+                        <tr key={v.id}>
+                          <td className="vendor-cell" style={{ fontWeight: 'bold' }}>{v.name}</td>
+                          <td>{v.region}</td>
+                          <td>{v.inspections} tests</td>
+                          <td>{v.activeCalls} calls</td>
+                          <td>
+                            <span
+                              className="cm-status-badge"
+                              style={{
+                                color: v.rejectionRate > 5 ? '#ef4444' : v.rejectionRate > 2.5 ? '#ea580c' : '#15803d',
+                                background: v.rejectionRate > 5 ? '#fee2e2' : v.rejectionRate > 2.5 ? '#ffedd5' : '#dcfce7',
+                                border: v.rejectionRate > 5 ? '1px solid #ef4444' : v.rejectionRate > 2.5 ? '1px solid #ea580c' : '1px solid #15803d'
+                              }}
+                            >
+                              {v.rejectionRate}% Rejection
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <div style={{ fontSize: '11px', color: '#4b6b4b' }}>
+                                ⚡ PLC Calibration: <span style={{ color: '#15803d', fontWeight: 'bold' }}>COMPLIANT</span>
+                              </div>
+                              <div style={{ fontSize: '11px', color: '#4b6b4b' }}>
+                                🌡️ Tempering: <span style={{ color: '#15803d', fontWeight: 'bold' }}>OK (142°C)</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <div style={{ color: '#f59e0b', fontWeight: 'bold', fontSize: '13px' }}>
+                              {'★'.repeat(Math.floor(v.rating))}
+                              {v.rating % 1 !== 0 ? '½' : ''}
+                              <span style={{ color: '#4b6b4b', fontSize: '11px', marginLeft: '6px' }}>({v.rating})</span>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </section>
-            )}
+            </>
+          )}
 
-            {/* Helper alert shown when filters are selected but report hasn't been loaded yet */}
-            {(!mandayProduct || !mandayPreference || !showMandayReport) && (
-              <div style={{
-                background: '#fff',
-                border: '1px dashed #166534',
-                borderRadius: '12px',
-                padding: '40px 20px',
-                textAlign: 'center',
-                color: '#4b6b4b',
-                boxShadow: '0 4px 15px rgba(0,0,0,0.02)'
-              }} id="manday-placeholder-alert">
-                <i className="fa-solid fa-calculator" style={{ fontSize: '32px', color: '#166534', marginBottom: '16px', opacity: 0.8 }} />
-                <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#14532d', margin: '0 0 8px 0' }}>Calculation Worksheet Ready</h3>
-                <p style={{ margin: 0, fontSize: '12.5px', maxWidth: '500px', marginLeft: 'auto', marginRight: 'auto', lineHeight: '1.5' }}>
-                  {!mandayProduct || !mandayPreference
-                    ? 'Please select a Product (ERC, Sleeper, Rail Pad) and your desired Calculation Preference in the filter controls above.'
-                    : 'Filters have been configured. Click the "Calculate Mandays & Generate Sheets" button to run fractional duty splits and generate the attendance ledger below.'
-                  }
-                </p>
-              </div>
-            )}
+          {/* 4. Performance Charts View */}
+          {activeTab === 'Charts' && (
+            <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
+              <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
+                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
 
-            {/* Calculated Report Sheets Display */}
-            {showMandayReport && mandayProduct && mandayPreference && (
-              <section className="cm-list-card" style={{ animation: 'fadeIn 0.4s ease' }} id="manday-report-output">
-
-                {/* Header detailing selection parameters */}
-                <div className="cm-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#14532d', margin: 0 }}>
-                      📋 Manday Attendance Sheet &amp; Cost Ledger
-                    </h3>
-                    <div style={{ fontSize: '11.5px', color: '#4b6b4b', marginTop: '4px', fontWeight: '600' }}>
-                      Product: <span style={{ color: '#15803d' }}>{mandayProduct}</span> |
-                      Preference: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayPreference}</span>
-                      {mandayPreference === 'Vendor Wise' ? (
-                        <>
-                          | Vendor: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayVendor}</span> |
-                          Unit: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayUnit}</span> |
-                          Period: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayStartDate} to {mandayEndDate}</span>
-                        </>
-                      ) : (
-                        <>
-                          | Call Ref: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayCallNumber}</span>
-                        </>
-                      )}
-                    </div>
+                  {/* GLOBAL PRODUCT SELECTION */}
+                  <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                    <button className={`sub-tab-btn ${selectedChartsProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('ERC')}>ERC</button>
+                    <button className={`sub-tab-btn ${selectedChartsProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('Sleeper')}>Sleeper</button>
+                    <button className={`sub-tab-btn ${selectedChartsProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedChartsProduct('Rail Pad')}>Rail Pad</button>
                   </div>
-                  <button
-                    className="btn btn--outline"
-                    style={{ fontSize: '11px', padding: '6px 12px' }}
-                    onClick={() => handleDownloadPdf(mandayCallNumber || 'VENDOR_MANDAYS', 'PDF')}
-                  >
-                    <i className="fa-solid fa-file-pdf" style={{ marginRight: '6px', color: '#b91c1c' }} /> Download Report
-                  </button>
+
+                  {/* CONTENT AREA */}
+                  <div id="prof-content-area" style={{ width: '100%' }}>
+                    <ProfessionalCardSection
+                      activeMainCard="quality"
+                      selectedProduct={selectedChartsProduct}
+                      setSelectedProduct={setSelectedChartsProduct}
+                      fromDate={chartsFromDate}
+                      toDate={chartsToDate}
+                      setFromDate={setChartsFromDate}
+                      setToDate={setChartsToDate}
+                      qualityRejectionData={qQualityRejectionData}
+                      manufacturerRejectionData={qManufacturerRejectionData}
+                      stepWiseRejectionData={qStepWiseRejectionData}
+                      processPerformanceData={qProcessPerformanceData}
+                      paretoAnalysisData={qParetoAnalysisData}
+                      monthlyRejectionTrendData={qMonthlyRejectionTrendData}
+                      inspectionDetailsData={qInspectionDetailsData}
+                    />
+                  </div>
+
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* COMBINATION 1: ERC - Vendor Wise */}
-                {mandayProduct === 'ERC' && mandayPreference === 'Vendor Wise' && (
-                  <div className="cm-table-wrapper">
-                    <table className="cm-mandays-table">
-                      <thead>
-                        <tr>
-                          <th className="col-sno">S.No.</th>
-                          <th className="col-date">Date</th>
-                          <th className="col-day">Day</th>
-                          <th className="col-number">No. of Shifts worked</th>
-                          <th className="col-number">No. of Inspection Calls worked upon</th>
-                          <th>IEs Worked (Name &amp; Employee Code)</th>
-                          <th className="col-number" style={{ fontWeight: 'bold' }}>No. of Mandays deployed</th>
-                          <th className="col-number">Total Pieces Processed (Shearing Production)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="col-sno">1</td>
-                          <td className="col-date">2026-05-25</td>
-                          <td className="col-day">Monday</td>
-                          <td className="col-number">3 Shifts (A, B, C)</td>
-                          <td className="col-number">5 Calls</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Rajesh Kumar (IE001)</span>
-                              <span>• Priya Sharma (IE002)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>2.0 Mandays</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>12,500 pcs</td>
-                        </tr>
-                        <tr>
-                          <td className="col-sno">2</td>
-                          <td className="col-date">2026-05-26</td>
-                          <td className="col-day">Tuesday</td>
-                          <td className="col-number">2 Shifts (A, B)</td>
-                          <td className="col-number">3 Calls</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Rajesh Kumar (IE001)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>8,200 pcs</td>
-                        </tr>
-                        <tr>
-                          <td className="col-sno">3</td>
-                          <td className="col-date">2026-05-27</td>
-                          <td className="col-day">Wednesday</td>
-                          <td className="col-number">3 Shifts (A, B, C)</td>
-                          <td className="col-number">6 Calls</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Priya Sharma (IE002)</span>
-                              <span>• Vikram Singh (IE005)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>3.0 Mandays</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>15,400 pcs</td>
-                        </tr>
-                        <tr>
-                          <td className="col-sno">4</td>
-                          <td className="col-date">2026-05-28</td>
-                          <td className="col-day">Thursday</td>
-                          <td className="col-number">1 Shift (A)</td>
-                          <td className="col-number">1 Call</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Amit Patel (IE003)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>4,800 pcs</td>
-                        </tr>
-                        {/* Summary Row */}
-                        <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '2px solid #16a34a' }}>
-                          <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Consolidated Totals:</td>
-                          <td className="col-number">9 Shifts</td>
-                          <td className="col-number">15 Inspection Calls</td>
-                          <td>4 Unique Engineers</td>
-                          <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>7.0 Mandays</td>
-                          <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>40,900 pieces</td>
-                        </tr>
-                      </tbody>
-                    </table>
+          {/* 5. SQC Analysis view */}
+          {activeTab === 'SQC Analysis' && (
+            <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
+              <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
+                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
 
-                    <div style={{ padding: '16px', background: '#fafafa', borderTop: '1px solid #cbd5e1', fontSize: '11.5px', color: '#4b6b4b' }}>
-                      📝 <b>ERC Vendor-Wise Mandays Rule:</b> Count of Unique IE &amp; Shift on that day. Shifts include any log where login and work were successfully recorded (even clicking on "no production" represents recorded work).
-                    </div>
+                  {/* GLOBAL PRODUCT SELECTION */}
+                  <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                    <button className={`sub-tab-btn ${selectedSqcProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('ERC')}>ERC</button>
+                    <button className={`sub-tab-btn ${selectedSqcProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('Sleeper')}>Sleeper</button>
+                    <button className={`sub-tab-btn ${selectedSqcProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedSqcProduct('Rail Pad')}>Rail Pad</button>
                   </div>
-                )}
 
-                {/* COMBINATION 2: ERC - Call Wise */}
-                {mandayProduct === 'ERC' && mandayPreference === 'Call Wise' && (
-                  <div>
+                  {/* CONTENT AREA */}
+                  <div id="prof-content-area" style={{ width: '100%' }}>
+                    <ProfessionalCardSection
+                      activeMainCard="sqc"
+                      selectedProduct={selectedSqcProduct}
+                      setSelectedProduct={setSelectedSqcProduct}
+                    />
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 6. SCADA Monitoring view */}
+          {activeTab === 'SCADA Monitoring' && (
+            <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
+              <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
+                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
+
+                  {/* GLOBAL PRODUCT SELECTION */}
+                  <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                    <button className={`sub-tab-btn ${selectedScadaProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('ERC')}>ERC</button>
+                    <button className={`sub-tab-btn ${selectedScadaProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('Sleeper')}>Sleeper</button>
+                    <button className={`sub-tab-btn ${selectedScadaProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedScadaProduct('Rail Pad')}>Rail Pad</button>
+                  </div>
+
+                  {/* CONTENT AREA */}
+                  <div id="prof-content-area" style={{ width: '100%' }}>
+                    <ProfessionalCardSection
+                      activeMainCard="scada"
+                      selectedProduct={selectedScadaProduct}
+                      setSelectedProduct={setSelectedScadaProduct}
+                    />
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Monthly Report' && <ErcMonthlyReport readOnly />}
+
+          {activeTab === 'Production Status' && <ProductionStatusPanel />}
+
+          {/* 7. PO Lifecycle view */}
+          {activeTab === 'PO Lifecycle' && (
+            <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
+              <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
+                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
+
+                  {/* GLOBAL PRODUCT SELECTION */}
+                  <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                    <button className={`sub-tab-btn ${selectedLifecycleProduct === 'ERC' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('ERC')}>ERC</button>
+                    <button className={`sub-tab-btn ${selectedLifecycleProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('Sleeper')}>Sleeper</button>
+                    <button className={`sub-tab-btn ${selectedLifecycleProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => setSelectedLifecycleProduct('Rail Pad')}>Rail Pad</button>
+                  </div>
+
+                  {/* CONTENT AREA */}
+                  <div id="prof-content-area" style={{ width: '100%' }}>
+                    <ProfessionalCardSection
+                      activeMainCard="lifecycle"
+                      selectedProduct={selectedLifecycleProduct}
+                      poTable={poTable}
+                      setSelectedProduct={setSelectedLifecycleProduct}
+                    />
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* UDM / IMMS Consignee Rejections */}
+          {activeTab === 'UDM Rejections' && (
+            <UdmRejectionDashboard
+              mode={['CM', 'Control Manager', 'Controlling Manager'].includes(localStorage.getItem('roleName') || '') ? 'cm'
+                : (localStorage.getItem('roleName') || '').trim().toLowerCase() === 'sbu head' ? 'sbu' : 'board'}
+            />
+          )}
+
+          {/* 8. All Reports view */}
+          {activeTab === 'All Reports' && (
+            <div className="prof-dashboard-wrapper" style={{ marginTop: '-15px', display: 'block', width: '100%', minHeight: 'auto', background: 'transparent' }}>
+              <div className="prof-layout-container" style={{ minHeight: 'auto', background: 'transparent' }}>
+                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: 0, marginLeft: 0, width: '100%', maxWidth: '100%', overflowX: 'hidden' }}>
+
+                  {/* GLOBAL PRODUCT SELECTION */}
+                  <div className="sub-tabs" style={{ display: 'flex', gap: '8px', marginBottom: '15px' }}>
+                    <button className={`sub-tab-btn ${selectedReportProduct === 'ERC' ? 'active' : ''}`} onClick={() => handleProductChange('ERC')}>ERC</button>
+                    <button className={`sub-tab-btn ${selectedReportProduct === 'Sleeper' ? 'active' : ''}`} onClick={() => handleProductChange('Sleeper')}>Sleeper</button>
+                    <button className={`sub-tab-btn ${selectedReportProduct === 'Rail Pad' ? 'active' : ''}`} onClick={() => handleProductChange('Rail Pad')}>Rail Pad</button>
+                  </div>
+
+                  {/* TOPBAR / FILTERS */}
+                  {!(REPORT_NAME_TO_SLUG[activeReportTab] === 'swp' && selectedReportProduct === 'ERC') && (
+                    <div id="prof-topbar" style={{ borderRadius: '12px', background: '#fff', border: '1px solid #d1fae5', padding: '12px 20px', display: 'flex', flexWrap: 'wrap', gap: '15px', alignItems: 'center', marginBottom: '15px' }}>
+                      <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>From</label>
+                      <input type="date" value={reportFromDate} onChange={(e) => setReportFromDate(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }} />
+                      <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>To</label>
+                      <input type="date" value={reportToDate} onChange={(e) => setReportToDate(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }} />
+
+                      <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>Zone</label>
+                      <select value={selectedReportZone} onChange={(e) => setSelectedReportZone(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }}>
+                        <option value="all">All Zones</option>
+                        <option value="Northern Railway">Northern Railway</option>
+                        <option value="Western Railway">Western Railway</option>
+                      </select>
+
+                      <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#166534' }}>RIO</label>
+                      <select value={selectedReportRio} onChange={(e) => setSelectedReportRio(e.target.value)} style={{ padding: '6px 12px', border: '1px solid #d1fae5', borderRadius: '8px', background: '#f0fdf4', fontSize: '12px' }}>
+                        <option value="all">All RITES RIOs</option>
+                        <option value="CRIO">CRIO</option>
+                        <option value="NRIO">NRIO</option>
+                        <option value="ERIO">ERIO</option>
+                        <option value="WRIO">WRIO</option>
+                        <option value="SRIO">SRIO</option>
+                      </select>
+
+                      <button className="btn-apply" style={{ padding: '6px 15px', background: '#15803d', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}><i className="fa-solid fa-magnifying-glass" style={{ marginRight: '4px' }}></i>Apply</button>
+                      <button className="btn-reset" onClick={() => {
+                        setReportFromDate(`${new Date().getFullYear()}-01-01`);
+                        setReportToDate(new Date().toISOString().split('T')[0]);
+                        setSelectedReportProduct('ERC'); setSelectedReportZone('all'); setSelectedReportRio('all');
+                      }} style={{ padding: '6px 15px', background: '#fff', border: '1px solid #d1fae5', color: '#166534', borderRadius: '8px', cursor: 'pointer', fontSize: '12px' }}>Reset</button>
+                    </div>
+                  )}
+
+                  {/* REPORT VIEWER CONTENT */}
+                  <div id="prof-content-area" style={{ width: '100%' }}>
+                    <ProfessionalCardSection
+                      activeMainCard="reports"
+                      selectedProduct={selectedReportProduct}
+                      mprData={mprData} mprLoading={mprLoading} mprPagination={mprPagination}
+                      mprPage={mprPage} setMprPage={setMprPage}
+                      mprRowsPerPage={mprRowsPerPage} setMprRowsPerPage={setMprRowsPerPage}
+                      mauData={mauData} mauLoading={mauLoading} mauPagination={mauPagination}
+                      mauPage={mauPage} setMauPage={setMauPage}
+                      mauRowsPerPage={mauRowsPerPage} setMauRowsPerPage={setMauRowsPerPage}
+                      mpiaData={mpiaData} mpiaLoading={mpiaLoading} mpiaPagination={mpiaPagination}
+                      mpiaPage={mpiaPage} setMpiaPage={setMpiaPage}
+                      mpiaRowsPerPage={mpiaRowsPerPage} setMpiaRowsPerPage={setMpiaRowsPerPage}
+                      lwclData={lwclData} lwclLoading={lwclLoading}
+                      lwclCallNo={lwclCallNo} setLwclCallNo={setLwclCallNo}
+                      lwclLotNo={lwclLotNo} setLwclLotNo={setLwclLotNo}
+                      lwclRequestIds={lwclRequestIds} lwclLotNumbers={lwclLotNumbers}
+                      lwclManufacturer={lwclManufacturer} setLwclManufacturer={setLwclManufacturer}
+                      lwclManufacturersList={lwclManufacturersList}
+                      lwclPoNo={lwclPoNo} setLwclPoNo={setLwclPoNo}
+                      lwclPoNumbersList={lwclPoNumbersList}
+                      level4Data={level4Data} level4Loading={level4Loading}
+                      activeReportFromParent={REPORT_NAME_TO_SLUG[activeReportTab]}
+                      onReportTabChange={(reportSlug) => {
+                        const reportName = Object.keys(REPORT_NAME_TO_SLUG).find(key => REPORT_NAME_TO_SLUG[key] === reportSlug);
+                        if (reportName) setActiveReportTab(reportName);
+                      }}
+                      setSelectedProduct={setSelectedReportProduct}
+                      fromDate={reportFromDate}
+                      toDate={reportToDate}
+                      setFromDate={setReportFromDate}
+                      setToDate={setReportToDate}
+                    />
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 9. Reports Download view */}
+          {activeTab === 'Reports' && (
+            <>
+              <div className="cm-panel-header">
+                <div className="cm-panel-title-area">
+                  <h1 className="cm-panel-title">Reports & Downloads Console</h1>
+                  <p className="cm-panel-subtitle">Generate, compile, and download audit logs, call files, and mandays calculations.</p>
+                </div>
+              </div>
+
+              <section className="cm-filters-card">
+                <h3 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Download Consolidated Files</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginTop: '12px' }}>
+                  <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
+                    <div>
+                      <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Active Calls Logs</h4>
+                      <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Consolidated Excel log of all live assignments.</span>
+                    </div>
+                    <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('ALL_CALLS', 'XLS')}>⬇️ Download XLS</button>
+                  </div>
+
+                  <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
+                    <div>
+                      <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>IE Billing Summary</h4>
+                      <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Travel, mandays, and base rate logs.</span>
+                    </div>
+                    <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('IE_BILLING', 'PDF')}>⬇️ Download PDF</button>
+                  </div>
+
+                  <div style={{ border: '1px solid #d1fae5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#f0fdf4' }}>
+                    <div>
+                      <h4 style={{ fontWeight: 'bold', color: '#14532d', margin: 0 }}>Vendor Quality Audits</h4>
+                      <span style={{ fontSize: '11px', color: '#4b6b4b' }}>Rejection rates and PLC process logs.</span>
+                    </div>
+                    <button className="btn btn--primary" style={{ padding: '6px 12px', fontSize: '11px' }} onClick={() => handleDownloadPdf('VENDOR_AUDIT', 'XLS')}>⬇️ Download XLS</button>
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* 10. Process Inspection Manday Calculation view */}
+          {activeTab === 'Mandays Calculation' && (
+            <>
+              <div className="cm-panel-header">
+                <div className="cm-panel-title-area">
+                  <h1 className="cm-panel-title">Process Inspection Manday Calculation</h1>
+                  <p className="cm-panel-subtitle">Dynamic calculation of IE workdays, shift-wise fractional deployments, and sleeper manpower metrics.</p>
+                </div>
+              </div>
+
+              {/* Top-level Primary Filters Card */}
+              <section className="cm-filters-card" style={{ marginBottom: '20px' }} id="manday-filters-container">
+                <div className="cm-filters-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid #f0fdf4', paddingBottom: '8px' }}>
+                  <i className="fa-solid fa-calculator" style={{ color: '#166534' }} />
+                  <span>Primary Filter Criteria</span>
+                </div>
+                <div className="cm-filters-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', borderTop: 'none', paddingTop: '0', marginTop: '4px' }}>
+
+                  {/* Product Dropdown */}
+                  <div className="cm-filter-group">
+                    <label className="cm-filter-label" htmlFor="manday-product-select">Product Type</label>
+                    <select
+                      id="manday-product-select"
+                      value={mandayProduct}
+                      className="cm-filter-select"
+                      style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '8px', color: '#1a2e1a', fontWeight: '600' }}
+                      onChange={(e) => {
+                        setMandayProduct(e.target.value);
+                        setShowMandayReport(false);
+                        // Clear sub-filters when product changes
+                        setMandayVendor('');
+                        setMandayUnit('');
+                        setMandayCallNumber('');
+                      }}
+                    >
+                      <option value="">-- Select Product --</option>
+                      <option value="ERC">ERC</option>
+                      <option value="Sleeper">Sleeper</option>
+                      <option value="Rail Pad">Rail Pad</option>
+                    </select>
+                  </div>
+
+                  {/* Calculation Preference Dropdown */}
+                  <div className="cm-filter-group">
+                    <label className="cm-filter-label" htmlFor="manday-pref-select">Calculation Preference</label>
+                    <select
+                      id="manday-pref-select"
+                      value={mandayPreference}
+                      className="cm-filter-select"
+                      style={{ width: '100%', padding: '8px 12px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '8px', color: '#1a2e1a', fontWeight: '600' }}
+                      onChange={(e) => {
+                        setMandayPreference(e.target.value);
+                        setShowMandayReport(false);
+                        // Clear sub-filters when preference changes
+                        setMandayVendor('');
+                        setMandayUnit('');
+                        setMandayCallNumber('');
+                      }}
+                    >
+                      <option value="">-- Select Calculation Preference --</option>
+                      <option value="Vendor Wise">Vendor Wise</option>
+                      <option value="Call Wise">Call Wise</option>
+                    </select>
+                  </div>
+
+                </div>
+              </section>
+
+              {/* Sub-Filters Section - displays once primary filters are chosen */}
+              {mandayProduct && mandayPreference && (
+                <section className="cm-filters-card" style={{ marginBottom: '20px', borderLeft: '4px solid #16a34a' }} id="manday-subfilters-container">
+                  <div className="cm-filters-title" style={{ color: '#166534' }}>
+                    <i className="fa-solid fa-sliders" />
+                    <span>Configure {mandayProduct} ({mandayPreference}) Sub-filters</span>
+                  </div>
+
+                  <div className="cm-filters-grid" style={{ borderTop: '1px solid #f0fdf4', paddingTop: '12px', marginTop: '4px' }}>
+                    {mandayPreference === 'Vendor Wise' ? (
+                      <>
+                        {/* Vendor Selection Dropdown */}
+                        <div className="cm-filter-group">
+                          <label className="cm-filter-label" htmlFor="manday-vendor-select">Vendor Name</label>
+                          <select
+                            id="manday-vendor-select"
+                            value={mandayVendor}
+                            className="cm-filter-select"
+                            style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', background: '#fff', borderRadius: '6px', cursor: 'pointer' }}
+                            onChange={(e) => {
+                              setMandayVendor(e.target.value);
+                              setMandayUnit(''); // reset unit
+                            }}
+                          >
+                            <option value="">-- Choose Vendor --</option>
+                            {MANDAY_VENDORS.map(v => (
+                              <option key={v.id} value={v.name}>{v.name}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Unit Selection Dropdown (dependent on vendor) */}
+                        <div className="cm-filter-group">
+                          <label className="cm-filter-label" htmlFor="manday-unit-select">Vendor Unit</label>
+                          <select
+                            id="manday-unit-select"
+                            value={mandayUnit}
+                            className="cm-filter-select"
+                            disabled={!mandayVendor}
+                            style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', background: mandayVendor ? '#fff' : '#f1f5f9', borderRadius: '6px', cursor: mandayVendor ? 'pointer' : 'not-allowed' }}
+                            onChange={(e) => setMandayUnit(e.target.value)}
+                          >
+                            <option value="">-- Choose Unit --</option>
+                            {mandayVendor && MANDAY_UNITS[mandayVendor]?.map(unit => (
+                              <option key={unit} value={unit}>{unit}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Date Range Fields */}
+                        <div className="cm-filter-group">
+                          <label className="cm-filter-label" htmlFor="manday-start-date">Start Date</label>
+                          <input
+                            id="manday-start-date"
+                            type="date"
+                            value={mandayStartDate}
+                            style={{ padding: '7px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                            onChange={(e) => setMandayStartDate(e.target.value)}
+                          />
+                        </div>
+
+                        <div className="cm-filter-group">
+                          <label className="cm-filter-label" htmlFor="manday-end-date">End Date</label>
+                          <input
+                            id="manday-end-date"
+                            type="date"
+                            value={mandayEndDate}
+                            style={{ padding: '7px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', outline: 'none' }}
+                            onChange={(e) => setMandayEndDate(e.target.value)}
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {/* Call Wise - Single text input for Call Number */}
+                        <div className="cm-filter-group" style={{ gridColumn: 'span 2' }}>
+                          <label className="cm-filter-label" htmlFor="manday-call-input">Call Number</label>
+                          <input
+                            id="manday-call-input"
+                            type="text"
+                            placeholder="Enter call number e.g. CALL-2026-101"
+                            value={mandayCallNumber}
+                            style={{ width: '100%', padding: '9px 14px', border: '1px solid #cbd5e1', borderRadius: '8px', fontWeight: '600', outline: 'none', fontSize: '13px', letterSpacing: '0.5px' }}
+                            onChange={(e) => setMandayCallNumber(e.target.value)}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Calculate/Action Button */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #f0fdf4', paddingTop: '12px', marginTop: '8px' }}>
+                    <button
+                      className="btn btn--primary"
+                      id="manday-calc-button"
+                      style={{ padding: '10px 24px', background: '#166534', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', transition: 'all 0.2s' }}
+                      onClick={() => {
+                        if (mandayPreference === 'Vendor Wise' && (!mandayVendor || !mandayUnit || !mandayStartDate || !mandayEndDate)) {
+                          triggerNotification('Please fill all sub-filters (Vendor, Unit, Date Range) to calculate.', 'warning');
+                          return;
+                        }
+                        if (mandayPreference === 'Call Wise' && !mandayCallNumber) {
+                          triggerNotification('Please select or input a Call Reference Number to fetch details.', 'warning');
+                          return;
+                        }
+                        setShowMandayReport(true);
+                        triggerNotification(`Successfully loaded process inspection mandays for ${mandayProduct}!`, 'success');
+                      }}
+                    >
+                      <i className="fa-solid fa-calculator" />
+                      <span>Calculate Mandays &amp; Generate Sheets</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+
+              {/* Helper alert shown when filters are selected but report hasn't been loaded yet */}
+              {(!mandayProduct || !mandayPreference || !showMandayReport) && (
+                <div style={{
+                  background: '#fff',
+                  border: '1px dashed #166534',
+                  borderRadius: '12px',
+                  padding: '40px 20px',
+                  textAlign: 'center',
+                  color: '#4b6b4b',
+                  boxShadow: '0 4px 15px rgba(0,0,0,0.02)'
+                }} id="manday-placeholder-alert">
+                  <i className="fa-solid fa-calculator" style={{ fontSize: '32px', color: '#166534', marginBottom: '16px', opacity: 0.8 }} />
+                  <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: '#14532d', margin: '0 0 8px 0' }}>Calculation Worksheet Ready</h3>
+                  <p style={{ margin: 0, fontSize: '12.5px', maxWidth: '500px', marginLeft: 'auto', marginRight: 'auto', lineHeight: '1.5' }}>
+                    {!mandayProduct || !mandayPreference
+                      ? 'Please select a Product (ERC, Sleeper, Rail Pad) and your desired Calculation Preference in the filter controls above.'
+                      : 'Filters have been configured. Click the "Calculate Mandays & Generate Sheets" button to run fractional duty splits and generate the attendance ledger below.'
+                    }
+                  </p>
+                </div>
+              )}
+
+              {/* Calculated Report Sheets Display */}
+              {showMandayReport && mandayProduct && mandayPreference && (
+                <section className="cm-list-card" style={{ animation: 'fadeIn 0.4s ease' }} id="manday-report-output">
+
+                  {/* Header detailing selection parameters */}
+                  <div className="cm-list-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div>
+                      <h3 style={{ fontSize: '14px', fontWeight: 'bold', color: '#14532d', margin: 0 }}>
+                        📋 Manday Attendance Sheet &amp; Cost Ledger
+                      </h3>
+                      <div style={{ fontSize: '11.5px', color: '#4b6b4b', marginTop: '4px', fontWeight: '600' }}>
+                        Product: <span style={{ color: '#15803d' }}>{mandayProduct}</span> |
+                        Preference: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayPreference}</span>
+                        {mandayPreference === 'Vendor Wise' ? (
+                          <>
+                            | Vendor: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayVendor}</span> |
+                            Unit: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayUnit}</span> |
+                            Period: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayStartDate} to {mandayEndDate}</span>
+                          </>
+                        ) : (
+                          <>
+                            | Call Ref: <span style={{ color: '#15803d', marginLeft: '4px' }}>{mandayCallNumber}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      className="btn btn--outline"
+                      style={{ fontSize: '11px', padding: '6px 12px' }}
+                      onClick={() => handleDownloadPdf(mandayCallNumber || 'VENDOR_MANDAYS', 'PDF')}
+                    >
+                      <i className="fa-solid fa-file-pdf" style={{ marginRight: '6px', color: '#b91c1c' }} /> Download Report
+                    </button>
+                  </div>
+
+                  {/* COMBINATION 1: ERC - Vendor Wise */}
+                  {mandayProduct === 'ERC' && mandayPreference === 'Vendor Wise' && (
                     <div className="cm-table-wrapper">
                       <table className="cm-mandays-table">
                         <thead>
@@ -5762,300 +5668,11 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                             <th className="col-sno">S.No.</th>
                             <th className="col-date">Date</th>
                             <th className="col-day">Day</th>
-                            <th className="col-number">No. of Shifts</th>
-                            <th style={{ fontWeight: 'bold', background: '#f0fdf4' }}>Mandays deployed in this Call<br /><span style={{ fontWeight: 'normal', fontSize: '10px', opacity: 0.8 }}>(Unique IE-Shift ÷ No. of calls worked in that shift, summed across shifts)</span></th>
-                            <th className="col-number">Total Pieces Processed (Shearing Production)</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td className="col-sno">1</td>
-                            <td className="col-date">2026-05-27</td>
-                            <td className="col-day">Wednesday</td>
-                            <td className="col-number">3 (A, B, C)</td>
-                            <td style={{ fontWeight: 'bold', color: '#15803d' }}>3.00 Mandays<br /><span style={{ fontWeight: 'normal', fontSize: '10px', color: '#4b6b4b' }}>A: 0.5+1.0 = 1.5 | B: 1.0 | C: 0.5</span></td>
-                            <td className="col-number" style={{ fontWeight: 'bold' }}>18,500 pcs</td>
-                          </tr>
-                          <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '1px solid #16a34a' }}>
-                            <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Total Mandays Deployed:</td>
-                            <td className="col-number">3 Shifts</td>
-                            <td style={{ color: '#15803d', fontWeight: '900' }}>3.00 Mandays</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>18,500 pieces</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Highly Professional visual explanation box illustrating the fractional formula */}
-                    <div style={{ padding: '20px', background: '#fafafa', borderTop: '1px solid #cbd5e1' }}>
-                      <h4 style={{ fontSize: '12px', fontWeight: 'bold', color: '#14532d', display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 12px 0' }}>
-                        🔍 Shift-wise Fractional Manday Calculations for {mandayCallNumber}
-                      </h4>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-                        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                          <span style={{ background: '#eff6ff', color: '#1e40af', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift A</span>
-                          <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
-                            2 IEs logged in and worked:<br />
-                            • <b>IE 1</b> worked on Call 1 &amp; 2: <span style={{ color: '#15803d', fontWeight: 'bold' }}>0.5 mandays</span><br />
-                            • <b>IE 2</b> worked on Call 1 only: <span style={{ color: '#15803d', fontWeight: 'bold' }}>1.0 mandays</span><br />
-                            <b>Shift Total:</b> 0.5 + 1.0 = <span style={{ fontWeight: 'bold' }}>1.50</span>
-                          </p>
-                        </div>
-
-                        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                          <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift B</span>
-                          <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
-                            1 IE logged in and worked:<br />
-                            • <b>IE 3</b> worked on Call 1 only: <span style={{ color: '#15803d', fontWeight: 'bold' }}>1.0 mandays</span><br />
-                            <b>Shift Total:</b> = <span style={{ fontWeight: 'bold' }}>1.00</span>
-                          </p>
-                        </div>
-
-                        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
-                          <span style={{ background: '#faf5ff', color: '#6b21a8', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift C</span>
-                          <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
-                            1 IE logged in and worked:<br />
-                            • <b>IE 4</b> worked on Call 1 &amp; 2: <span style={{ color: '#15803d', fontWeight: 'bold' }}>0.5 mandays</span><br />
-                            <b>Shift Total:</b> = <span style={{ fontWeight: 'bold' }}>0.50</span>
-                          </p>
-                        </div>
-                      </div>
-
-                      <div style={{ marginTop: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontSize: '11.5px', color: '#166534', fontWeight: '600' }}>
-                          🧮 <b>Total Deployed Mandays (Sum of Shifts):</b> 1.50 (A) + 1.00 (B) + 0.50 (C)
-                        </span>
-                        <span style={{ fontSize: '13px', color: '#14532d', fontWeight: '800', background: '#fff', padding: '4px 10px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
-                          = 3.00 Mandays
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* COMBINATION 3: Sleeper - Vendor Wise */}
-                {mandayProduct === 'Sleeper' && mandayPreference === 'Vendor Wise' && (
-                  <div className="cm-table-wrapper">
-                    <table className="cm-mandays-table">
-                      <thead>
-                        <tr>
-                          <th className="col-sno">S.No.</th>
-                          <th className="col-date">Date</th>
-                          <th className="col-day">Day</th>
-                          <th className="col-number">No. of Shifts active (duty started &amp; completed)</th>
-                          <th>IEs Worked (Name &amp; Employee Code)</th>
-                          <th className="col-number" style={{ fontWeight: 'bold' }}>No. of Mandays deployed</th>
-                          <th className="col-number">No. of Batches produced</th>
-                          <th className="col-number">No. of Sleepers Produced</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="col-sno">1</td>
-                          <td className="col-date">2026-05-25</td>
-                          <td className="col-day">Monday</td>
-                          <td className="col-number">2 (Shift A, B)</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Amit Patel (IE003)</span>
-                              <span>• Sneha Reddy (IE004)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>2.0 Mandays</td>
-                          <td className="col-number">4 Batches</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>1,600 Sleepers</td>
-                        </tr>
-                        <tr>
-                          <td className="col-sno">2</td>
-                          <td className="col-date">2026-05-26</td>
-                          <td className="col-day">Tuesday</td>
-                          <td className="col-number">3 (Shift A, B, C)</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Amit Patel (IE003)</span>
-                              <span>• Vikram Singh (IE005)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>3.0 Mandays</td>
-                          <td className="col-number">6 Batches</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>2,400 Sleepers</td>
-                        </tr>
-                        <tr>
-                          <td className="col-sno">3</td>
-                          <td className="col-date">2026-05-27</td>
-                          <td className="col-day">Wednesday</td>
-                          <td className="col-number">1 (Shift A)</td>
-                          <td>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                              <span>• Sneha Reddy (IE004)</span>
-                            </div>
-                          </td>
-                          <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
-                          <td className="col-number">2 Batches</td>
-                          <td className="col-number" style={{ fontWeight: 'bold' }}>800 Sleepers</td>
-                        </tr>
-                        {/* Summary Row */}
-                        <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '2px solid #16a34a' }}>
-                          <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Consolidated Totals:</td>
-                          <td className="col-number">6 Shifts</td>
-                          <td>3 Unique Engineers</td>
-                          <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>6.0 Mandays</td>
-                          <td className="col-number">12 Batches</td>
-                          <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>4,800 sleepers</td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <div style={{ padding: '16px', background: '#fafafa', borderTop: '1px solid #cbd5e1', fontSize: '11.5px', color: '#4b6b4b' }}>
-                      📝 <b>Sleeper Vendor-Wise Mandays Rule:</b> Counts shifts for which duty has been successfully started and completed. Multiple duty starts/logins by the same IE for the same shift are strictly deduplicated and considered as one (1.0).
-                    </div>
-                  </div>
-                )}
-
-                {/* COMBINATION 4: Sleeper - Call Wise */}
-                {mandayProduct === 'Sleeper' && mandayPreference === 'Call Wise' && (
-                  <div style={{ padding: '20px' }}>
-
-                    {/* Upper metrics row */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
-
-                      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
-                        <span style={{ fontSize: '10.5px', color: '#166534', fontWeight: '700', textTransform: 'uppercase' }}>No. of Batches in Call</span>
-                        <h4 style={{ fontSize: '22px', fontWeight: '900', color: '#14532d', margin: '4px 0 0 0' }}>5 Batches</h4>
-                        <span style={{ fontSize: '10.5px', color: '#4b6b4b' }}>Batches for which call has been raised</span>
-                      </div>
-
-                      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
-                        <span style={{ fontSize: '10.5px', color: '#166534', fontWeight: '700', textTransform: 'uppercase' }}>No. of Sleepers in Call</span>
-                        <h4 style={{ fontSize: '22px', fontWeight: '900', color: '#14532d', margin: '4px 0 0 0' }}>2,000 Sleepers</h4>
-                        <span style={{ fontSize: '10.5px', color: '#4b6b4b' }}>Sleepers offered under {mandayCallNumber}</span>
-                      </div>
-
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
-                        <span style={{ fontSize: '10.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Casting Months Involved</span>
-                        <h4 style={{ fontSize: '18px', fontWeight: '800', color: '#1e293b', margin: '8px 0 0 0' }}>April 2026, May 2026</h4>
-                        <span style={{ fontSize: '10.5px', color: '#64748b' }}>Assigned batches casting month list</span>
-                      </div>
-
-                    </div>
-
-                    {/* Casting Month Calculation Ledger Table */}
-                    <h4 style={{ fontSize: '12.5px', fontWeight: 'bold', color: '#14532d', margin: '0 0 8px 0' }}>
-                      📊 Casting Monthly Manpower Cost Allocation Sheet (Editable Inputs)
-                    </h4>
-
-                    <div className="table-responsive" style={{ border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}>
-                      <table className="cm-mandays-table" style={{ width: '100%' }}>
-                        <thead>
-                          <tr style={{ background: '#0f172a' }}>
-                            <th className="col-date">Casting Month</th>
-                            <th className="col-number">Total Sleepers Casted this month (a)</th>
-                            <th className="col-number">No. of Mandays Deployed this month (b)</th>
-                            <th className="col-number">Manpower Cost per Sleeper (c) = b ÷ a</th>
-                            <th className="col-number">Sleepers in this Call belonging to month</th>
-                            <th style={{ fontWeight: 'bold' }}>Manpower Cost of Sleepers for batches (d) = c × Sleepers in Call</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-
-                          {/* April 2026 row */}
-                          <tr>
-                            <td className="col-date" style={{ fontWeight: 'bold' }}>April 2026</td>
-                            <td className="col-number">
-                              <input
-                                type="number"
-                                value={sleeperCastApril}
-                                style={{ width: '100px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
-                                onChange={(e) => setSleeperCastApril(Number(e.target.value))}
-                              />
-                            </td>
-                            <td className="col-number">
-                              <input
-                                type="number"
-                                value={sleeperDaysApril}
-                                style={{ width: '80px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
-                                onChange={(e) => setSleeperDaysApril(Number(e.target.value))}
-                              />
-                            </td>
-                            <td className="col-number" style={{ fontWeight: 'bold', color: '#1e40af' }}>
-                              {(sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) : 0).toFixed(4)} mandays/sleeper
-                            </td>
-                            <td className="col-number" style={{ fontWeight: '600' }}>800 Sleepers</td>
-                            <td style={{ fontWeight: 'bold', color: '#15803d' }}>
-                              {(sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) * 800 : 0).toFixed(2)} mandays
-                            </td>
-                          </tr>
-
-                          {/* May 2026 row */}
-                          <tr>
-                            <td className="col-date" style={{ fontWeight: 'bold' }}>May 2026</td>
-                            <td className="col-number">
-                              <input
-                                type="number"
-                                value={sleeperCastMay}
-                                style={{ width: '100px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
-                                onChange={(e) => setSleeperCastMay(Number(e.target.value))}
-                              />
-                            </td>
-                            <td className="col-number">
-                              <input
-                                type="number"
-                                value={sleeperDaysMay}
-                                style={{ width: '80px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
-                                onChange={(e) => setSleeperDaysMay(Number(e.target.value))}
-                              />
-                            </td>
-                            <td className="col-number" style={{ fontWeight: 'bold', color: '#1e40af' }}>
-                              {(sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) : 0).toFixed(4)} mandays/sleeper
-                            </td>
-                            <td className="col-number" style={{ fontWeight: '600' }}>1,200 Sleepers</td>
-                            <td style={{ fontWeight: 'bold', color: '#15803d' }}>
-                              {(sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) * 1200 : 0).toFixed(2)} mandays
-                            </td>
-                          </tr>
-
-                          {/* Total Row */}
-                          <tr style={{ background: '#f0fdf4', borderTop: '2px solid #15803d', fontWeight: 'bold' }}>
-                            <td colSpan="4" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>
-                              Total Manpower Cost of All Sleepers Offered (sum of d):
-                            </td>
-                            <td className="col-number" style={{ fontWeight: 'bold' }}>2,000 Sleepers</td>
-                            <td style={{ color: '#166534', fontWeight: '900', background: '#dcfce7' }}>
-                              {(
-                                (sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) * 800 : 0) +
-                                (sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) * 1200 : 0)
-                              ).toFixed(2)} mandays
-                            </td>
-                          </tr>
-
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div style={{ marginTop: '16px', border: '1px dashed #cbd5e1', background: '#fafafa', padding: '12px', borderRadius: '8px', fontSize: '11.5px', color: '#4b5563', lineHeight: '1.4' }}>
-                      💡 <b>How it works:</b> Edit the month's <i>Total Sleepers Casted (a)</i> or <i>No. of Mandays Deployed (b)</i> directly in the table. The casting month ratio (c = a/b) and the allocated manpower cost (d = c * sleepers in call) will instantly recalculate.
-                    </div>
-
-                  </div>
-                )}
-
-                {/* COMBINATION 5 & 6: Rail Pad - Vendor Wise & Call Wise */}
-                {mandayProduct === 'Rail Pad' && (
-                  <div className="cm-table-wrapper">
-                    {mandayPreference === 'Vendor Wise' ? (
-                      <table className="cm-mandays-table">
-                        <thead>
-                          <tr>
-                            <th className="col-sno">S.No.</th>
-                            <th className="col-date">Date</th>
-                            <th className="col-day">Day</th>
                             <th className="col-number">No. of Shifts worked</th>
+                            <th className="col-number">No. of Inspection Calls worked upon</th>
                             <th>IEs Worked (Name &amp; Employee Code)</th>
                             <th className="col-number" style={{ fontWeight: 'bold' }}>No. of Mandays deployed</th>
-                            <th className="col-number">Total Rubber Pads Inspected</th>
-                            <th className="col-number">Pads Passed</th>
-                            <th className="col-number">Pads Rejected</th>
+                            <th className="col-number">Total Pieces Processed (Shearing Production)</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -6063,141 +5680,524 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                             <td className="col-sno">1</td>
                             <td className="col-date">2026-05-25</td>
                             <td className="col-day">Monday</td>
-                            <td className="col-number">2 Shifts</td>
-                            <td>• Priya Sharma (IE002)</td>
-                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Manday</td>
-                            <td className="col-number" style={{ fontWeight: 'bold' }}>18,000 pads</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: 'bold' }}>17,600 pads</td>
-                            <td className="col-number" style={{ color: '#ef4444', fontWeight: 'bold' }}>400 pads (2.2%)</td>
+                            <td className="col-number">3 Shifts (A, B, C)</td>
+                            <td className="col-number">5 Calls</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Rajesh Kumar (IE001)</span>
+                                <span>• Priya Sharma (IE002)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>2.0 Mandays</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>12,500 pcs</td>
                           </tr>
                           <tr>
                             <td className="col-sno">2</td>
                             <td className="col-date">2026-05-26</td>
                             <td className="col-day">Tuesday</td>
-                            <td className="col-number">2 Shifts</td>
-                            <td>• Sneha Reddy (IE004)</td>
-                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Manday</td>
-                            <td className="col-number" style={{ fontWeight: 'bold' }}>15,000 pads</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: 'bold' }}>14,750 pads</td>
-                            <td className="col-number" style={{ color: '#ef4444', fontWeight: 'bold' }}>250 pads (1.7%)</td>
+                            <td className="col-number">2 Shifts (A, B)</td>
+                            <td className="col-number">3 Calls</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Rajesh Kumar (IE001)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>8,200 pcs</td>
+                          </tr>
+                          <tr>
+                            <td className="col-sno">3</td>
+                            <td className="col-date">2026-05-27</td>
+                            <td className="col-day">Wednesday</td>
+                            <td className="col-number">3 Shifts (A, B, C)</td>
+                            <td className="col-number">6 Calls</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Priya Sharma (IE002)</span>
+                                <span>• Vikram Singh (IE005)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>3.0 Mandays</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>15,400 pcs</td>
+                          </tr>
+                          <tr>
+                            <td className="col-sno">4</td>
+                            <td className="col-date">2026-05-28</td>
+                            <td className="col-day">Thursday</td>
+                            <td className="col-number">1 Shift (A)</td>
+                            <td className="col-number">1 Call</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Amit Patel (IE003)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>4,800 pcs</td>
                           </tr>
                           {/* Summary Row */}
                           <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '2px solid #16a34a' }}>
                             <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Consolidated Totals:</td>
-                            <td className="col-number">4 Shifts</td>
-                            <td>2 Unique Engineers</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>2.0 Mandays</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>33,000 pads</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>32,350 pads</td>
-                            <td className="col-number" style={{ color: '#ef4444', fontWeight: '900' }}>650 pads (1.9%)</td>
+                            <td className="col-number">9 Shifts</td>
+                            <td className="col-number">15 Inspection Calls</td>
+                            <td>4 Unique Engineers</td>
+                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>7.0 Mandays</td>
+                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>40,900 pieces</td>
                           </tr>
                         </tbody>
                       </table>
-                    ) : (
+
+                      <div style={{ padding: '16px', background: '#fafafa', borderTop: '1px solid #cbd5e1', fontSize: '11.5px', color: '#4b6b4b' }}>
+                        📝 <b>ERC Vendor-Wise Mandays Rule:</b> Count of Unique IE &amp; Shift on that day. Shifts include any log where login and work were successfully recorded (even clicking on "no production" represents recorded work).
+                      </div>
+                    </div>
+                  )}
+
+                  {/* COMBINATION 2: ERC - Call Wise */}
+                  {mandayProduct === 'ERC' && mandayPreference === 'Call Wise' && (
+                    <div>
+                      <div className="cm-table-wrapper">
+                        <table className="cm-mandays-table">
+                          <thead>
+                            <tr>
+                              <th className="col-sno">S.No.</th>
+                              <th className="col-date">Date</th>
+                              <th className="col-day">Day</th>
+                              <th className="col-number">No. of Shifts</th>
+                              <th style={{ fontWeight: 'bold', background: '#f0fdf4' }}>Mandays deployed in this Call<br /><span style={{ fontWeight: 'normal', fontSize: '10px', opacity: 0.8 }}>(Unique IE-Shift ÷ No. of calls worked in that shift, summed across shifts)</span></th>
+                              <th className="col-number">Total Pieces Processed (Shearing Production)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="col-sno">1</td>
+                              <td className="col-date">2026-05-27</td>
+                              <td className="col-day">Wednesday</td>
+                              <td className="col-number">3 (A, B, C)</td>
+                              <td style={{ fontWeight: 'bold', color: '#15803d' }}>3.00 Mandays<br /><span style={{ fontWeight: 'normal', fontSize: '10px', color: '#4b6b4b' }}>A: 0.5+1.0 = 1.5 | B: 1.0 | C: 0.5</span></td>
+                              <td className="col-number" style={{ fontWeight: 'bold' }}>18,500 pcs</td>
+                            </tr>
+                            <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '1px solid #16a34a' }}>
+                              <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Total Mandays Deployed:</td>
+                              <td className="col-number">3 Shifts</td>
+                              <td style={{ color: '#15803d', fontWeight: '900' }}>3.00 Mandays</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>18,500 pieces</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Highly Professional visual explanation box illustrating the fractional formula */}
+                      <div style={{ padding: '20px', background: '#fafafa', borderTop: '1px solid #cbd5e1' }}>
+                        <h4 style={{ fontSize: '12px', fontWeight: 'bold', color: '#14532d', display: 'flex', alignItems: 'center', gap: '6px', margin: '0 0 12px 0' }}>
+                          🔍 Shift-wise Fractional Manday Calculations for {mandayCallNumber}
+                        </h4>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
+                            <span style={{ background: '#eff6ff', color: '#1e40af', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift A</span>
+                            <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
+                              2 IEs logged in and worked:<br />
+                              • <b>IE 1</b> worked on Call 1 &amp; 2: <span style={{ color: '#15803d', fontWeight: 'bold' }}>0.5 mandays</span><br />
+                              • <b>IE 2</b> worked on Call 1 only: <span style={{ color: '#15803d', fontWeight: 'bold' }}>1.0 mandays</span><br />
+                              <b>Shift Total:</b> 0.5 + 1.0 = <span style={{ fontWeight: 'bold' }}>1.50</span>
+                            </p>
+                          </div>
+
+                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
+                            <span style={{ background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift B</span>
+                            <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
+                              1 IE logged in and worked:<br />
+                              • <b>IE 3</b> worked on Call 1 only: <span style={{ color: '#15803d', fontWeight: 'bold' }}>1.0 mandays</span><br />
+                              <b>Shift Total:</b> = <span style={{ fontWeight: 'bold' }}>1.00</span>
+                            </p>
+                          </div>
+
+                          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px' }}>
+                            <span style={{ background: '#faf5ff', color: '#6b21a8', padding: '2px 8px', borderRadius: '12px', fontSize: '10px', fontWeight: '700' }}>Shift C</span>
+                            <p style={{ margin: '8px 0 0 0', fontSize: '11px', lineHeight: '1.4', color: '#4b5563' }}>
+                              1 IE logged in and worked:<br />
+                              • <b>IE 4</b> worked on Call 1 &amp; 2: <span style={{ color: '#15803d', fontWeight: 'bold' }}>0.5 mandays</span><br />
+                              <b>Shift Total:</b> = <span style={{ fontWeight: 'bold' }}>0.50</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div style={{ marginTop: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ fontSize: '11.5px', color: '#166534', fontWeight: '600' }}>
+                            🧮 <b>Total Deployed Mandays (Sum of Shifts):</b> 1.50 (A) + 1.00 (B) + 0.50 (C)
+                          </span>
+                          <span style={{ fontSize: '13px', color: '#14532d', fontWeight: '800', background: '#fff', padding: '4px 10px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                            = 3.00 Mandays
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* COMBINATION 3: Sleeper - Vendor Wise */}
+                  {mandayProduct === 'Sleeper' && mandayPreference === 'Vendor Wise' && (
+                    <div className="cm-table-wrapper">
                       <table className="cm-mandays-table">
                         <thead>
                           <tr>
                             <th className="col-sno">S.No.</th>
                             <th className="col-date">Date</th>
                             <th className="col-day">Day</th>
-                            <th className="col-number">No. of Shifts active</th>
-                            <th className="col-number" style={{ fontWeight: 'bold' }}>Mandays deployed in this Call</th>
-                            <th className="col-number">Total Rubber Pads Inspected</th>
-                            <th>Remarks</th>
+                            <th className="col-number">No. of Shifts active (duty started &amp; completed)</th>
+                            <th>IEs Worked (Name &amp; Employee Code)</th>
+                            <th className="col-number" style={{ fontWeight: 'bold' }}>No. of Mandays deployed</th>
+                            <th className="col-number">No. of Batches produced</th>
+                            <th className="col-number">No. of Sleepers Produced</th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr>
                             <td className="col-sno">1</td>
+                            <td className="col-date">2026-05-25</td>
+                            <td className="col-day">Monday</td>
+                            <td className="col-number">2 (Shift A, B)</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Amit Patel (IE003)</span>
+                                <span>• Sneha Reddy (IE004)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>2.0 Mandays</td>
+                            <td className="col-number">4 Batches</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>1,600 Sleepers</td>
+                          </tr>
+                          <tr>
+                            <td className="col-sno">2</td>
                             <td className="col-date">2026-05-26</td>
                             <td className="col-day">Tuesday</td>
-                            <td className="col-number">1 Shift</td>
-                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.00 Mandays</td>
-                            <td className="col-number" style={{ fontWeight: 'bold' }}>15,000 pads</td>
-                            <td>Completed Visual inspection successfully.</td>
+                            <td className="col-number">3 (Shift A, B, C)</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Amit Patel (IE003)</span>
+                                <span>• Vikram Singh (IE005)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>3.0 Mandays</td>
+                            <td className="col-number">6 Batches</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>2,400 Sleepers</td>
                           </tr>
-                          <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '1px solid #16a34a' }}>
-                            <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Total Mandays Deployed:</td>
-                            <td className="col-number">1 Shift</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>1.00 Mandays</td>
-                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>15,000 pads</td>
-                            <td>IC Certificate Issued.</td>
+                          <tr>
+                            <td className="col-sno">3</td>
+                            <td className="col-date">2026-05-27</td>
+                            <td className="col-day">Wednesday</td>
+                            <td className="col-number">1 (Shift A)</td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                <span>• Sneha Reddy (IE004)</span>
+                              </div>
+                            </td>
+                            <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Mandays</td>
+                            <td className="col-number">2 Batches</td>
+                            <td className="col-number" style={{ fontWeight: 'bold' }}>800 Sleepers</td>
+                          </tr>
+                          {/* Summary Row */}
+                          <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '2px solid #16a34a' }}>
+                            <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Consolidated Totals:</td>
+                            <td className="col-number">6 Shifts</td>
+                            <td>3 Unique Engineers</td>
+                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>6.0 Mandays</td>
+                            <td className="col-number">12 Batches</td>
+                            <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>4,800 sleepers</td>
                           </tr>
                         </tbody>
                       </table>
-                    )}
+
+                      <div style={{ padding: '16px', background: '#fafafa', borderTop: '1px solid #cbd5e1', fontSize: '11.5px', color: '#4b6b4b' }}>
+                        📝 <b>Sleeper Vendor-Wise Mandays Rule:</b> Counts shifts for which duty has been successfully started and completed. Multiple duty starts/logins by the same IE for the same shift are strictly deduplicated and considered as one (1.0).
+                      </div>
+                    </div>
+                  )}
+
+                  {/* COMBINATION 4: Sleeper - Call Wise */}
+                  {mandayProduct === 'Sleeper' && mandayPreference === 'Call Wise' && (
+                    <div style={{ padding: '20px' }}>
+
+                      {/* Upper metrics row */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '20px' }}>
+
+                        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
+                          <span style={{ fontSize: '10.5px', color: '#166534', fontWeight: '700', textTransform: 'uppercase' }}>No. of Batches in Call</span>
+                          <h4 style={{ fontSize: '22px', fontWeight: '900', color: '#14532d', margin: '4px 0 0 0' }}>5 Batches</h4>
+                          <span style={{ fontSize: '10.5px', color: '#4b6b4b' }}>Batches for which call has been raised</span>
+                        </div>
+
+                        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
+                          <span style={{ fontSize: '10.5px', color: '#166534', fontWeight: '700', textTransform: 'uppercase' }}>No. of Sleepers in Call</span>
+                          <h4 style={{ fontSize: '22px', fontWeight: '900', color: '#14532d', margin: '4px 0 0 0' }}>2,000 Sleepers</h4>
+                          <span style={{ fontSize: '10.5px', color: '#4b6b4b' }}>Sleepers offered under {mandayCallNumber}</span>
+                        </div>
+
+                        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px', textAlign: 'center' }}>
+                          <span style={{ fontSize: '10.5px', color: '#475569', fontWeight: '700', textTransform: 'uppercase' }}>Casting Months Involved</span>
+                          <h4 style={{ fontSize: '18px', fontWeight: '800', color: '#1e293b', margin: '8px 0 0 0' }}>April 2026, May 2026</h4>
+                          <span style={{ fontSize: '10.5px', color: '#64748b' }}>Assigned batches casting month list</span>
+                        </div>
+
+                      </div>
+
+                      {/* Casting Month Calculation Ledger Table */}
+                      <h4 style={{ fontSize: '12.5px', fontWeight: 'bold', color: '#14532d', margin: '0 0 8px 0' }}>
+                        📊 Casting Monthly Manpower Cost Allocation Sheet (Editable Inputs)
+                      </h4>
+
+                      <div className="table-responsive" style={{ border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden' }}>
+                        <table className="cm-mandays-table" style={{ width: '100%' }}>
+                          <thead>
+                            <tr style={{ background: '#0f172a' }}>
+                              <th className="col-date">Casting Month</th>
+                              <th className="col-number">Total Sleepers Casted this month (a)</th>
+                              <th className="col-number">No. of Mandays Deployed this month (b)</th>
+                              <th className="col-number">Manpower Cost per Sleeper (c) = b ÷ a</th>
+                              <th className="col-number">Sleepers in this Call belonging to month</th>
+                              <th style={{ fontWeight: 'bold' }}>Manpower Cost of Sleepers for batches (d) = c × Sleepers in Call</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+
+                            {/* April 2026 row */}
+                            <tr>
+                              <td className="col-date" style={{ fontWeight: 'bold' }}>April 2026</td>
+                              <td className="col-number">
+                                <input
+                                  type="number"
+                                  value={sleeperCastApril}
+                                  style={{ width: '100px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
+                                  onChange={(e) => setSleeperCastApril(Number(e.target.value))}
+                                />
+                              </td>
+                              <td className="col-number">
+                                <input
+                                  type="number"
+                                  value={sleeperDaysApril}
+                                  style={{ width: '80px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
+                                  onChange={(e) => setSleeperDaysApril(Number(e.target.value))}
+                                />
+                              </td>
+                              <td className="col-number" style={{ fontWeight: 'bold', color: '#1e40af' }}>
+                                {(sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) : 0).toFixed(4)} mandays/sleeper
+                              </td>
+                              <td className="col-number" style={{ fontWeight: '600' }}>800 Sleepers</td>
+                              <td style={{ fontWeight: 'bold', color: '#15803d' }}>
+                                {(sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) * 800 : 0).toFixed(2)} mandays
+                              </td>
+                            </tr>
+
+                            {/* May 2026 row */}
+                            <tr>
+                              <td className="col-date" style={{ fontWeight: 'bold' }}>May 2026</td>
+                              <td className="col-number">
+                                <input
+                                  type="number"
+                                  value={sleeperCastMay}
+                                  style={{ width: '100px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
+                                  onChange={(e) => setSleeperCastMay(Number(e.target.value))}
+                                />
+                              </td>
+                              <td className="col-number">
+                                <input
+                                  type="number"
+                                  value={sleeperDaysMay}
+                                  style={{ width: '80px', padding: '6px', border: '1px solid #d1fae5', background: '#f0fdf4', borderRadius: '6px', fontWeight: 'bold', outline: 'none', textAlign: 'center' }}
+                                  onChange={(e) => setSleeperDaysMay(Number(e.target.value))}
+                                />
+                              </td>
+                              <td className="col-number" style={{ fontWeight: 'bold', color: '#1e40af' }}>
+                                {(sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) : 0).toFixed(4)} mandays/sleeper
+                              </td>
+                              <td className="col-number" style={{ fontWeight: '600' }}>1,200 Sleepers</td>
+                              <td style={{ fontWeight: 'bold', color: '#15803d' }}>
+                                {(sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) * 1200 : 0).toFixed(2)} mandays
+                              </td>
+                            </tr>
+
+                            {/* Total Row */}
+                            <tr style={{ background: '#f0fdf4', borderTop: '2px solid #15803d', fontWeight: 'bold' }}>
+                              <td colSpan="4" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>
+                                Total Manpower Cost of All Sleepers Offered (sum of d):
+                              </td>
+                              <td className="col-number" style={{ fontWeight: 'bold' }}>2,000 Sleepers</td>
+                              <td style={{ color: '#166534', fontWeight: '900', background: '#dcfce7' }}>
+                                {(
+                                  (sleeperCastApril > 0 ? (sleeperDaysApril / sleeperCastApril) * 800 : 0) +
+                                  (sleeperCastMay > 0 ? (sleeperDaysMay / sleeperCastMay) * 1200 : 0)
+                                ).toFixed(2)} mandays
+                              </td>
+                            </tr>
+
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div style={{ marginTop: '16px', border: '1px dashed #cbd5e1', background: '#fafafa', padding: '12px', borderRadius: '8px', fontSize: '11.5px', color: '#4b5563', lineHeight: '1.4' }}>
+                        💡 <b>How it works:</b> Edit the month's <i>Total Sleepers Casted (a)</i> or <i>No. of Mandays Deployed (b)</i> directly in the table. The casting month ratio (c = a/b) and the allocated manpower cost (d = c * sleepers in call) will instantly recalculate.
+                      </div>
+
+                    </div>
+                  )}
+
+                  {/* COMBINATION 5 & 6: Rail Pad - Vendor Wise & Call Wise */}
+                  {mandayProduct === 'Rail Pad' && (
+                    <div className="cm-table-wrapper">
+                      {mandayPreference === 'Vendor Wise' ? (
+                        <table className="cm-mandays-table">
+                          <thead>
+                            <tr>
+                              <th className="col-sno">S.No.</th>
+                              <th className="col-date">Date</th>
+                              <th className="col-day">Day</th>
+                              <th className="col-number">No. of Shifts worked</th>
+                              <th>IEs Worked (Name &amp; Employee Code)</th>
+                              <th className="col-number" style={{ fontWeight: 'bold' }}>No. of Mandays deployed</th>
+                              <th className="col-number">Total Rubber Pads Inspected</th>
+                              <th className="col-number">Pads Passed</th>
+                              <th className="col-number">Pads Rejected</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="col-sno">1</td>
+                              <td className="col-date">2026-05-25</td>
+                              <td className="col-day">Monday</td>
+                              <td className="col-number">2 Shifts</td>
+                              <td>• Priya Sharma (IE002)</td>
+                              <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Manday</td>
+                              <td className="col-number" style={{ fontWeight: 'bold' }}>18,000 pads</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: 'bold' }}>17,600 pads</td>
+                              <td className="col-number" style={{ color: '#ef4444', fontWeight: 'bold' }}>400 pads (2.2%)</td>
+                            </tr>
+                            <tr>
+                              <td className="col-sno">2</td>
+                              <td className="col-date">2026-05-26</td>
+                              <td className="col-day">Tuesday</td>
+                              <td className="col-number">2 Shifts</td>
+                              <td>• Sneha Reddy (IE004)</td>
+                              <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.0 Manday</td>
+                              <td className="col-number" style={{ fontWeight: 'bold' }}>15,000 pads</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: 'bold' }}>14,750 pads</td>
+                              <td className="col-number" style={{ color: '#ef4444', fontWeight: 'bold' }}>250 pads (1.7%)</td>
+                            </tr>
+                            {/* Summary Row */}
+                            <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '2px solid #16a34a' }}>
+                              <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Consolidated Totals:</td>
+                              <td className="col-number">4 Shifts</td>
+                              <td>2 Unique Engineers</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>2.0 Mandays</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>33,000 pads</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>32,350 pads</td>
+                              <td className="col-number" style={{ color: '#ef4444', fontWeight: '900' }}>650 pads (1.9%)</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      ) : (
+                        <table className="cm-mandays-table">
+                          <thead>
+                            <tr>
+                              <th className="col-sno">S.No.</th>
+                              <th className="col-date">Date</th>
+                              <th className="col-day">Day</th>
+                              <th className="col-number">No. of Shifts active</th>
+                              <th className="col-number" style={{ fontWeight: 'bold' }}>Mandays deployed in this Call</th>
+                              <th className="col-number">Total Rubber Pads Inspected</th>
+                              <th>Remarks</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="col-sno">1</td>
+                              <td className="col-date">2026-05-26</td>
+                              <td className="col-day">Tuesday</td>
+                              <td className="col-number">1 Shift</td>
+                              <td className="col-number" style={{ fontWeight: 'bold', color: '#15803d' }}>1.00 Mandays</td>
+                              <td className="col-number" style={{ fontWeight: 'bold' }}>15,000 pads</td>
+                              <td>Completed Visual inspection successfully.</td>
+                            </tr>
+                            <tr style={{ background: '#f0fdf4', fontWeight: 'bold', borderTop: '1px solid #16a34a' }}>
+                              <td colSpan="3" style={{ textAlign: 'right', fontWeight: 'bold', color: '#14532d' }}>Total Mandays Deployed:</td>
+                              <td className="col-number">1 Shift</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>1.00 Mandays</td>
+                              <td className="col-number" style={{ color: '#15803d', fontWeight: '900' }}>15,000 pads</td>
+                              <td>IC Certificate Issued.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
+
+                </section>
+              )}
+            </>
+          )}
+
+          {/* 10.1 IE Billing Sheet view */}
+          {activeTab === 'Billing Sheet' && (
+            <>
+              <div className="cm-panel-header">
+                <div className="cm-panel-title-area">
+                  <h1 className="cm-panel-title">Inspection Engineers Billing Sheet</h1>
+                  <p className="cm-panel-subtitle">Manage base workdays, travel logs, day rates, and dispatch consolidated billing amounts for assigned IEs.</p>
+                </div>
+              </div>
+
+              <section className="cm-list-card" style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', border: '1px dashed #ea580c', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)' }} id="billing-under-dev-container">
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', justifyContent: 'center' }}>
+                  <i className="fa-solid fa-person-digging" style={{ fontSize: '48px', color: '#ea580c' }} />
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#9a3412', margin: '0 0 8px 0' }}>Billing Sheet Under Development</h3>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#7c2d12', maxWidth: '520px', lineHeight: '1.6', marginLeft: 'auto', marginRight: 'auto' }}>
+                      This module is currently being configured with the core RITES billing ledger and payment gateway service. Dynamic travel vouchers, daily base rates, and automatic payment dispatch metrics will be active in the next release.
+                    </p>
                   </div>
-                )}
-
+                </div>
               </section>
-            )}
-          </>
-        )}
+            </>
+          )}
 
-        {/* 10.1 IE Billing Sheet view */}
-        {activeTab === 'Billing Sheet' && (
-          <>
-            <div className="cm-panel-header">
-              <div className="cm-panel-title-area">
-                <h1 className="cm-panel-title">Inspection Engineers Billing Sheet</h1>
-                <p className="cm-panel-subtitle">Manage base workdays, travel logs, day rates, and dispatch consolidated billing amounts for assigned IEs.</p>
-              </div>
-            </div>
+          {/* 11. Material Diversion (CM Approvals) view */}
+          {activeTab === 'Material Diversion (CM)' && (
+            <DiversionProductSwitch mode="CM" ErcView={<CMDiversionApprovalsTab cmUserId={cmDbUserId} />} />
+          )}
 
-            <section className="cm-list-card" style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', border: '1px dashed #ea580c', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)' }} id="billing-under-dev-container">
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', justifyContent: 'center' }}>
-                <i className="fa-solid fa-person-digging" style={{ fontSize: '48px', color: '#ea580c' }} />
-                <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#9a3412', margin: '0 0 8px 0' }}>Billing Sheet Under Development</h3>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#7c2d12', maxWidth: '520px', lineHeight: '1.6', marginLeft: 'auto', marginRight: 'auto' }}>
-                    This module is currently being configured with the core RITES billing ledger and payment gateway service. Dynamic travel vouchers, daily base rates, and automatic payment dispatch metrics will be active in the next release.
-                  </p>
+          {/* 12. Material Diversion (SBU Head Approvals) view */}
+          {activeTab === 'Material Diversion (SBU)' && (
+            <DiversionProductSwitch mode="SBU" ErcView={<SBUDiversionApprovalsTab />} />
+          )}
+
+          {/* 13. Verification / Notification & Approval view */}
+          {activeTab === 'Notification & Approval' && (
+            <>
+              <div className="cm-panel-header">
+                <div className="cm-panel-title-area">
+                  <h1 className="cm-panel-title">Notification &amp; Approval</h1>
+                  <p className="cm-panel-subtitle">Escalate, review, validate, approve, or reject special inspection engineering triggers.</p>
                 </div>
               </div>
-            </section>
-          </>
-        )}
 
-        {/* 11. Material Diversion (CM Approvals) view */}
-        {activeTab === 'Material Diversion (CM)' && (
-          <DiversionProductSwitch mode="CM" ErcView={<CMDiversionApprovalsTab cmUserId={cmDbUserId} />} />
-        )}
-
-        {/* 12. Material Diversion (SBU Head Approvals) view */}
-        {activeTab === 'Material Diversion (SBU)' && (
-          <DiversionProductSwitch mode="SBU" ErcView={<SBUDiversionApprovalsTab />} />
-        )}
-
-        {/* 13. Verification / Notification & Approval view */}
-        {activeTab === 'Notification & Approval' && (
-          <>
-            <div className="cm-panel-header">
-              <div className="cm-panel-title-area">
-                <h1 className="cm-panel-title">Notification &amp; Approval</h1>
-                <p className="cm-panel-subtitle">Escalate, review, validate, approve, or reject special inspection engineering triggers.</p>
-              </div>
-            </div>
-
-            <section className="cm-list-card" style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', border: '1px dashed #ea580c', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)' }} id="approval-under-dev-container">
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', justifyContent: 'center' }}>
-                <i className="fa-solid fa-person-digging" style={{ fontSize: '48px', color: '#ea580c' }} />
-                <div>
-                  <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#9a3412', margin: '0 0 8px 0' }}>Notification &amp; Approval Under Development</h3>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#7c2d12', maxWidth: '520px', lineHeight: '1.6', marginLeft: 'auto', marginRight: 'auto' }}>
-                    This module is currently being configured with the RITES approval workflow engine and notification dispatch services. Escalation chains, approval thresholds, and audit trail logging will be active in the next release.
-                  </p>
+              <section className="cm-list-card" style={{ padding: '60px 20px', textAlign: 'center', background: '#fff', border: '1px dashed #ea580c', borderRadius: '12px', boxShadow: '0 4px 15px rgba(0, 0, 0, 0.02)' }} id="approval-under-dev-container">
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', justifyContent: 'center' }}>
+                  <i className="fa-solid fa-person-digging" style={{ fontSize: '48px', color: '#ea580c' }} />
+                  <div>
+                    <h3 style={{ fontSize: '18px', fontWeight: 'bold', color: '#9a3412', margin: '0 0 8px 0' }}>Notification &amp; Approval Under Development</h3>
+                    <p style={{ margin: 0, fontSize: '12.5px', color: '#7c2d12', maxWidth: '520px', lineHeight: '1.6', marginLeft: 'auto', marginRight: 'auto' }}>
+                      This module is currently being configured with the RITES approval workflow engine and notification dispatch services. Escalation chains, approval thresholds, and audit trail logging will be active in the next release.
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
-        {/* 14. Inspection Certificates / View & Replace IC */}
-        {activeTab === 'Inspection Certificates' && (
-          <div style={{ padding: '0 8px' }}>
-            <CertificateStorageManager onNotify={triggerNotification} isSuperAdmin={true} />
-          </div>
-        )}
+          {/* 14. Inspection Certificates / View & Replace IC */}
+          {activeTab === 'Inspection Certificates' && (
+            <div style={{ padding: '0 8px' }}>
+              <CertificateStorageManager onNotify={triggerNotification} isSuperAdmin={true} />
+            </div>
+          )}
         </Suspense>
       </main>
 
@@ -6259,7 +6259,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         onOpenSingleAssign={(call) => {
           setBulkAssignPopupCalls(null);
           handleOpenSingleAssignModal(call);
-                              }}
+        }}
         onOpenBulkAssign={(selectedCalls) => {
           setSingleAssignCall(null);
           setBulkAssignPopupCalls(selectedCalls);

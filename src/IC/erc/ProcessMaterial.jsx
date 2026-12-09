@@ -10,7 +10,7 @@ import {
     Tooltip
 } from "@mui/material";
 import { formatDate } from "../../utils/helpers";
-import ErcProcessIc from "./ErcProcessIc";
+import ErcProcessIc, { SEALING_PATTERN_NA } from "./ErcProcessIc";
 import { exportToPdf } from "../../utils/exportUtils";
 import { splitBalanced } from "./icPagination";
 import { uploadSignedCertificate, saveProcessIcEditData, getProcessIcEditData, saveProcessIcSaveChanges, getProcessIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
@@ -176,6 +176,8 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
               placeOfInspection: savedEdit.placeOfInspection || initialData.placeOfInspection,
               uom: savedEdit.uom || initialData.uom,
               callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
+              sealingPatternType: savedEdit.sealingPatternType || initialData.sealingPatternType,
+              sealingPattern: savedEdit.sealingPattern || initialData.sealingPattern,
               lots: restoredLots,
             };
           }
@@ -276,6 +278,8 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
           lotDetails: JSON.stringify(dataToPass.lots || []),
+          sealingPatternType: dataToPass.sealingPatternType,
+          sealingPattern: dataToPass.sealingPattern,
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
       });
@@ -287,9 +291,20 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
     }
   };
 
+  const isSealingPatternIncomplete = () => {
+    const type = dataToPass?.sealingPatternType;
+    const text = String(dataToPass?.sealingPattern || '').trim();
+    return Boolean(type && type !== SEALING_PATTERN_NA && (!text || text === SEALING_PATTERN_NA));
+  };
+
   const handleSaveChanges = () => {
     const bookNo = dataToPass?.bookNo || '';
     const setNo = dataToPass?.setNo || '';
+
+    if (isSealingPatternIncomplete()) {
+      setNotification({ open: true, message: "Please enter the Sealing Pattern details for the selected option.", severity: 'warning' });
+      return;
+    }
 
     if (!bookNo || !setNo) {
       setNotification({ open: true, message: "Please fill in both Book No. and Set No. before saving.", severity: 'warning' });
@@ -470,6 +485,11 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
       return;
     }
 
+    if (isSealingPatternIncomplete()) {
+      setUploadError("Please enter the Sealing Pattern details for the selected option before finalizing.");
+      return;
+    }
+
     setIsUploadingSigned(true);
     setUploadError(null);
 
@@ -502,6 +522,8 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
           lotDetails: JSON.stringify(dataToPass.lots || []),
+          sealingPatternType: dataToPass.sealingPatternType,
+          sealingPattern: dataToPass.sealingPattern,
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
       });
@@ -601,6 +623,8 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           drgNo: savedEdit.drawingNo || savedEdit.drgNo || initialData.drgNo,
           specNo: savedEdit.specNo || initialData.specNo,
           callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
+          sealingPatternType: savedEdit.sealingPatternType || initialData.sealingPatternType,
+          sealingPattern: savedEdit.sealingPattern || initialData.sealingPattern,
           lots: restoredLots,
         };
       }

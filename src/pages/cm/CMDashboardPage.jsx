@@ -12,6 +12,8 @@ import { downloadSignedCertificateFile, downloadAnnexureDocument } from '../../s
 import { fetchCallLetterDetails } from '../../call-desk-module/src/services/callLetterApi';
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import BulkAssignIeModal from './components/BulkAssignIeModal';
+import IeMonitoringFilters from './components/IeMonitoringFilters';
+import CallDetailsMonitoringModal from './components/CallDetailsMonitoringModal';
 import { isCallEligibleForCmAssign, getCallCategoryInfo, getCallRioInfo } from '../../services/cmAssignmentService';
 
 // Heavy tabs load on demand (smaller first load)
@@ -19,6 +21,7 @@ const CMDiversionApprovalsTab = lazy(() => import('./tabs/CMDiversionApprovalsTa
 const UdmRejectionDashboard = lazy(() => import('../../components/railway-board/UdmRejectionDashboard'));
 const SBUDiversionApprovalsTab = lazy(() => import('./tabs/SBUDiversionApprovalsTab'));
 const RailpadDiversionApprovals = lazy(() => import('./tabs/RailpadDiversionApprovals'));
+const RailwayBoardDashboard = lazy(() => import('../RailwayBoardDashboard')); // SBU Head "RB View"
 
 /** ERC / Rail Pad switch above the diversion approval queues (remembered per browser). */
 const DiversionProductSwitch = ({ mode, ErcView }) => {
@@ -70,14 +73,115 @@ const callHasIe = (call, ieId, ieName) => {
 // Status buckets, same rules as the KPI cards
 const isPendingStatus = (c) => {
   const s = (c?.status || '').toLowerCase();
-  return (s.includes('pending') && !/\bic\b/.test(s)) || s.includes('returned');
+  return (s.includes('pending') && !/\bic\b/.test(s) && !s.includes('closure')) || s.includes('returned');
 };
 const isUnderInspectionStatus = (c) => (c?.status || '').toLowerCase().includes('under inspection');
 const isIcPendingStatus = (c) => {
   const s = (c?.status || '').toLowerCase();
   return /\bic\b/.test(s) && s.includes('pending');
 };
+const isPendingForClosureStatus = (c) => {
+  const s = (c?.status || '').toLowerCase();
+  if (s.includes('closure')) return true;
+  if (!(/\bic\b/.test(s) && s.includes('pending'))) return false;
+  const wf = String(c?.workflowStatus || '').trim().toUpperCase();
+  if (wf === 'DSC_SIGN_IC' || wf === 'IC_SIGNED' || wf === 'IC_GENERATION') return true;
+  if (c?.product !== 'ERC' && wf === 'GENERATE_IC') return true;
+  return Boolean(c?.hasIc);
+};
+const isIcPendingOnlyStatus = (c) => isIcPendingStatus(c) && !isPendingForClosureStatus(c);
+/** Current Indian financial year (1 April – 31 March) as local 'YYYY-MM-DD' strings. */
+const getCurrentFinancialYearRange = (today = new Date()) => {
+  const startYear = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1; // April = month 3
+  return { start: `${startYear}-04-01`, end: `${startYear + 1}-03-31` };
+};
 const isCompletedStatus = (c) => (c?.status || '').toLowerCase().includes('completed');
+
+/** Parse a formatted person label ("CODE - NAME" or "NAME - CODE") into a canonical { code, name, key, label }. */
+const parsePersonEntry = (entry) => {
+  const raw = String(entry || '').trim();
+  if (!raw || raw.toLowerCase() === 'unassigned') return null;
+  const parts = raw.split(' - ').map(p => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    const codeIdx = parts.findIndex(p => /^\d+$/.test(p) || /^[A-Z]+\d+$/i.test(p));
+    if (codeIdx !== -1) {
+      const code = parts[codeIdx];
+      const name = parts.filter((_, idx) => idx !== codeIdx).join(' - ');
+      return {
+        code,
+        name: name || raw,
+        key: code.toLowerCase(),
+        label: `${code} - ${name || raw}`,
+      };
+    }
+  }
+  return {
+    code: '-',
+    name: raw,
+    key: raw.toLowerCase(),
+    label: raw,
+  };
+};
+
+/** Parse YYYY-MM-DD / DD-MM-YYYY / ISO timestamps into UTC midnight ms for calendar-day comparison. */
+const parseLocalDateUtcMs = (val) => {
+  if (!val || val === '-' || val === 'N/A') return null;
+  const str = String(val).trim();
+  const ymd = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) {
+    return Date.UTC(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+  }
+  const dmy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+  if (dmy) {
+    return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+  }
+  const parsed = new Date(str);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+};
+
+/** Whole calendar days elapsed since Desired Inspection Date relative to today's local date. */
+const getDaysPastDesiredDate = (desiredDate) => {
+  const desiredMs = parseLocalDateUtcMs(desiredDate);
+  if (desiredMs === null) return null;
+  const now = new Date();
+  const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((todayMs - desiredMs) / 86400000);
+};
+
+/** Inclusive YYYY-MM-DD date range check for callDate. */
+const callMatchesDateRange = (call, start, end) => {
+  const raw = String(call?.callDate || '').trim();
+  if (!raw) return !start && !end;
+  const m = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  const datePart = m ? m[1] : raw.slice(0, 10);
+  if (start && datePart < start) return false;
+  if (end && datePart > end) return false;
+  return true;
+};
+
+/** Reconcile a downstream filter selection whenever its available options change from upstream filters. */
+const reconcileCascadeSelection = (currSelected, prevAvail, nextAvail, keyFn = (x) => String(x)) => {
+  if (!Array.isArray(nextAvail) || nextAvail.length === 0) return [];
+  const sameAvail =
+    prevAvail.length === nextAvail.length &&
+    prevAvail.every((val, idx) => keyFn(val) === keyFn(nextAvail[idx]));
+  if (sameAvail) return currSelected;
+
+  const hadAllSelected = prevAvail.length > 0 && currSelected.length === prevAvail.length;
+  if (hadAllSelected || (prevAvail.length === 0 && currSelected.length === 0)) {
+    return nextAvail;
+  }
+  if (currSelected.length === 0) {
+    return [];
+  }
+  const prevKeys = new Set(currSelected.map(keyFn));
+  const intersected = nextAvail.filter((item) => prevKeys.has(keyFn(item)));
+  return intersected.length > 0 ? intersected : nextAvail;
+};
+
+const arraysHaveSameValues = (a, b) =>
+  a.length === b.length && a.every((item, idx) => item === b[idx]);
 
 /** Placeholder rows shown in a table while its data is loading. */
 const SkeletonRows = ({ rows = 6, cols = 6 }) => Array.from({ length: rows }).map((_, i) => (
@@ -575,6 +679,20 @@ const MANDAY_UNITS = {
 };
 
 export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null, activeCallFilterFromProps = null, activeReportTabFromProps = null }) => {
+  const rawRoleName = localStorage.getItem('roleName') || '';
+  const roleTokens = rawRoleName.split(',').map(role => role.trim().toLowerCase()).filter(Boolean);
+  const isSbuHead = roleTokens.includes('sbu head');
+  const isSeeAllRole = roleTokens.some(r =>
+    r === 'sbu head' || r === 'rites management' || r.includes('admin') || r.includes('railway board') || r.includes('zonal railway')
+  );
+  const isCmOnlyRole = !isSeeAllRole && roleTokens.some(r =>
+    r === 'cm' || r === 'control manager' || r === 'controlling manager'
+  );
+  // Common List View (same cards, cascading filters and list): CM, SBU Head and RITES Management (Rites Admin).
+  // Only filter defaults differ by role. RB View / VQM menu / /sbu route stay SBU Head only.
+  const isRitesAdminRole = roleTokens.some(r => r.includes('rites admin'));
+  const isCommonListRole = isSbuHead || isCmOnlyRole || isRitesAdminRole;
+
   // Navigation tabs state — persisted across refreshes
   const [activeTab, setActiveTab] = useState(() => {
     if (isEmbedded && activeTabFromProps) return activeTabFromProps;
@@ -587,7 +705,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
   useEffect(() => {
     if (!isEmbedded) {
-      try { localStorage.setItem('cm_activeTab', activeTab); } catch {}
+      try { localStorage.setItem('cm_activeTab', activeTab); } catch { }
     }
   }, [activeTab, isEmbedded]);
 
@@ -599,21 +717,28 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     try {
       if (activeCallFilter) localStorage.setItem('cm_activeCallFilter', activeCallFilter);
       else localStorage.removeItem('cm_activeCallFilter');
-    } catch {}
+    } catch { }
   }, [activeCallFilter]);
 
   const [callMenuOpen, setCallMenuOpen] = useState(false); // Call Monitoring submenu toggle
   const [ieMenuOpen, setIeMenuOpen] = useState(false); // IE Monitoring submenu toggle
   const [vendorMenuOpen, setVendorMenuOpen] = useState(false); // Vendor Quality Monitoring submenu toggle
+  // SBU Head "RB View": Railway Board menu shown in this sidebar (embedded RB dashboard reports its menu/selection)
+  const [rbMenuOpen, setRbMenuOpen] = useState(true);
+  const [rbReportsOpen, setRbReportsOpen] = useState(false);
+  const [rbNav, setRbNav] = useState({ items: [], activeTab: null, activeReport: null });
+  const [rbNavRequest, setRbNavRequest] = useState(null);
+  const sendRbNav = (req) => setRbNavRequest({ ...req, seq: Date.now() });
   const [reportsMenuOpen, setReportsMenuOpen] = useState(false); // Reports submenu toggle
   const [activeReportTab, setActiveReportTab] = useState(() => {
     try { return localStorage.getItem('cm_activeReportTab') || 'PO Wise Monthly Progress Report'; } catch { return 'PO Wise Monthly Progress Report'; }
   }); // Active sub-report
 
   useEffect(() => {
-    try { localStorage.setItem('cm_activeReportTab', activeReportTab); } catch {}
+    try { localStorage.setItem('cm_activeReportTab', activeReportTab); } catch { }
   }, [activeReportTab]);
-  const [callPopupData, setCallPopupData] = useState(null); // Drill-down popup data for calls: { ieName, type, calls }
+  const [callPopupData, setCallPopupData] = useState(null); // Drill-down popup data for calls: { ieKey, ieName, type, calls }
+  const [bulkAssignPopupCalls, setBulkAssignPopupCalls] = useState(null);
 
   useEffect(() => {
     if (isEmbedded && activeCallFilterFromProps) {
@@ -1096,8 +1221,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   const [callDocsModal, setCallDocsModal] = useState(null);
   const [downloadingDocKey, setDownloadingDocKey] = useState(null);
 
-  const handleOpenCallDetailsModal = (ieName, type, callsList) => {
+  const handleOpenCallDetailsModal = (ieName, type, callsList, ieKey = null) => {
     setCallPopupData({
+      ieKey,
       ieName,
       type,
       calls: callsList
@@ -1123,35 +1249,51 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   const [hasAutoSelected, setHasAutoSelected] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [startDate, setStartDate] = useState(() => {
+    if (isCommonListRole) return getCurrentFinancialYearRange().start; // SBU Head: current FY (1 Apr)
     const d = new Date();
     d.setFullYear(d.getFullYear() - 1);
     return d.toISOString().split('T')[0];
   });
   const [endDate, setEndDate] = useState(() => {
+    if (isCommonListRole) return getCurrentFinancialYearRange().end; // SBU Head: current FY (31 Mar)
     const d = new Date();
     return d.toISOString().split('T')[0];
   });
 
-  // Fetch IE Wise Call Status Data (requires selectedProducts to be initialized)
+  // Cascading IE Monitoring Filters (Date -> RIO -> Product -> Stage -> CM -> IE + Overdue Days)
+  const [ieSelectedRios, setIeSelectedRios] = useState([]);
+  const [ieSelectedProducts, setIeSelectedProducts] = useState(['ERC', 'Sleeper', 'Rail Pad']);
+  const [ieSelectedStages, setIeSelectedStages] = useState([]);
+  const [ieSelectedCMs, setIeSelectedCMs] = useState([]);
+  const [ieSelectedIEs, setIeSelectedIEs] = useState([]);
+  const [ieOverdueDays, setIeOverdueDays] = useState('0');
+  const [ieFiltersAutoSelected, setIeFiltersAutoSelected] = useState(false);
+  const prevIeAvailRef = useRef({ rios: [], products: [], stages: [], cms: [], ies: [] });
+  const prevIeSelectedCmsRef = useRef(null); // last seen CM selection (SBU Head: CM change re-selects all its IEs)
+  const cmSelfDefaultPendingRef = useRef(false); // CM role: select own name in CM filter once the CM options load
+
+  // Fetch IE Wise Call Status Data (only needed for CM-only 0-call IE baseline rows)
   const { data: ieWiseCallStatusData = [], loading: ieWiseLoading } = useReportData(
     reportService.getCmIeWiseCallStatus,
-    activeTab === 'IE wise Call Status' && selectedProducts.includes('ERC') ? cmEmpId : undefined
+    activeTab === 'IE wise Call Status' && isCmOnlyRole && ieSelectedProducts.includes('ERC') ? cmEmpId : undefined
   );
 
   const { data: sleeperIeWiseCallStatusData = [], loading: sleeperIeWiseLoading } = useReportData(
     reportService.getCmSleeperIeWiseCallStatus,
-    activeTab === 'IE wise Call Status' && selectedProducts.includes('Sleeper') ? cmEmpId : undefined
+    activeTab === 'IE wise Call Status' && isCmOnlyRole && ieSelectedProducts.includes('Sleeper') ? cmEmpId : undefined
   );
 
   // Fetch IE Performance Monitoring Data (requires selectedProducts to be initialized)
+  // Only CM-only users scope strictly by their own employeeCode; SBU Head / RITES Management / Admin load all IEs
+  const iePerfCmParam = isCmOnlyRole ? cmEmpId : null;
   const { data: cmCompletedCallsAnalysisData = [], loading: iePerfLoading } = useReportData(
     reportService.getCmCompletedCallsAnalysis,
-    activeTab === 'IE Performance Monitoring' && selectedProducts.includes('ERC') ? cmEmpId : undefined
+    activeTab === 'IE Performance Monitoring' && ieSelectedProducts.includes('ERC') ? iePerfCmParam : undefined
   );
 
   const { data: sleeperCompletedCallsAnalysisData = [], loading: sleeperIePerfLoading } = useReportData(
     reportService.getCmSleeperCompletedCallsAnalysis,
-    activeTab === 'IE Performance Monitoring' && selectedProducts.includes('Sleeper') ? cmEmpId : undefined
+    activeTab === 'IE Performance Monitoring' && ieSelectedProducts.includes('Sleeper') ? iePerfCmParam : undefined
   );
 
   useEffect(() => {
@@ -1205,6 +1347,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           ritesRio: item.ritesRio,
           // Use the raw status coming directly from the API
           status: item.status || 'Pending',
+          workflowStatus: item.workflowStatus || '',
           subStatus: '',
           hasIc: Boolean(item.hasIc),
           icNumber: item.icNumber || '',
@@ -1286,10 +1429,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     // Ensure the logged-in CM is always an option in the dropdown, even if they have 0 calls
     const loggedInEmpCode = localStorage.getItem('employeeCode');
     const loggedInUserName = localStorage.getItem('userName');
-    const roleName = localStorage.getItem('roleName') || '';
     
-    // Only add the logged-in user if they are an actual CM (not an Admin or SBU Head)
-    if (!roleName.includes('Admin') && !roleName.includes('SBU Head')) {
+    // Only add the logged-in user if they are an actual CM (not an Admin, Railway Board, or SBU Head)
+    if (isCmOnlyRole) {
       if (loggedInEmpCode && loggedInUserName) {
         cms.add(`${loggedInEmpCode} - ${loggedInUserName.toUpperCase()}`);
       } else if (loggedInEmpCode) {
@@ -1317,36 +1459,557 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       cms: Array.from(cms).sort().filter((c, i, arr) =>
         arr.findIndex(x => cmCodeOf(x) === cmCodeOf(c)) === i)
     };
-  }, [calls, overdueCalls, selectedCMs, matchesSelectedCm]);
-  // IE rows from the IE Wise / IE Performance APIs: match the IE filter by employee code (the filter holds
-  // "CODE - NAME" labels, the API gives code and name separately). All engineers selected = no filter, so IEs
-  // with 0 calls (not in the call-based dropdown) are still shown.
-  const allIesCount = dynamicFilterOptions.ies.length;
-  const matchesSelectedIe = useCallback((ie) => {
-    if (selectedIEs.length === 0 || selectedIEs.length >= allIesCount) return true;
-    const code = String(ie.ieId || ie.id || '').trim().toLowerCase();
-    const name = String(ie.ieName || ie.name || '').trim().toLowerCase();
-    return selectedIEs.some(sel => {
-      const label = String(sel).trim().toLowerCase();
-      return (code && cmCodeOf(sel) === code) || (name && (label === name || label.endsWith(' - ' + name)));
-    });
-  }, [selectedIEs, allIesCount]);
+  }, [calls, overdueCalls, selectedCMs, matchesSelectedCm, isCmOnlyRole]);
 
-  // IE Wise / IE Performance tables: filtered once, then shown one page at a time
+  // --- Cascading IE Monitoring Filter Chain: Date -> RIO -> Product -> Stage of Inspection -> CM -> IE ---
+  const ieDateCalls = useMemo(
+    () => calls.filter((c) => callMatchesDateRange(c, startDate, endDate)),
+    [calls, startDate, endDate]
+  );
+  const ieDateOverdueCalls = useMemo(
+    () => overdueCalls.filter((c) => callMatchesDateRange(c, startDate, endDate)),
+    [overdueCalls, startDate, endDate]
+  );
+
+  // 2. RIO options from Date-filtered calls
+  const ieAvailableRios = useMemo(() => {
+    const set = new Set();
+    ieDateCalls.forEach((c) => { if (c.ritesRio) set.add(c.ritesRio); });
+    ieDateOverdueCalls.forEach((c) => { if (c.ritesRio) set.add(c.ritesRio); });
+    return Array.from(set).sort();
+  }, [ieDateCalls, ieDateOverdueCalls]);
+
+  const filterByIeRios = useCallback((list) => {
+    if (ieAvailableRios.length > 0 && ieSelectedRios.length === 0) return [];
+    if (ieAvailableRios.length === 0 || ieSelectedRios.length === ieAvailableRios.length) return list;
+    return list.filter((c) => ieSelectedRios.includes(c.ritesRio));
+  }, [ieSelectedRios, ieAvailableRios]);
+
+  const ieRioCalls = useMemo(() => filterByIeRios(ieDateCalls), [ieDateCalls, filterByIeRios]);
+  const ieRioOverdueCalls = useMemo(() => filterByIeRios(ieDateOverdueCalls), [ieDateOverdueCalls, filterByIeRios]);
+
+  // 3. Product options from Date + RIO filtered calls
+  const baseAvailableProducts = useMemo(() => {
+    const set = new Set();
+    ieRioCalls.forEach((c) => { if (c.product) set.add(c.product); });
+    ieRioOverdueCalls.forEach((c) => { if (c.product) set.add(c.product); });
+    return Array.from(set).sort();
+  }, [ieRioCalls, ieRioOverdueCalls]);
+
+  const filterByIeProducts = useCallback((list) => {
+    if (baseAvailableProducts.length > 0 && ieSelectedProducts.length === 0) return [];
+    if (baseAvailableProducts.length === 0 || ieSelectedProducts.length === baseAvailableProducts.length) return list;
+    return list.filter((c) => ieSelectedProducts.includes(c.product));
+  }, [ieSelectedProducts, baseAvailableProducts]);
+
+  const ieProductCalls = useMemo(() => filterByIeProducts(ieRioCalls), [ieRioCalls, filterByIeProducts]);
+  const ieProductOverdueCalls = useMemo(() => filterByIeProducts(ieRioOverdueCalls), [ieRioOverdueCalls, filterByIeProducts]);
+
+  // 4. Stage of Inspection options from Date + RIO + Product filtered calls
+  const baseAvailableStages = useMemo(() => {
+    const set = new Set();
+    ieProductCalls.forEach((c) => { if (c.stage) set.add(c.stage); });
+    ieProductOverdueCalls.forEach((c) => { if (c.stage) set.add(c.stage); });
+    return Array.from(set).sort();
+  }, [ieProductCalls, ieProductOverdueCalls]);
+
+  const filterByIeStages = useCallback((list) => {
+    if (baseAvailableStages.length > 0 && ieSelectedStages.length === 0) return [];
+    if (baseAvailableStages.length === 0 || ieSelectedStages.length === baseAvailableStages.length) return list;
+    return list.filter((c) => ieSelectedStages.includes(c.stage));
+  }, [ieSelectedStages, baseAvailableStages]);
+
+  const ieStageCalls = useMemo(() => filterByIeStages(ieProductCalls), [ieProductCalls, filterByIeStages]);
+  const ieStageOverdueCalls = useMemo(() => filterByIeStages(ieProductOverdueCalls), [ieProductOverdueCalls, filterByIeStages]);
+
+  // 5. CM options from Date + RIO + Product + Stage filtered calls
+  const baseAvailableCMs = useMemo(() => {
+    const byCode = new Map();
+    const addFromCall = (c) => {
+      if (!c?.cmName) return;
+      String(c.cmName).split(',').map((s) => s.trim()).filter(Boolean).forEach((cm) => {
+        const key = cmCodeOf(cm) || cm.toLowerCase();
+        if (!byCode.has(key)) byCode.set(key, cm);
+      });
+    };
+    ieStageCalls.forEach(addFromCall);
+    ieStageOverdueCalls.forEach(addFromCall);
+    if (isCmOnlyRole && byCode.size === 0 && !callsLoading) {
+      const empCode = localStorage.getItem('employeeCode');
+      const userName = localStorage.getItem('userName');
+      if (empCode && userName) {
+        byCode.set(empCode.trim().toLowerCase(), `${empCode.trim()} - ${userName.toUpperCase()}`);
+      } else if (empCode) {
+        byCode.set(empCode.trim().toLowerCase(), empCode.trim());
+      }
+    }
+    return Array.from(byCode.values()).sort();
+  }, [ieStageCalls, ieStageOverdueCalls, isCmOnlyRole, callsLoading]);
+
+  const ieSelectedCmCodes = useMemo(
+    () => new Set(ieSelectedCMs.map((c) => cmCodeOf(c) || String(c).trim().toLowerCase()).filter(Boolean)),
+    [ieSelectedCMs]
+  );
+
+  const filterByIeCMs = useCallback((list) => {
+    if (baseAvailableCMs.length > 0 && ieSelectedCMs.length === 0) return [];
+    if (baseAvailableCMs.length === 0 || ieSelectedCMs.length === baseAvailableCMs.length) return list;
+    return list.filter((c) => {
+      const codes = String(c?.cmName || '')
+        .split(',')
+        .map((cm) => cmCodeOf(cm) || cm.trim().toLowerCase())
+        .filter(Boolean);
+      return codes.length > 0 && codes.some((code) => ieSelectedCmCodes.has(code));
+    });
+  }, [ieSelectedCMs, baseAvailableCMs, ieSelectedCmCodes]);
+
+  const baseCmCalls = useMemo(() => filterByIeCMs(ieStageCalls), [ieStageCalls, filterByIeCMs]);
+  const baseCmOverdueCalls = useMemo(() => filterByIeCMs(ieStageOverdueCalls), [ieStageOverdueCalls, filterByIeCMs]);
+
+  // 6. IE options from Date + RIO + Product + Stage + CM filtered calls
+  const baseAvailableIEs = useMemo(() => {
+    const byKey = new Map();
+    const addFromCall = (c) => {
+      if (!c?.ieName) return;
+      String(c.ieName).split(',').forEach((entry) => {
+        const parsed = parsePersonEntry(entry);
+        if (parsed && !byKey.has(parsed.key)) {
+          byKey.set(parsed.key, parsed.label);
+        }
+      });
+    };
+    baseCmCalls.forEach(addFromCall);
+    baseCmOverdueCalls.forEach(addFromCall);
+    return Array.from(byKey.values()).sort();
+  }, [baseCmCalls, baseCmOverdueCalls]);
+
+  // --- SBU Head cascade order: Date -> RIO -> CM -> IE -> Product -> Stage ---
+  // CM options come from Date + RIO calls; IE from selected CMs; Product from selected IEs; Stage from selected Products.
+  const sbuCascade = useMemo(() => {
+    if (!isCommonListRole) return null;
+    const cmKey = (cm) => cmCodeOf(cm) || String(cm).trim().toLowerCase();
+    const ieKey = (ie) => parsePersonEntry(ie)?.key || String(ie).trim().toLowerCase();
+    // Same "all selected = pass-through, none selected = empty" semantics as the base chain
+    const applySel = (lists, avail, selected, matches) => {
+      if (avail.length > 0 && selected.length === 0) return lists.map(() => []);
+      if (avail.length === 0 || selected.length === avail.length) return lists;
+      return lists.map((list) => list.filter(matches));
+    };
+    const pair = [ieRioCalls, ieRioOverdueCalls];
+
+    const cmMap = new Map();
+    pair.forEach((list) => list.forEach((c) => String(c?.cmName || '').split(',').map((s) => s.trim()).filter(Boolean)
+      .forEach((cm) => { const k = cmKey(cm); if (!cmMap.has(k)) cmMap.set(k, cm); })));
+    // CM role: always offer the logged-in CM, even with no calls in range
+    if (isCmOnlyRole) {
+      const empCode = String(localStorage.getItem('employeeCode') || '').trim();
+      const userName = localStorage.getItem('userName');
+      if (empCode && !cmMap.has(cmKey(empCode))) cmMap.set(cmKey(empCode), userName ? `${empCode} - ${userName.toUpperCase()}` : empCode);
+    }
+    const cms = Array.from(cmMap.values()).sort();
+    const selCmKeys = new Set(ieSelectedCMs.map(cmKey));
+    const afterCm = applySel(pair, cms, ieSelectedCMs, (c) =>
+      String(c?.cmName || '').split(',').map((s) => s.trim()).filter(Boolean).some((cm) => selCmKeys.has(cmKey(cm))));
+
+    const ieMap = new Map();
+    afterCm.forEach((list) => list.forEach((c) => String(c?.ieName || '').split(',').forEach((entry) => {
+      const parsed = parsePersonEntry(entry);
+      if (parsed && !ieMap.has(parsed.key)) ieMap.set(parsed.key, parsed.label);
+    })));
+    const ies = Array.from(ieMap.values()).sort();
+    const selIeKeys = new Set(ieSelectedIEs.map(ieKey));
+    const afterIe = applySel(afterCm, ies, ieSelectedIEs, (c) =>
+      String(c?.ieName || '').split(',').some((entry) => { const p = parsePersonEntry(entry); return p && selIeKeys.has(p.key); }));
+
+    const products = Array.from(new Set(afterIe.flatMap((list) => list.map((c) => c.product).filter(Boolean)))).sort();
+    const afterProduct = applySel(afterIe, products, ieSelectedProducts, (c) => ieSelectedProducts.includes(c.product));
+
+    const stages = Array.from(new Set(afterProduct.flatMap((list) => list.map((c) => c.stage).filter(Boolean)))).sort();
+    const afterStage = applySel(afterProduct, stages, ieSelectedStages, (c) => ieSelectedStages.includes(c.stage));
+
+    return { cms, ies, products, stages, calls: afterStage[0], overdueCalls: afterStage[1] };
+  }, [isCommonListRole, isCmOnlyRole, ieRioCalls, ieRioOverdueCalls, ieSelectedCMs, ieSelectedIEs, ieSelectedProducts, ieSelectedStages]);
+
+  // Effective cascade outputs (SBU Head uses its own order; other roles unchanged)
+  const ieAvailableProducts = sbuCascade ? sbuCascade.products : baseAvailableProducts;
+  const ieAvailableStages = sbuCascade ? sbuCascade.stages : baseAvailableStages;
+  const ieAvailableCMs = sbuCascade ? sbuCascade.cms : baseAvailableCMs;
+  const ieAvailableIEs = sbuCascade ? sbuCascade.ies : baseAvailableIEs;
+  const ieCmCalls = sbuCascade ? sbuCascade.calls : baseCmCalls;
+  const ieCmOverdueCalls = sbuCascade ? sbuCascade.overdueCalls : baseCmOverdueCalls;
+
+  // Dynamically cascade selections from preceding filters -> succeeding filters
+  useEffect(() => {
+    if (!ieFiltersAutoSelected) {
+      if (callsLoading) return;
+      // SBU Head: default to the RIO mapped to the user (localStorage 'rio'); fall back to all RIOs if no match
+      let defaultRios = ieAvailableRios;
+      if (isSbuHead || isCmOnlyRole) { // SBU Head & CM: default to own RIO; Rites Admin: all
+        const normRio = (v) => String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^RIO|RIO$/g, '');
+        const userRio = normRio(localStorage.getItem('rio'));
+        const mine = userRio ? ieAvailableRios.filter((r) => normRio(r) === userRio) : [];
+        if (mine.length > 0) defaultRios = mine;
+      }
+      setIeSelectedRios(defaultRios);
+      setIeSelectedProducts(ieAvailableProducts);
+      setIeSelectedStages(ieAvailableStages);
+      if (isCmOnlyRole) {
+        const empCode = String(localStorage.getItem('employeeCode') || '').trim().toLowerCase();
+        const match = empCode
+          ? ieAvailableCMs.find((cm) => (cmCodeOf(cm) || String(cm).trim().toLowerCase()) === empCode)
+          : null;
+        setIeSelectedCMs(match ? [match] : ieAvailableCMs);
+      } else {
+        setIeSelectedCMs(ieAvailableCMs);
+      }
+      setIeSelectedIEs(ieAvailableIEs);
+      prevIeAvailRef.current = {
+        rios: ieAvailableRios,
+        products: ieAvailableProducts,
+        stages: ieAvailableStages,
+        cms: ieAvailableCMs,
+        ies: ieAvailableIEs,
+      };
+      cmSelfDefaultPendingRef.current = isCmOnlyRole;
+      setIeFiltersAutoSelected(true);
+      return;
+    }
+
+    if (callsLoading) return;
+
+    const prev = prevIeAvailRef.current;
+    const nextRios = reconcileCascadeSelection(ieSelectedRios, prev.rios, ieAvailableRios);
+    const nextProducts = reconcileCascadeSelection(ieSelectedProducts, prev.products, ieAvailableProducts);
+    const nextStages = reconcileCascadeSelection(ieSelectedStages, prev.stages, ieAvailableStages);
+    let nextCMs = reconcileCascadeSelection(
+      ieSelectedCMs,
+      prev.cms,
+      ieAvailableCMs,
+      (cm) => cmCodeOf(cm) || String(cm).trim().toLowerCase()
+    );
+    // CM role default: own name only in the CM filter (applied once, as soon as it appears in the options)
+    if (cmSelfDefaultPendingRef.current) {
+      const empCode = String(localStorage.getItem('employeeCode') || '').trim().toLowerCase();
+      const self = empCode ? ieAvailableCMs.find((cm) => (cmCodeOf(cm) || String(cm).trim().toLowerCase()) === empCode) : null;
+      if (self) {
+        nextCMs = [self];
+        cmSelfDefaultPendingRef.current = false;
+      }
+    }
+    // Common list roles: whenever the CM selection (or the IE option list) changes, show and select ALL IEs of the selected CMs
+    const ieKeyOf = (ie) => parsePersonEntry(ie)?.key || String(ie).trim().toLowerCase();
+    const prevSelCms = prevIeSelectedCmsRef.current;
+    const cmSelectionChanged = prevSelCms !== null && !arraysHaveSameValues(prevSelCms, ieSelectedCMs);
+    const ieOptionsChanged = !(prev.ies.length === ieAvailableIEs.length && prev.ies.every((v, i) => ieKeyOf(v) === ieKeyOf(ieAvailableIEs[i])));
+    prevIeSelectedCmsRef.current = ieSelectedCMs;
+    const nextIEs = (isCommonListRole && (cmSelectionChanged || ieOptionsChanged))
+      ? ieAvailableIEs
+      : reconcileCascadeSelection(ieSelectedIEs, prev.ies, ieAvailableIEs, ieKeyOf);
+
+    prevIeAvailRef.current = {
+      rios: ieAvailableRios,
+      products: ieAvailableProducts,
+      stages: ieAvailableStages,
+      cms: ieAvailableCMs,
+      ies: ieAvailableIEs,
+    };
+
+    if (!arraysHaveSameValues(ieSelectedRios, nextRios)) setIeSelectedRios(nextRios);
+    if (!arraysHaveSameValues(ieSelectedProducts, nextProducts)) setIeSelectedProducts(nextProducts);
+    if (!arraysHaveSameValues(ieSelectedStages, nextStages)) setIeSelectedStages(nextStages);
+    if (!arraysHaveSameValues(ieSelectedCMs, nextCMs)) setIeSelectedCMs(nextCMs);
+    if (!arraysHaveSameValues(ieSelectedIEs, nextIEs)) setIeSelectedIEs(nextIEs);
+  }, [
+    ieFiltersAutoSelected,
+    callsLoading,
+    isCmOnlyRole,
+    isSbuHead,
+    isCommonListRole,
+    ieAvailableRios,
+    ieAvailableProducts,
+    ieAvailableStages,
+    ieAvailableCMs,
+    ieAvailableIEs,
+    ieSelectedRios,
+    ieSelectedProducts,
+    ieSelectedStages,
+    ieSelectedCMs,
+    ieSelectedIEs,
+  ]);
+
+  const ieSelectedIeKeys = useMemo(
+    () => new Set(ieSelectedIEs.map((ie) => parsePersonEntry(ie)?.key || String(ie).trim().toLowerCase()).filter(Boolean)),
+    [ieSelectedIEs]
+  );
+
+  // 7. Final cascade output (Date -> RIO -> Product -> Stage -> CM -> IE) — used by SBU Head Dashboard/Call Monitoring
+  const filterByIeIEs = useCallback((list) => {
+    if (ieAvailableIEs.length > 0 && ieSelectedIEs.length === 0) return [];
+    if (ieAvailableIEs.length === 0 || ieSelectedIEs.length === ieAvailableIEs.length) return list;
+    return list.filter((c) => String(c?.ieName || '').split(',').some((entry) => {
+      const parsed = parsePersonEntry(entry);
+      return parsed && ieSelectedIeKeys.has(parsed.key);
+    }));
+  }, [ieAvailableIEs, ieSelectedIEs, ieSelectedIeKeys]);
+  const ieFinalCalls = useMemo(() => filterByIeIEs(ieCmCalls), [ieCmCalls, filterByIeIEs]);
+  const ieFinalOverdueCalls = useMemo(() => filterByIeIEs(ieCmOverdueCalls), [ieCmOverdueCalls, filterByIeIEs]);
+
+  const overdueDatumDays = useMemo(() => {
+    if (ieOverdueDays === '' || ieOverdueDays === null || ieOverdueDays === undefined) return 0;
+    const n = parseInt(ieOverdueDays, 10);
+    return Number.isNaN(n) ? 0 : Math.max(0, n);
+  }, [ieOverdueDays]);
+
+  const ieOverdueWithDatumCalls = useMemo(
+    () => ieCmOverdueCalls.filter((c) => {
+      const daysPast = getDaysPastDesiredDate(c.desiredInspectionDate);
+      return daysPast !== null && daysPast > overdueDatumDays;
+    }),
+    [ieCmOverdueCalls, overdueDatumDays]
+  );
+
+  const ieOverdueCallNumberSet = useMemo(
+    () => new Set(ieOverdueWithDatumCalls.map((c) => c.callNumber).filter(Boolean)),
+    [ieOverdueWithDatumCalls]
+  );
+
+  // Aggregate IE wise Call Status rows directly from filtered calls + overdue datum calls
+  const ieWiseStatusRows = useMemo(() => {
+    if (ieSelectedIEs.length === 0) return [];
+
+    const byIeKey = new Map();
+    const ensureIeRow = (parsed) => {
+      if (!byIeKey.has(parsed.key)) {
+        byIeKey.set(parsed.key, {
+          ieKey: parsed.key,
+          ieId: parsed.code,
+          ieName: parsed.name,
+          displayLabel: parsed.label,
+          pendingCalls: [],
+          underInspectionCalls: [],
+          icPendingCalls: [],
+          closurePendingCalls: [],
+          overdueCalls: [],
+          _seenPending: new Set(),
+          _seenUnder: new Set(),
+          _seenIc: new Set(),
+          _seenClosure: new Set(),
+          _seenOverdue: new Set(),
+        });
+      }
+      return byIeKey.get(parsed.key);
+    };
+
+    ieCmCalls.forEach((call) => {
+      if (!call?.ieName) return;
+      const callToken = call.callNumber || call.id;
+      String(call.ieName).split(',').forEach((entry) => {
+        const parsed = parsePersonEntry(entry);
+        if (!parsed || !ieSelectedIeKeys.has(parsed.key)) return;
+        const row = ensureIeRow(parsed);
+        if (isPendingStatus(call)) {
+          if (!row._seenPending.has(callToken)) {
+            row._seenPending.add(callToken);
+            row.pendingCalls.push(call);
+          }
+        } else if (isUnderInspectionStatus(call)) {
+          if (!row._seenUnder.has(callToken)) {
+            row._seenUnder.add(callToken);
+            row.underInspectionCalls.push(call);
+          }
+        } else if (isPendingForClosureStatus(call)) {
+          if (!row._seenClosure.has(callToken)) {
+            row._seenClosure.add(callToken);
+            row.closurePendingCalls.push(call);
+          }
+        } else if (isIcPendingOnlyStatus(call)) {
+          if (!row._seenIc.has(callToken)) {
+            row._seenIc.add(callToken);
+            row.icPendingCalls.push(call);
+          }
+        }
+      });
+    });
+
+    ieOverdueWithDatumCalls.forEach((call) => {
+      if (!call?.ieName) return;
+      const callToken = call.callNumber || call.id;
+      String(call.ieName).split(',').forEach((entry) => {
+        const parsed = parsePersonEntry(entry);
+        if (!parsed || !ieSelectedIeKeys.has(parsed.key)) return;
+        const row = ensureIeRow(parsed);
+        if (!row._seenOverdue.has(callToken)) {
+          row._seenOverdue.add(callToken);
+          row.overdueCalls.push(call);
+        }
+      });
+    });
+
+    // Preserve 0-call IEs for CM role when RIO/Stage/CM/IE haven't narrowed them out
+    const allRiosOn = ieAvailableRios.length > 0 && ieSelectedRios.length === ieAvailableRios.length;
+    const allStagesOn = ieAvailableStages.length > 0 && ieSelectedStages.length === ieAvailableStages.length;
+    const allCMsOn = ieAvailableCMs.length > 0 && ieSelectedCMs.length === ieAvailableCMs.length;
+    const allIEsOn = ieAvailableIEs.length > 0 && ieSelectedIEs.length === ieAvailableIEs.length;
+
+    if (isCmOnlyRole && allRiosOn && allStagesOn && allCMsOn && allIEsOn) {
+      const mergeBaseline = (apiList) => {
+        if (!Array.isArray(apiList)) return;
+        apiList.forEach((item) => {
+          const code = String(item?.ieId || item?.id || '').trim();
+          const name = String(item?.ieName || item?.name || '').trim();
+          const key = (code || name).toLowerCase();
+          if (!key || byIeKey.has(key)) return;
+          byIeKey.set(key, {
+            ieKey: key,
+            ieId: code || '-',
+            ieName: name || code,
+            displayLabel: code ? `${code} - ${name}` : name,
+            pendingCalls: [],
+            underInspectionCalls: [],
+            icPendingCalls: [],
+            closurePendingCalls: [],
+            overdueCalls: [],
+          });
+        });
+      };
+      if (ieSelectedProducts.includes('ERC')) mergeBaseline(ieWiseCallStatusData);
+      if (ieSelectedProducts.includes('Sleeper')) mergeBaseline(sleeperIeWiseCallStatusData);
+    }
+
+    return Array.from(byIeKey.values()).sort((a, b) =>
+      String(a.ieId || '').localeCompare(String(b.ieId || ''), undefined, { numeric: true, sensitivity: 'base' })
+    );
+  }, [
+    ieSelectedIEs,
+    ieCmCalls,
+    ieOverdueWithDatumCalls,
+    ieSelectedIeKeys,
+    isCmOnlyRole,
+    ieAvailableRios,
+    ieSelectedRios,
+    ieAvailableStages,
+    ieSelectedStages,
+    ieAvailableCMs,
+    ieSelectedCMs,
+    ieAvailableIEs,
+    ieSelectedProducts,
+    ieWiseCallStatusData,
+    sleeperIeWiseCallStatusData,
+  ]);
+
+  // Live synced calls when the drill-down modal is open (reflects refreshes/reassignments immediately)
+  const resolvedCallPopupData = useMemo(() => {
+    if (!callPopupData) return null;
+    if (!callPopupData.ieKey) return callPopupData;
+    const matchedRow = ieWiseStatusRows.find((r) => r.ieKey === callPopupData.ieKey);
+    if (!matchedRow) {
+      return callsLoading ? callPopupData : { ...callPopupData, calls: [] };
+    }
+    const fieldByType = {
+      'Pending': 'pendingCalls',
+      'Under Inspection': 'underInspectionCalls',
+      'Pending for IC': 'icPendingCalls',
+      'Pending for Closure': 'closurePendingCalls',
+      'Overdue': 'overdueCalls',
+    };
+    const field = fieldByType[callPopupData.type];
+    if (!field) return callPopupData;
+    return {
+      ...callPopupData,
+      calls: matchedRow[field] || [],
+    };
+  }, [callPopupData, ieWiseStatusRows, callsLoading]);
+
   const [iePage, setIePage] = useState(0);
   const [ieRowsPerPage, setIeRowsPerPage] = useState(10);
-  const ieWiseList = useMemo(() => (
-    selectedProducts.includes('ERC') ? ieWiseCallStatusData
-      : selectedProducts.includes('Sleeper') ? sleeperIeWiseCallStatusData : INITIAL_IES
-  ).filter(matchesSelectedIe),
-  [selectedProducts, ieWiseCallStatusData, sleeperIeWiseCallStatusData, matchesSelectedIe]);
-  const iePerfList = useMemo(() => (
-    selectedProducts.includes('ERC') ? cmCompletedCallsAnalysisData
-      : selectedProducts.includes('Sleeper') ? sleeperCompletedCallsAnalysisData : INITIAL_IES
-  ).filter(matchesSelectedIe),
-  [selectedProducts, cmCompletedCallsAnalysisData, sleeperCompletedCallsAnalysisData, matchesSelectedIe]);
+  const iePerfList = useMemo(() => {
+    const sources = [];
+    if (ieSelectedProducts.includes('ERC') && Array.isArray(cmCompletedCallsAnalysisData)) {
+      sources.push(...cmCompletedCallsAnalysisData);
+    }
+    if (ieSelectedProducts.includes('Sleeper') && Array.isArray(sleeperCompletedCallsAnalysisData)) {
+      sources.push(...sleeperCompletedCallsAnalysisData);
+    }
+    if (sources.length === 0) return [];
+
+    const byIeKey = new Map();
+    sources.forEach((item) => {
+      if (!item) return;
+      const code = String(item.ieId || item.id || '').trim();
+      const name = String(item.ieName || item.name || '').trim();
+      const key = (code || name).toLowerCase();
+      if (!key) return;
+      if (!byIeKey.has(key)) {
+        byIeKey.set(key, {
+          ieId: code || '-',
+          ieName: name || code,
+          totalCalls: Number(item.totalCalls || 0),
+          overdueCallsAttended: Number(item.overdueCallsAttended || 0),
+          callsCancelled: Number(item.callsCancelled || 0),
+          callsAccepted: Number(item.callsAccepted || 0),
+          callsRejected: Number(item.callsRejected || 0),
+          callsPartiallyAcceptedRejected: Number(item.callsPartiallyAcceptedRejected || 0),
+          callsWithheld: Number(item.callsWithheld || 0),
+          icIssued: Number(item.icIssued || 0),
+        });
+      } else {
+        const acc = byIeKey.get(key);
+        acc.totalCalls += Number(item.totalCalls || 0);
+        acc.overdueCallsAttended += Number(item.overdueCallsAttended || 0);
+        acc.callsCancelled += Number(item.callsCancelled || 0);
+        acc.callsAccepted += Number(item.callsAccepted || 0);
+        acc.callsRejected += Number(item.callsRejected || 0);
+        acc.callsPartiallyAcceptedRejected += Number(item.callsPartiallyAcceptedRejected || 0);
+        acc.callsWithheld += Number(item.callsWithheld || 0);
+        acc.icIssued += Number(item.icIssued || 0);
+      }
+    });
+
+    const mergedList = Array.from(byIeKey.values());
+    if (ieSelectedIEs.length === 0) return [];
+
+    const allRiosOn = ieAvailableRios.length === 0 || ieSelectedRios.length === ieAvailableRios.length;
+    const allProductsOn = ieAvailableProducts.length === 0 || ieSelectedProducts.length === ieAvailableProducts.length;
+    const allStagesOn = ieAvailableStages.length === 0 || ieSelectedStages.length === ieAvailableStages.length;
+    const allCMsOn = ieAvailableCMs.length === 0 || ieSelectedCMs.length === ieAvailableCMs.length;
+    const allIEsOn = ieAvailableIEs.length > 0 && ieSelectedIEs.length === ieAvailableIEs.length;
+
+    // Preserve 0-call baseline IEs only for unfiltered CM view
+    if (isCmOnlyRole && allRiosOn && allProductsOn && allStagesOn && allCMsOn && allIEsOn) {
+      return mergedList;
+    }
+
+    return mergedList.filter((ie) => {
+      const code = String(ie.ieId || '').trim().toLowerCase();
+      const name = String(ie.ieName || '').trim().toLowerCase();
+      if (code && code !== '-' && ieSelectedIeKeys.has(code)) return true;
+      if (name && ieSelectedIeKeys.has(name)) return true;
+      return ieSelectedIEs.some((sel) => {
+        const parsed = parsePersonEntry(sel);
+        if (parsed && code && parsed.code !== '-' && parsed.code.toLowerCase() === code) return true;
+        return name && (String(sel).trim().toLowerCase() === name || String(sel).trim().toLowerCase().endsWith(' - ' + name));
+      });
+    });
+  }, [
+    ieSelectedProducts,
+    cmCompletedCallsAnalysisData,
+    sleeperCompletedCallsAnalysisData,
+    ieSelectedIEs,
+    ieSelectedIeKeys,
+    ieAvailableRios,
+    ieSelectedRios,
+    ieAvailableProducts,
+    ieAvailableStages,
+    ieSelectedStages,
+    ieAvailableCMs,
+    ieSelectedCMs,
+    ieAvailableIEs,
+    isCmOnlyRole,
+  ]);
   // Back to page 1 when the view or the filters change
-  useEffect(() => { setIePage(0); }, [activeTab, selectedProducts, selectedIEs]);
+  useEffect(() => {
+    setIePage(0);
+  }, [activeTab, ieSelectedRios, ieSelectedProducts, ieSelectedStages, ieSelectedCMs, ieSelectedIEs, ieOverdueDays]);
 
   // Anything still loading on the current screen -> slim progress bar at the top of the page
   const anyDataLoading = callsLoading
@@ -1369,7 +2032,6 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
       // Auto-select logged-in CM, or fall back to all CMs if no match is found
       const loggedInEmpCode = localStorage.getItem('employeeCode');
-      const roleName = localStorage.getItem('roleName') || '';
       const code = String(loggedInEmpCode || '').trim().toLowerCase();
       
       let match = null;
@@ -1377,8 +2039,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         match = dynamicFilterOptions.cms.find(cm => String(cm).trim().toLowerCase().startsWith(code));
       }
 
-      // If user is an Admin or SBU Head, they should see all CMs by default
-      if (match && !roleName.includes('Admin') && !roleName.includes('SBU Head')) {
+      // If user is an Admin, Railway Board, or SBU Head, they should see all CMs by default
+      if (match && isCmOnlyRole) {
         setSelectedCMs([match]);
       } else {
         setSelectedCMs([]); // Empty means "All"
@@ -1386,7 +2048,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
       setHasAutoSelected(true);
     }
-  }, [calls, dynamicFilterOptions, hasAutoSelected, callsLoading]);
+  }, [calls, dynamicFilterOptions, hasAutoSelected, callsLoading, isCmOnlyRole]);
 
   // Preserve "All" filter selections across post-action refreshes when new IEs/vendors/regions appear
   const prevDynamicOptionsRef = useRef({ ies: [], regions: [], vendors: [] });
@@ -1510,7 +2172,10 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
   // Filter and sort the inspection calls list
   const filteredCalls = useMemo(() => {
-    const sourceCalls = activeCallFilter === 'overdue' ? overdueCalls : calls;
+    // SBU Head: source is the cascading filter output (Date -> RIO -> Product -> Stage -> CM -> IE)
+    const sourceCalls = isCommonListRole
+      ? (activeCallFilter === 'overdue' ? ieFinalOverdueCalls : ieFinalCalls)
+      : (activeCallFilter === 'overdue' ? overdueCalls : calls);
     return sourceCalls.filter(call => {
       // Global Text Search
       if (searchQuery) {
@@ -1526,6 +2191,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         if (!matchesQuery) return false;
       }
 
+      // Global (non-cascading) filters — not used for SBU Head (cascade already applied above)
+      if (!isCommonListRole) {
       // CM Filter
       if (selectedCMs.length > 0 && !matchesSelectedCm(call.cmName)) return false;
 
@@ -1551,6 +2218,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       if (startDate && call.callDate < startDate) return false;
       // Append T23:59:59 to endDate so calls on that day are included
       if (endDate && call.callDate > `${endDate}T23:59:59`) return false;
+      }
 
       // Clicking KPI Card Filtering / Subsection Filtering
       const sLower = (call.status || '').toLowerCase();
@@ -1562,13 +2230,21 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         return /\bic\b/.test(sLower) && sLower.includes('pending');
       } else if (activeCallFilter === 'completed') {
         return sLower.includes('completed');
+      } else if (activeCallFilter === 'open') {
+        return !isCompletedStatus(call);
+      } else if (activeCallFilter === 'pending_calls') {
+        return isPendingStatus(call);
+      } else if (activeCallFilter === 'ic_issuance') {
+        return isIcPendingOnlyStatus(call);
+      } else if (activeCallFilter === 'closure_pending') {
+        return isPendingForClosureStatus(call);
       } else if (activeCallFilter === 'overdue') {
         return true; // We already switched sourceCalls to overdueCalls, so return all of them
       }
 
       return true;
     });
-  }, [calls, overdueCalls, searchQuery, selectedCMs, matchesSelectedCm, selectedRegions, selectedIEs, selectedProducts, selectedVendors, selectedStages, activeCallFilter, startDate, endDate]);
+  }, [calls, overdueCalls, searchQuery, selectedCMs, matchesSelectedCm, selectedRegions, selectedIEs, selectedProducts, selectedVendors, selectedStages, activeCallFilter, startDate, endDate, isCommonListRole, ieFinalCalls, ieFinalOverdueCalls]);
 
   // Sort Call list
   const sortedCalls = useMemo(() => {
@@ -1680,8 +2356,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   );
 
   const modalSelectedCalls = useMemo(
-    () => (singleAssignCall ? [singleAssignCall] : selectedCallObjects),
-    [singleAssignCall, selectedCallObjects]
+    () => (bulkAssignPopupCalls ? bulkAssignPopupCalls : singleAssignCall ? [singleAssignCall] : selectedCallObjects),
+    [bulkAssignPopupCalls, singleAssignCall, selectedCallObjects]
   );
 
   const eligibleFilteredCalls = useMemo(() => {
@@ -1764,6 +2440,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   const handleCloseAssignModal = useCallback(() => {
     setBulkAssignModalOpen(false);
     setSingleAssignCall(null);
+    setBulkAssignPopupCalls(null);
   }, []);
 
   const handleRemoveFromAssignSelection = useCallback((callNumber) => {
@@ -1772,27 +2449,45 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       setBulkAssignModalOpen(false);
       return;
     }
+    if (bulkAssignPopupCalls) {
+      const remaining = bulkAssignPopupCalls.filter((c) => c.callNumber !== callNumber);
+      if (remaining.length === 0) {
+        setBulkAssignPopupCalls(null);
+        setBulkAssignModalOpen(false);
+      } else {
+        setBulkAssignPopupCalls(remaining);
+      }
+      return;
+    }
     setSelectedCallNumbers((prev) => prev.filter((n) => n !== callNumber));
-  }, [singleAssignCall]);
+  }, [singleAssignCall, bulkAssignPopupCalls]);
 
   const handleKeepCategoryInSelection = useCallback((categoryKey) => {
+    if (bulkAssignPopupCalls) {
+      setBulkAssignPopupCalls((prev) => (prev || []).filter((c) => getCallCategoryInfo(c).key === categoryKey));
+      return;
+    }
     setSelectedCallNumbers((prev) =>
       prev.filter((no) => {
         const c = callsByNumberMap.get(no);
         return c && getCallCategoryInfo(c).key === categoryKey;
       })
     );
-  }, [callsByNumberMap]);
+  }, [callsByNumberMap, bulkAssignPopupCalls]);
 
   // eslint-disable-next-line no-unused-vars
   const handleKeepRioInSelection = useCallback((rioCode) => {
+    if (bulkAssignPopupCalls) {
+      setBulkAssignPopupCalls((prev) => (prev || []).filter((c) => getCallRioInfo(c).code === rioCode));
+      return;
+    }
     setSelectedCallNumbers((prev) =>
       prev.filter((no) => {
         const c = callsByNumberMap.get(no);
         return c && getCallRioInfo(c).code === rioCode;
       })
     );
-  }, [callsByNumberMap]);
+  }, [callsByNumberMap, bulkAssignPopupCalls]);
 
   const handleBulkAssignCompleted = useCallback(({ response, targetIe, keepOpen }) => {
     const okCount = Number(response?.successCount || 0);
@@ -1811,6 +2506,13 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
     if (singleAssignCall) {
       if (failCount === 0) setSingleAssignCall(null);
+    } else if (bulkAssignPopupCalls) {
+      if (failCount === 0) {
+        setBulkAssignPopupCalls(null);
+      } else if (Array.isArray(response?.results)) {
+        const succeededSet = new Set(response.results.filter((r) => r.success).map((r) => r.callNumber));
+        setBulkAssignPopupCalls((prev) => (prev || []).filter((c) => !succeededSet.has(c.callNumber)));
+      }
     } else if (failCount === 0) {
       setSelectedCallNumbers([]);
     } else if (Array.isArray(response?.results)) {
@@ -1825,14 +2527,14 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     // Clear 5-min request cache and refresh live call data while keeping filters, search, and pageSize intact
     clearRequestCache();
     setCallsRefreshKey((k) => k + 1);
-  }, [singleAssignCall]);
+  }, [singleAssignCall, bulkAssignPopupCalls]);
 
   // Skeletons only while loading with nothing to show yet; a refresh keeps the old numbers visible
   const showKpiSkeleton = callsLoading && calls.length === 0;
 
   // KPI Dynamic Sum Calculations (Based strictly on the overall loaded calls + global filters)
   const kpiStats = useMemo(() => {
-    const baseList = calls.filter(call => {
+    const baseList = isCommonListRole ? ieFinalCalls : calls.filter(call => {
       if (selectedCMs.length > 0 && !matchesSelectedCm(call.cmName)) return false;
       if (selectedRegions.length > 0 && !selectedRegions.includes(call.ritesRio)) return false;
       if (selectedIEs.length > 0) {
@@ -1882,10 +2584,16 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       if (endDate && call.callDate > `${endDate}T23:59:59`) return false;
       return true;
     });
-    const overdue = baseOverdueList.length;
+    const overdue = isCommonListRole ? ieFinalOverdueCalls.length : baseOverdueList.length;
 
-    return { total, pending, underInspection, icPending, completed, overdue };
-  }, [calls, overdueCalls, selectedCMs, matchesSelectedCm, selectedRegions, selectedIEs, selectedProducts, selectedVendors, selectedStages, startDate, endDate]);
+    // SBU Head single-row card counts (reuse shared status helpers; no double counting)
+    const open = baseList.filter(c => !isCompletedStatus(c)).length;
+    const sbuPending = baseList.filter(isPendingStatus).length;
+    const icIssuancePending = baseList.filter(isIcPendingOnlyStatus).length;
+    const closurePending = baseList.filter(isPendingForClosureStatus).length;
+
+    return { total, pending, underInspection, icPending, completed, overdue, open, sbuPending, icIssuancePending, closurePending };
+  }, [calls, overdueCalls, selectedCMs, matchesSelectedCm, selectedRegions, selectedIEs, selectedProducts, selectedVendors, selectedStages, startDate, endDate, isCommonListRole, ieFinalCalls, ieFinalOverdueCalls]);
 
   // Handle document PDF mock downloading
   const handleDownloadPdf = (callNumber, docType) => {
@@ -1944,6 +2652,24 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     } finally {
       setDownloadingDocKey(null);
     }
+  };
+
+  // Call Monitoring row "Download All": Call Letter + all DB documents (PO, Signed IC, Annexures)
+  const handleDownloadAllForRow = async (call) => {
+    if (!call?.callNumber) return;
+    setDownloadingDocKey(`all:${call.callNumber}`);
+    let docData = null;
+    try {
+      const res = await reportService.getCmCallDocuments(call.callNumber, call.poNumber);
+      docData = res?.responseData || res || null;
+    } catch (err) {
+      triggerNotification(err.message || `Failed to load documents for ${call.callNumber}.`, 'error');
+    }
+    try {
+      await handleDownloadCallLetter(call);
+    } catch (err) { /* handleDownloadCallLetter already notifies */ }
+    await handleDownloadAllCallDocs(call, docData);
+    setDownloadingDocKey(null); // also clears when there were no DB documents (early return above)
   };
 
   const handleDownloadAllCallDocs = async (call, docData) => {
@@ -2072,6 +2798,27 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
 
   // Reset all global filters to defaults
   const handleResetFilters = () => {
+    // SBU Head always uses the cascading panel (Dashboard / Call Monitoring too), so reset that chain
+    if (isCommonListRole || ['IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab)) {
+      if (isCommonListRole) {
+        const fy = getCurrentFinancialYearRange();
+        setStartDate(fy.start);
+        setEndDate(fy.end);
+      } else {
+        const d = new Date();
+        d.setFullYear(d.getFullYear() - 1);
+        setStartDate(d.toISOString().split('T')[0]);
+        setEndDate(new Date().toISOString().split('T')[0]);
+      }
+      setIeOverdueDays('0');
+      prevIeAvailRef.current = { rios: [], products: [], stages: [], cms: [], ies: [] };
+      setIeFiltersAutoSelected(false);
+      setIePage(0);
+      setOpenDropdown(null);
+      triggerNotification('IE Monitoring filters reset to defaults.', 'info');
+      return;
+    }
+
     setSelectedRegions(dynamicFilterOptions.regions);
     setSelectedIEs(dynamicFilterOptions.ies);
     const uniqueProducts = Array.from(new Set(calls.map(c => c.product)));
@@ -2080,7 +2827,6 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     setSelectedStages(dynamicFilterOptions.stages);
 
     const loggedInEmpCode = localStorage.getItem('employeeCode');
-    const roleName = localStorage.getItem('roleName') || '';
     const code = String(loggedInEmpCode || '').trim().toLowerCase();
     
     let match = null;
@@ -2088,7 +2834,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       match = dynamicFilterOptions.cms.find(cm => String(cm).trim().toLowerCase().startsWith(code));
     }
 
-    if (match && !roleName.includes('Admin') && !roleName.includes('SBU Head')) {
+    if (match && isCmOnlyRole) {
       setSelectedCMs([match]);
     } else {
       setSelectedCMs([]); // Empty means "All"
@@ -2150,7 +2896,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   const pendingApprovalsCount = approvals.filter(a => a.status === 'pending').length;
 
   return (
-    <div className={`cm-dashboard-container ${isSidebarCollapsed || isEmbedded ? 'sidebar-collapsed' : ''}`} style={isEmbedded ? {height: '100%', minHeight: '80vh', overflow: 'hidden'} : {}}>
+    <div className={`cm-dashboard-container ${isSidebarCollapsed || isEmbedded ? 'sidebar-collapsed' : ''}`} style={isEmbedded ? { height: '100%', minHeight: '80vh', overflow: 'hidden' } : {}}>
       {/* Floating toggle tab — sticks to right edge of sidebar, below app header */}
       {!isEmbedded && (
       <button
@@ -2203,7 +2949,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           </div>
 
           {/* Call Monitoring (Collapsible Menu) */}
-          <div className="cm-menu-group">
+            <div className="cm-menu-group" style={isSbuHead ? { display: 'none' } : undefined}>
             <div
               className={`cm-menu-item ${activeTab === 'Call Monitoring' ? 'active' : ''}`}
               onClick={() => {
@@ -2323,9 +3069,71 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             )}
           </div>
 
-          {/* Vendor Quality Monitoring (Collapsible Menu) */}
+            {/* RB View (SBU Head only) — replaces Vendor Quality Monitoring; shows the complete Railway Board view */}
+            {isSbuHead && (
           <div className="cm-menu-group">
             <div
+                  className={`cm-menu-item ${activeTab === 'RB View' ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveTab('RB View');
+                    setRbMenuOpen(activeTab === 'RB View' ? !rbMenuOpen : true);
+                    setCallMenuOpen(false);
+                    setIeMenuOpen(false);
+                    setVendorMenuOpen(false);
+                    setReportsMenuOpen(false);
+                  }}
+                  style={!isSidebarCollapsed ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } : undefined}
+                >
+                  {!isSidebarCollapsed ? (
+                    <>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <i className="cm-menu-item-icon fa-solid fa-train"></i>
+                        <span>RB View</span>
+                      </div>
+                      <i className={`fa-solid fa-xs ${rbMenuOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>
+                    </>
+                  ) : (
+                    <i className="cm-menu-item-icon fa-solid fa-train"></i>
+                  )}
+                </div>
+
+                {/* Railway Board menu (live from the RB dashboard, so anything added there appears here) */}
+                {rbMenuOpen && !isSidebarCollapsed && activeTab === 'RB View' && rbNav.items.length > 0 && (
+                  <div className="cm-submenu">
+                    {rbNav.items.map((item) => (
+                      <React.Fragment key={item.tab}>
+                        <div
+                          className={`cm-submenu-link ${rbNav.activeTab === item.tab ? 'active' : ''}`}
+                          onClick={() => {
+                            sendRbNav({ tab: item.tab });
+                            if (item.children) setRbReportsOpen(rbNav.activeTab === item.tab ? !rbReportsOpen : true);
+                          }}
+                          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                        >
+                          <i className={`fa-solid ${item.icon}`} style={{ fontSize: '11px', width: '14px', textAlign: 'center' }}></i>
+                          <span style={{ flex: 1, lineHeight: 1.2 }}>{item.label}</span>
+                          {item.children && <i className={`fa-solid fa-xs ${rbReportsOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>}
+                        </div>
+                        {item.children && rbReportsOpen && item.children.map((ch) => (
+                          <div
+                            key={ch.tab || ch.report}
+                            className={`cm-submenu-link ${(ch.tab ? rbNav.activeTab === ch.tab : (rbNav.activeTab === 'reports' && rbNav.activeReport === ch.report)) ? 'active' : ''}`}
+                            onClick={() => sendRbNav(ch.tab ? { tab: ch.tab } : { report: ch.report })}
+                            style={{ fontSize: '11.5px', padding: '6px 8px 6px 30px', lineHeight: 1.2 }}
+                          >
+                            {ch.label}
+                          </div>
+                        ))}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Vendor Quality Monitoring (Collapsible Menu) — hidden for SBU Head (replaced by RB View) */}
+            <div className="cm-menu-group" style={isSbuHead ? { display: 'none' } : undefined}>
+              <div
               className={`cm-menu-item ${['Vendor Quality Monitoring', 'Charts', 'All Reports', 'SQC Analysis', 'SCADA Monitoring'].includes(activeTab) ? 'active' : ''}`}
               onClick={() => {
                 setActiveTab('Charts');
@@ -2491,7 +3299,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             )}
           </div>
 
-          {/* Material Diversion (CM Approvals) */}
+            {/* Material Diversion (CM Approvals) — hidden for SBU Head */}
+            {!(localStorage.getItem('roleName') || '').includes('SBU Head') && (
           <div className="cm-menu-group">
             <div
               className={`cm-menu-item ${activeTab === 'Material Diversion (CM)' ? 'active' : ''}`}
@@ -2507,6 +3316,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
               {!isSidebarCollapsed && <span>Diversion Queue (CM)</span>}
             </div>
           </div>
+            )}
 
           {/* Material Diversion (SBU Head Approvals) — only for SBU Head */}
           {(localStorage.getItem('roleName') || '').includes('SBU Head') && (
@@ -2663,7 +3473,37 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         )}
 
         {/* KPI Cards Layered Grid - only for Dashboard */}
-        {activeTab === 'Dashboard' && (
+          {/* SBU Head: all 7 cards in a single horizontal line */}
+          {activeTab === 'Dashboard' && isCommonListRole && (
+            <section className="cm-kpi-layer-container">
+              <div className="cm-kpi-row cm-kpi-row-single">
+                {[
+                  { key: 'open', title: 'Open Calls', icon: 'fa-folder-open', color: 'card-light-green', value: kpiStats.open, footer: 'All non-closed calls' },
+                  { key: 'pending_calls', title: 'Pending Calls', icon: 'fa-hourglass-half', color: 'card-amber', value: kpiStats.sbuPending, footer: 'Raised & uninitiated by IE' },
+                  { key: 'overdue', title: 'Overdue Calls', icon: 'fa-triangle-exclamation', color: 'card-ruby', value: kpiStats.overdue, footer: 'Crossed desired date by 7d' },
+                  { key: 'under_inspection', title: 'Under Inspection', icon: 'fa-sliders', color: 'card-light-blue', value: kpiStats.underInspection, footer: 'Initiated but not completed' },
+                  { key: 'ic_issuance', title: 'Pending for IC Issuance', icon: 'fa-file-invoice', color: 'card-light-indigo', value: kpiStats.icIssuancePending, footer: 'Pending IC issuance' },
+                  { key: 'closure_pending', title: 'Pending for Closure', icon: 'fa-file-signature', color: 'card-light-indigo', value: kpiStats.closurePending, footer: 'IC issued, closure pending' },
+                  { key: 'completed', title: 'Closed Calls', icon: 'fa-circle-check', color: 'card-spring-green', value: kpiStats.completed, footer: 'Finished & IC Dispatched' },
+                ].map(card => (
+                  <div
+                    key={card.key}
+                    className={`cm-kpi-card ${card.color} ${activeCallFilter === card.key ? 'active' : ''}`}
+                    onClick={() => { setActiveCallFilter(card.key); setCurrentPage(1); }}
+                  >
+                    <div className="cm-kpi-header">
+                      <span className="cm-kpi-title">{card.title}</span>
+                      <i className={`cm-kpi-icon fa-solid ${card.icon}`}></i>
+                    </div>
+                    <div className="cm-kpi-value">{showKpiSkeleton ? <span className="cm-skeleton cm-skeleton-kpi" aria-label="Loading" /> : card.value}</div>
+                    <div className="cm-kpi-footer">{card.footer}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {activeTab === 'Dashboard' && !isCommonListRole && (
           <section className="cm-kpi-layer-container">
             {/* First Row: 3 Cards */}
             <div className="cm-kpi-row cm-kpi-row-1">
@@ -2745,8 +3585,48 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           </section>
         )}
 
-        {/* Global Filters Panel — Premium Redesign (shared across core tabs) */}
-        {((activeTab === 'Dashboard' && activeCallFilter !== null) || ['Call Monitoring', 'IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab)) && (
+        {/* Cascading Global Filters Panel for IE Monitoring (Date -> RIO -> Product -> Stage -> CM -> IE) */}
+        {(['IE wise Call Status', 'IE Performance Monitoring'].includes(activeTab) || (isCommonListRole && ['Dashboard', 'Call Monitoring'].includes(activeTab))) && (
+          <IeMonitoringFilters
+            filtersExpanded={filtersExpanded}
+            setFiltersExpanded={setFiltersExpanded}
+            openDropdown={openDropdown}
+            setOpenDropdown={setOpenDropdown}
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={(val) => { setStartDate(val); setIePage(0); }}
+            onEndDateChange={(val) => { setEndDate(val); setIePage(0); }}
+            onClearDates={() => { setStartDate(''); setEndDate(''); setIePage(0); }}
+            availableRios={ieAvailableRios}
+            selectedRios={ieSelectedRios}
+            onToggleRio={(opt) => toggleFilterOption(opt, ieSelectedRios, setIeSelectedRios)}
+            onSetRios={setIeSelectedRios}
+            availableProducts={ieAvailableProducts}
+            selectedProducts={ieSelectedProducts}
+            onToggleProduct={(opt) => toggleFilterOption(opt, ieSelectedProducts, setIeSelectedProducts)}
+            onSetProducts={setIeSelectedProducts}
+            availableStages={ieAvailableStages}
+            selectedStages={ieSelectedStages}
+            onToggleStage={(opt) => toggleFilterOption(opt, ieSelectedStages, setIeSelectedStages)}
+            onSetStages={setIeSelectedStages}
+            availableCMs={ieAvailableCMs}
+            selectedCMs={ieSelectedCMs}
+            onToggleCM={(opt) => toggleFilterOption(opt, ieSelectedCMs, setIeSelectedCMs)}
+            onSetCMs={setIeSelectedCMs}
+            availableIEs={ieAvailableIEs}
+            selectedIEs={ieSelectedIEs}
+            onToggleIE={(opt) => toggleFilterOption(opt, ieSelectedIEs, setIeSelectedIEs)}
+            onSetIEs={setIeSelectedIEs}
+            overdueDays={ieOverdueDays}
+            onOverdueDaysChange={(val) => { setIeOverdueDays(val); setIePage(0); }}
+            showOverdueDaysFilter={activeTab === 'IE wise Call Status'}
+            cmFirst={isCommonListRole}
+            onResetFilters={handleResetFilters}
+          />
+        )}
+
+        {/* Global Filters Panel — Premium Redesign (Dashboard & Call Monitoring); SBU Head uses the cascading panel above */}
+        {!isCommonListRole && ((activeTab === 'Dashboard' && activeCallFilter !== null) || activeTab === 'Call Monitoring') && (
           <section className="cm-global-filters" style={{ background: '#fff', borderRadius: '12px', border: '1px solid #d1fae5', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', overflow: 'visible' }}>
             {/* Sleek Minimalist Header Bar */}
             <div
@@ -3709,9 +4589,6 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       <th className="sortable" onClick={() => handleSort('documents')}>
                         Documents {renderCallSortIcon('documents')}
                       </th>
-                      <th style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                        Call Letter
-                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3719,7 +4596,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       // Skeleton rows while the first load is in progress (instead of "No matching calls")
                       Array.from({ length: 6 }).map((_, i) => (
                         <tr key={`sk-${i}`} className="cm-skeleton-row">
-                          <td colSpan="11"><span className="cm-skeleton cm-skeleton-line" /></td>
+                            <td colSpan="10"><span className="cm-skeleton cm-skeleton-line" /></td>
                         </tr>
                       ))
                     ) : paginatedCalls.length > 0 ? (
@@ -3873,26 +4750,35 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                                       className="cm-doc-download-bar"
                                       style={{ flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
                                     >
+                                        {(() => {
+                                          const isAllBusy = downloadingDocKey === `all:${call.callNumber}`;
+                                          const btnStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '24px', padding: '0 8px', fontSize: '11px', fontWeight: 'bold', whiteSpace: 'nowrap', width: '100%' };
+                                          return (
+                                            <>
+                                              {/* Download All: Call Letter + PO + Signed IC + Annexures */}
                                       <button
                                         type="button"
                                         className="cm-doc-link"
-                                        title={totalDocs > 0 ? `View / Download ${totalDocs} document(s)` : 'View Call Documents'}
-                                        onClick={() => handleOpenDocsModal(call)}
-                                        style={{
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'center',
-                                          gap: '4px',
-                                          height: '24px',
-                                          padding: '0 8px',
-                                          fontSize: '11px',
-                                          fontWeight: 'bold',
-                                          cursor: 'pointer'
-                                        }}
+                                                disabled={!call.callNumber || isAllBusy}
+                                                title={`Download Call Letter${totalDocs > 0 ? ` + ${totalDocs} document(s)` : ''}`}
+                                                onClick={() => handleDownloadAllForRow(call)}
+                                                style={{ ...btnStyle, cursor: (!call.callNumber || isAllBusy) ? 'not-allowed' : 'pointer', opacity: isAllBusy ? 0.7 : 1 }}
                                       >
-                                        <i className="fa-solid fa-download"></i>
-                                        <span>{totalDocs > 0 ? `(${totalDocs})` : 'Docs'}</span>
+                                                <span>{isAllBusy ? 'Downloading...' : 'Download All'}</span>
                                       </button>
+                                              {/* Download Individual: existing Call Documents popup */}
+                                              <button
+                                                type="button"
+                                                className="cm-doc-link"
+                                                title="Choose documents to download individually"
+                                                onClick={() => handleOpenDocsModal(call)}
+                                                style={{ ...btnStyle, cursor: 'pointer' }}
+                                              >
+                                                <span>Download Individual</span>
+                                              </button>
+                                            </>
+                                          );
+                                        })()}
                                       {totalDocs > 0 && (
                                         <div style={{ display: 'flex', gap: '3px', flexWrap: 'wrap', justifyContent: 'center' }}>
                                           {hasPo && (
@@ -3910,39 +4796,13 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                                   );
                                 })()}
                               </td>
-
-                              {/* 10. Call Letter */}
-                              <td style={{ textAlign: 'center' }}>
-                                <button
-                                  type="button"
-                                  className="cm-doc-link"
-                                  disabled={!call.callNumber || downloadingCallLetter === call.callNumber}
-                                  title={call.callNumber ? `Download Call Letter PDF for ${call.callNumber}` : 'Call number unavailable'}
-                                  onClick={() => handleDownloadCallLetter(call)}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '4px',
-                                    height: '24px',
-                                    padding: '0 8px',
-                                    fontSize: '11px',
-                                    fontWeight: 'bold',
-                                    cursor: (!call.callNumber || downloadingCallLetter === call.callNumber) ? 'not-allowed' : 'pointer',
-                                    opacity: downloadingCallLetter === call.callNumber ? 0.7 : 1
-                                  }}
-                                >
-                                  <i className={`fa-solid ${downloadingCallLetter === call.callNumber ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'}`}></i>
-                                  <span>{downloadingCallLetter === call.callNumber ? 'Generating...' : 'Download'}</span>
-                                </button>
-                              </td>
                             </tr>
                           );
                         });
                       })
                     ) : (
                       <tr>
-                        <td colSpan="11">
+                          <td colSpan="10">
                           <div className="cm-empty-state">
                             <i className="cm-empty-icon fa-solid fa-folder-open"></i>
                             <h4>No matching inspection calls found</h4>
@@ -4013,40 +4873,36 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       <th>No. of Calls Pending</th>
                       <th>No. of Calls Under Inspection</th>
                       <th>No. of Call Pending for IC</th>
+                      <th>Calls Pending for Closure</th>
                       <th>No. of Calls Overdue</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {(ieWiseLoading || sleeperIeWiseLoading) && ieWiseList.length === 0 ? <SkeletonRows cols={6} /> : ieWiseList.length === 0 ? <EmptyRow cols={6} text="No inspection engineers found for this selection." /> : ieWiseList.slice(iePage * ieRowsPerPage, (iePage + 1) * ieRowsPerPage).map((ie, idx) => {
-                      const isApiData = selectedProducts.includes('ERC') || selectedProducts.includes('Sleeper');
-                      const ieName = ie.ieName || ie.name;
-                      const ieId = ie.ieId || ie.id;
-                      const ieCalls = calls.filter(c => callHasIe(c, ieId, ieName));
-                      const ieOverdueCalls = overdueCalls.filter(c => callHasIe(c, ieId, ieName));
-
-                      let pending = 0, underInspection = 0, icPending = 0, overdue = 0;
-                      if (isApiData) {
-                        pending = ie.noOfCallsPending || 0;
-                        underInspection = ie.noOfCallsUnderInspection || 0;
-                        icPending = ie.noOfCallsPendingForIc || 0;
-                        overdue = ie.noOfCallsOverdue || 0;
-                      } else {
-                        pending = ieCalls.filter(isPendingStatus).length;
-                        underInspection = ieCalls.filter(isUnderInspectionStatus).length;
-                        icPending = ieCalls.filter(isIcPendingStatus).length;
-                        overdue = ieOverdueCalls.length;
-                      }
+                    {(callsLoading || (isCmOnlyRole && (ieWiseLoading || sleeperIeWiseLoading))) && ieWiseStatusRows.length === 0 ? (
+                      <SkeletonRows cols={7} />
+                    ) : ieWiseStatusRows.length === 0 ? (
+                      <EmptyRow cols={7} text="No inspection engineers found for this selection." />
+                    ) : (
+                      ieWiseStatusRows.slice(iePage * ieRowsPerPage, (iePage + 1) * ieRowsPerPage).map((ie, idx) => {
+                        const pending = ie.pendingCalls.length;
+                        const underInspection = ie.underInspectionCalls.length;
+                        const icPending = ie.icPendingCalls.length;
+                        const closurePending = ie.closurePendingCalls.length;
+                        const overdue = ie.overdueCalls.length;
+                        const overdueTip = overdueDatumDays > 0
+                          ? `Desired Date crossed by > ${overdueDatumDays} Day(s)`
+                          : 'Desired Date crossed (Overdue)';
 
                       return (
-                        <tr key={ieId || idx}>
-                          <td style={{ fontWeight: 'bold' }}>{ieId}</td>
-                          <td style={{ fontWeight: '600', color: '#15803d' }}>{ieName}</td>
+                          <tr key={ie.ieKey || ie.ieId || idx}>
+                            <td style={{ fontWeight: 'bold' }}>{ie.ieId}</td>
+                            <td style={{ fontWeight: '600', color: '#15803d' }}>{ie.ieName}</td>
                           <td style={{ fontWeight: '600', color: pending > 0 ? '#d97706' : 'inherit' }}>
                             {pending > 0 ? (
                               <span
                                 className="cm-table-link"
                                 style={{ cursor: 'pointer', textDecoration: 'underline' }}
-                                onClick={() => handleOpenCallDetailsModal(ieName, 'Pending', ieCalls.filter(isPendingStatus))}
+                                  onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Pending', ie.pendingCalls, ie.ieKey)}
                               >
                                 {pending}
                               </span>
@@ -4059,7 +4915,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                               <span
                                 className="cm-table-link"
                                 style={{ cursor: 'pointer', textDecoration: 'underline' }}
-                                onClick={() => handleOpenCallDetailsModal(ieName, 'Under Inspection', ieCalls.filter(isUnderInspectionStatus))}
+                                  onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Under Inspection', ie.underInspectionCalls, ie.ieKey)}
                               >
                                 {underInspection}
                               </span>
@@ -4072,7 +4928,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                               <span
                                 className="cm-table-link"
                                 style={{ cursor: 'pointer', textDecoration: 'underline' }}
-                                onClick={() => handleOpenCallDetailsModal(ieName, 'Pending for IC', ieCalls.filter(isIcPendingStatus))}
+                                  onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Pending for IC', ie.icPendingCalls, ie.ieKey)}
                               >
                                 {icPending}
                               </span>
@@ -4080,15 +4936,28 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                               icPending
                             )}
                           </td>
+                            <td style={{ fontWeight: '600', color: closurePending > 0 ? '#6d28d9' : 'inherit' }}>
+                              {closurePending > 0 ? (
+                                <span
+                                  className="cm-table-link"
+                                  style={{ cursor: 'pointer', textDecoration: 'underline' }}
+                                  onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Pending for Closure', ie.closurePendingCalls, ie.ieKey)}
+                                >
+                                  {closurePending}
+                                </span>
+                              ) : (
+                                closurePending
+                              )}
+                            </td>
                           <td style={{ fontWeight: 'bold', color: overdue > 0 ? '#ef4444' : 'inherit' }}>
                             {overdue > 0 ? (
                               <span
                                 className="cm-table-link"
                                 style={{ cursor: 'pointer', textDecoration: 'underline', color: '#ef4444' }}
-                                onClick={() => handleOpenCallDetailsModal(ieName, 'Overdue', ieOverdueCalls)}
+                                  onClick={() => handleOpenCallDetailsModal(ie.displayLabel, 'Overdue', ie.overdueCalls, ie.ieKey)}
                               >
                                 {overdue}
-                                <span style={{ color: '#ef4444', marginLeft: '4px' }} title="Desired Date crossed by 7 Days">⚠️</span>
+                                  <span style={{ color: '#ef4444', marginLeft: '4px' }} title={overdueTip}>⚠️</span>
                               </span>
                             ) : (
                               overdue
@@ -4096,16 +4965,17 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           </td>
                         </tr>
                       );
-                    })}
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>
                 <Pagination
                   currentPage={iePage}
-                  totalPages={Math.max(1, Math.ceil(ieWiseList.length / ieRowsPerPage))}
-                  start={ieWiseList.length === 0 ? 0 : iePage * ieRowsPerPage}
-                  end={Math.min((iePage + 1) * ieRowsPerPage, ieWiseList.length)}
-                  totalCount={ieWiseList.length}
+                  totalPages={Math.max(1, Math.ceil(ieWiseStatusRows.length / ieRowsPerPage))}
+                  start={ieWiseStatusRows.length === 0 ? 0 : iePage * ieRowsPerPage}
+                  end={Math.min((iePage + 1) * ieRowsPerPage, ieWiseStatusRows.length)}
+                  totalCount={ieWiseStatusRows.length}
                   onPageChange={setIePage}
                   rows={ieRowsPerPage}
                   onRowsChange={(r) => { setIeRowsPerPage(r); setIePage(0); }}
@@ -4140,8 +5010,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                     </tr>
                   </thead>
                   <tbody>
-                    {(iePerfLoading || sleeperIePerfLoading) && iePerfList.length === 0 ? <SkeletonRows cols={10} /> : iePerfList.length === 0 ? <EmptyRow cols={10} text="No inspection engineers found for this selection." /> : iePerfList.slice(iePage * ieRowsPerPage, (iePage + 1) * ieRowsPerPage).map((ie, idx) => {
-                      const isApiData = selectedProducts.includes('ERC') || selectedProducts.includes('Sleeper');
+                    {(iePerfLoading || sleeperIePerfLoading || callsLoading) && iePerfList.length === 0 ? <SkeletonRows cols={10} /> : iePerfList.length === 0 ? <EmptyRow cols={10} text="No inspection engineers found for this selection." /> : iePerfList.slice(iePage * ieRowsPerPage, (iePage + 1) * ieRowsPerPage).map((ie, idx) => {
+                      const isApiData = ieSelectedProducts.includes('ERC') || ieSelectedProducts.includes('Sleeper');
                       if (isApiData) {
                         return (
                           <tr key={ie.ieId || idx}>
@@ -4208,6 +5078,15 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             </section>
           </>
         )}
+
+          {/* RB View (SBU Head) — reuses the full Railway Board dashboard so anything new added there appears here automatically */}
+          {activeTab === 'RB View' && isSbuHead && (
+            <div className="cm-rb-view">
+              <Suspense fallback={<div style={{ padding: '24px' }}>Loading Railway Board view...</div>}>
+                <RailwayBoardDashboard embedded navRequest={rbNavRequest} onNavStateChange={setRbNav} />
+              </Suspense>
+            </div>
+          )}
 
         {/* 3. Vendor Quality Monitoring view */}
         {activeTab === 'Vendor Quality Monitoring' && (
@@ -5365,111 +6244,32 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         </div>
       )}
 
-      {/* Drill-down Call Details Modal */}
-      {callPopupData && (
-        <div className="cm-modal-overlay" onClick={() => setCallPopupData(null)}>
-          <div
-            className="cm-modal cm-modal-wide"
-            style={{ maxWidth: '900px', width: '95%' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #cbd5e1', paddingBottom: '12px' }}>
-              <div className="cm-modal-title" style={{ fontSize: '15px', fontWeight: 'bold', color: '#14532d', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <i className="fa-solid fa-list-check" style={{ color: '#166534' }}></i>
-                <span>{callPopupData.type} Call Details for {callPopupData.ieName} ({callPopupData.calls.length})</span>
-              </div>
-              <button
-                onClick={() => setCallPopupData(null)}
-                style={{ background: 'transparent', border: 'none', fontSize: '24px', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'color 0.2s', padding: '0 4px', lineHieght: 1 }}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div className="cm-modal-content" style={{ marginTop: '16px' }}>
-              <div className="cm-table-wrapper" style={{ maxHeight: '420px', overflowY: 'auto', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-                <table className="cm-table cm-table-centered" style={{ minWidth: '800px' }}>
-                  <thead>
-                    <tr style={{ background: '#1e3a8a' }}>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Call Number</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Vendor Name</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>PO Number</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Desired Inspection Date</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Call Date</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Inspection Start Date</th>
-                      <th style={{ background: '#1e3a8a', color: '#fff', padding: '10px 8px', fontWeight: 'bold', fontSize: '12px', border: '1px solid #cbd5e1' }}>Inspection Completion Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {callPopupData.calls.length === 0 ? (
-                      <tr>
-                        <td colSpan="7" style={{ textAlign: 'center', padding: '24px', color: '#64748b', fontSize: '13px' }}>
-                          No calls available in this category.
-                        </td>
-                      </tr>
-                    ) : (
-                      callPopupData.calls.map(call => (
-                        <tr key={call.id}>
-                          <td style={{ fontWeight: 'bold', color: '#0f172a', border: '1px solid #cbd5e1' }}>{call.callNumber}</td>
-                          <td className="vendor-cell" style={{ border: '1px solid #cbd5e1' }}>{call.vendorName}</td>
-                          <td style={{ fontFamily: 'monospace', fontSize: '11px', color: '#475569', border: '1px solid #cbd5e1' }}>
-                            <button
-                              type="button"
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                color: '#2563eb',
-                                textDecoration: 'underline',
-                                cursor: 'pointer',
-                                padding: 0,
-                                font: 'inherit',
-                                textAlign: 'left',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px'
+      {/* Drill-down Call Details Modal (Call Monitoring table view) */}
+      <CallDetailsMonitoringModal
+        popupData={resolvedCallPopupData}
+        onClose={() => setCallPopupData(null)}
+        isCallOverdue={(call) => Boolean(call?.callNumber && ieOverdueCallNumberSet.has(call.callNumber))}
+        isPendingForClosure={isPendingForClosureStatus}
+        downloadingPo={downloadingPo}
+        setDownloadingPo={setDownloadingPo}
+        downloadingCallLetter={downloadingCallLetter}
+        triggerNotification={triggerNotification}
+        onOpenDocsModal={handleOpenDocsModal}
+        onDownloadCallLetter={handleDownloadCallLetter}
+        onOpenSingleAssign={(call) => {
+          setBulkAssignPopupCalls(null);
+          handleOpenSingleAssignModal(call);
                               }}
-                              title="Click to download PO document"
-                              disabled={downloadingPo === call.poNumber}
-                              onClick={() => downloadCrisPoDocument(call.poNumber, call.pdfPath, setDownloadingPo, triggerNotification)}
-                            >
-                              {call.poNumber}
-                              {downloadingPo === call.poNumber && (
-                                <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '10px', color: '#2563eb' }} />
-                              )}
-                            </button>
-                          </td>
-                          <td style={{ fontWeight: '500', border: '1px solid #cbd5e1' }}>{call.desiredInspectionDate ? formatDate(call.desiredInspectionDate) : ''}</td>
-                          <td style={{ border: '1px solid #cbd5e1' }}>{call.callDate ? formatDate(call.callDate) : ''}</td>
-                          <td style={{ fontWeight: '500', color: call.inspectionStartDate ? '#166534' : 'inherit', border: '1px solid #cbd5e1' }}>
-                            {call.inspectionStartDate ? formatDate(call.inspectionStartDate) : ''}
-                          </td>
-                          <td style={{ fontWeight: '500', color: call.inspectionCompletionDate ? '#166534' : 'inherit', border: '1px solid #cbd5e1' }}>
-                            {call.inspectionCompletionDate ? formatDate(call.inspectionCompletionDate) : ''}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="cm-modal-actions" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px', borderTop: '1px solid #f0fdf4', paddingTop: '16px' }}>
-              <button
-                className="btn btn--primary"
-                style={{ padding: '8px 20px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer', borderRadius: '8px' }}
-                onClick={() => setCallPopupData(null)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        onOpenBulkAssign={(selectedCalls) => {
+          setSingleAssignCall(null);
+          setBulkAssignPopupCalls(selectedCalls);
+          setBulkAssignModalOpen(true);
+        }}
+      />
 
       {/* Call Documents Modal (DB-backed PO, Signed IC, Annexures) */}
       {callDocsModal && (
-        <div className="cm-modal-overlay" onClick={() => setCallDocsModal(null)}>
+        <div className="cm-modal-overlay" style={{ zIndex: 1300 }} onClick={() => setCallDocsModal(null)}>
           <div
             className="cm-modal cm-modal-wide"
             style={{ maxWidth: '720px', width: '95%' }}

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Select, message } from 'antd';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import { REGIONS, DESIGNATIONS, DISCIPLINES } from './utils/mockData';
+import { REGIONS, USER_REGIONS, DESIGNATIONS, DISCIPLINES } from './utils/mockData';
 import { API_BASE_URL, getAuthHeaders } from '../../services/apiConfig';
 
 const LOCKED_INPUT_STYLE = { backgroundColor: '#f1f5f9', color: '#64748b', cursor: 'not-allowed' };
@@ -2487,7 +2487,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                                             onChange={handleChange}
                                         >
                                             <option value="">Select Region</option>
-                                            {REGIONS.map(region => (
+                                            {USER_REGIONS.map(region => (
                                                 <option key={region} value={region}>{region}</option>
                                             ))}
                                         </select>

@@ -32,7 +32,11 @@ const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pa
 /** yyyy-mm-dd of the 1st of the current month in local time. */
 const monthStartLocal = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`; };
 
-const RailwayBoardDashboard = () => {
+// Optional props (all default off → standalone page unchanged):
+//   embedded         – hide this page's own sidebar (host renders the menu, e.g. SBU Head "RB View")
+//   navRequest       – { tab } or { report } plus a changing `seq`, sent by the host on menu click
+//   onNavStateChange – receives { items, activeTab, activeReport } so the host can draw the menu
+const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavStateChange = null } = {}) => {
 
     const roleName = localStorage.getItem('roleName') || '';
     const isRitesAdmin = roleName === 'Rites Admin' || roleName === 'Rites ADMin' || roleName.includes('Rites Admin') || roleName.includes('Rites ADMin');
@@ -643,9 +647,62 @@ const RailwayBoardDashboard = () => {
         return perfData;
     }, [perfData, selectedRio]);
 
+    // Sidebar items for non-Rites-Admin roles (Railway Board, Zonal Railway, SBU Head "RB View").
+    // `children` = Reports submenu: entries with `report` open a report, entries with `tab` switch tab.
+    const rbNavItems = [
+        { tab: 'summary', icon: 'fa-chart-pie', label: 'Dashboard' },
+        { tab: 'quality', icon: 'fa-shield-halved', label: selectedProduct === 'ERC' ? 'Process Inspection Quality Dashboard' : 'Quality' },
+        { tab: 'lifecycle', icon: 'fa-file-contract', label: 'PO Lifecycle' },
+        {
+            tab: 'reports', icon: 'fa-file-lines', label: 'Reports',
+            children: [
+                { report: 'mpr', label: 'PO Wise Monthly Progress Report' },
+                { report: 'mau', label: 'Monthly Analysis of Units - Final Inspection' },
+                selectedProduct === 'Sleeper' && { report: 'mau_process', label: 'Monthly Analysis of Units - Process Inspection' },
+                { report: 'lwcl', label: 'Lot Wise Closed Loop' },
+                !isRailwayBoard && { report: 'swp', label: 'Shift Wise Production Report' },
+                selectedProduct === 'Rail Pad' && { report: 'qrp', label: 'Quality of Rubber Pad Report' },
+                (selectedProduct === 'ERC' || selectedProduct === 'Rail Pad') && { report: selectedProduct === 'ERC' ? 'mpia' : 'vwpqr', label: 'Vendor Wise Process Quality Report' },
+                selectedProduct === 'ERC' && { report: 'pwmr', label: 'PO Wise Quality Report' },
+                selectedProduct === 'ERC' && { report: 'rmstatus', label: 'Raw Material Status Report' },
+                selectedProduct === 'Sleeper' && { report: 'sqr', label: 'Quality of PSC Sleepers Report' },
+                selectedProduct === 'Sleeper' && { report: 'vdb', label: 'Vendor wise Monthly Defect Breakup' },
+                { tab: 'performance', label: 'Performance' },
+                { report: 'ic_annexures', label: 'Download IC & Annexures' },
+            ].filter(Boolean),
+        },
+        (selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && { tab: 'monthly-report', icon: 'fa-calendar-days', label: 'Monthly Report' },
+        { tab: 'production-status', icon: 'fa-industry', label: 'Production Status' },
+        selectedProduct === 'ERC' && { tab: 'sqc', icon: 'fa-chart-line', label: 'SQC Analysis' },
+        { tab: 'scada', icon: 'fa-desktop', label: 'Scada Monitor' },
+        { tab: 'feedback', icon: 'fa-comment-dots', label: 'Feedback' },
+        { tab: 'rejection-scrap', icon: 'fa-trash-can-arrow-up', label: 'Rejection & Disposal' },
+        { tab: 'org-structure', icon: 'fa-address-book', label: 'Contact Details' },
+        { tab: 'udm', icon: 'fa-triangle-exclamation', label: 'UDM Rejections' },
+        { tab: 'active-login', icon: 'fa-id-card', label: 'Active Login' },
+        { tab: 'passive-login', icon: 'fa-user-clock', label: 'Passive Login' },
+        selectedProduct === 'Sleeper' && { tab: 'sleeper-anomaly', icon: 'fa-microchip', label: 'AI Engine' },
+    ].filter(Boolean);
+
+    // Embedded mode (SBU Head "RB View"): the host page renders this menu in its own sidebar.
+    // Report the live menu + current selection to the host, and apply menu clicks sent from it.
+    const rbNavKey = JSON.stringify(rbNavItems);
+    useEffect(() => {
+        if (embedded && typeof onNavStateChange === 'function') {
+            onNavStateChange({ items: JSON.parse(rbNavKey), activeTab: activeMainCard, activeReport });
+        }
+    }, [embedded, onNavStateChange, rbNavKey, activeMainCard, activeReport]);
+    useEffect(() => {
+        if (!embedded || !navRequest) return;
+        if (navRequest.report) handleReportLink(navRequest.report);
+        else if (navRequest.tab) handleSwitchTab(navRequest.tab);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per request (seq), not on handler identity
+    }, [embedded, navRequest]);
+
     return (
-        <div className={`prof-dashboard-wrapper ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        <div className={`prof-dashboard-wrapper ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} ${embedded ? 'rb-embedded' : ''}`}>
             <div className="prof-layout-container">
+                {!embedded && (<>
                 {!isSidebarCollapsed && (
                     <div className="rb-mobile-backdrop" onClick={() => setIsSidebarCollapsed(true)} />
                 )}
@@ -838,99 +895,42 @@ const RailwayBoardDashboard = () => {
                         ) : (
                             <>
                                 <div className="nav-label">Navigation</div>
-                                <div className={`nav-item ${activeMainCard === 'summary' ? 'active' : ''}`} onClick={() => handleSwitchTab('summary')}>
-                                    <i className="fa-solid fa-chart-pie"></i> {!isSidebarCollapsed && <span>Dashboard</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'quality' ? 'active' : ''}`} onClick={() => handleSwitchTab('quality')}>
-                                    <i className="fa-solid fa-shield-halved"></i> {!isSidebarCollapsed && <span>{selectedProduct === 'ERC' ? 'Process Inspection Quality Dashboard' : 'Quality'}</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'lifecycle' ? 'active' : ''}`} onClick={() => handleSwitchTab('lifecycle')}>
-                                    <i className="fa-solid fa-file-contract"></i> {!isSidebarCollapsed && <span>PO Lifecycle</span>}
-                                </div>
-
-                                <div className={`nav-item ${activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleSwitchTab('reports')}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                                        <div><i className="fa-solid fa-file-lines"></i> {!isSidebarCollapsed && <span>Reports</span>}</div>
-                                        {!isSidebarCollapsed && <i className={`fa-solid fa-chevron-${reportSubmenuOpen ? 'up' : 'down'}`} style={{ fontSize: '12px' }}></i>}
+                                {/* Rendered from rbNavItems (single source; also drives SBU Head "RB View" submenu) */}
+                                {rbNavItems.map((item) => item.children ? (
+                                    <React.Fragment key={item.tab}>
+                                        <div className={`nav-item ${activeMainCard === item.tab ? 'active' : ''}`} onClick={() => handleSwitchTab(item.tab)}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                                                <div><i className={`fa-solid ${item.icon}`}></i> {!isSidebarCollapsed && <span>{item.label}</span>}</div>
+                                                {!isSidebarCollapsed && <i className={`fa-solid fa-chevron-${reportSubmenuOpen ? 'up' : 'down'}`} style={{ fontSize: '12px' }}></i>}
+                                            </div>
+                                        </div>
+                                        {reportSubmenuOpen && !isSidebarCollapsed && (
+                                            <div className="report-submenu open">
+                                                {item.children.map((ch) => ch.tab ? (
+                                                    <div key={ch.tab} className={`report-link ${activeMainCard === ch.tab ? 'active' : ''}`} onClick={() => handleSwitchTab(ch.tab)}>{ch.label}</div>
+                                                ) : (
+                                                    <div key={ch.report} className={`report-link ${activeReport === ch.report && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink(ch.report)}>{ch.label}</div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </React.Fragment>
+                                ) : (
+                                    <div key={item.tab} className={`nav-item ${activeMainCard === item.tab ? 'active' : ''}`} onClick={() => handleSwitchTab(item.tab)}>
+                                        <i className={`fa-solid ${item.icon}`}></i> {!isSidebarCollapsed && <span>{item.label}</span>}
                                     </div>
-                                </div>
-                                {reportSubmenuOpen && !isSidebarCollapsed && (
-                                    <div className="report-submenu open">
-                                        <div className={`report-link ${activeReport === 'mpr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mpr')}>PO Wise Monthly Progress Report</div>
-                                        <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')}>Monthly Analysis of Units - Final Inspection</div>
-                                        {selectedProduct === 'Sleeper' && (
-                                            <div className={`report-link ${activeReport === 'mau_process' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau_process')}>Monthly Analysis of Units - Process Inspection</div>
-                                        )}
-                                        <div className={`report-link ${activeReport === 'lwcl' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('lwcl')}>Lot Wise Closed Loop</div>
-                                        {!isRailwayBoard && (
-                                            <div className={`report-link ${activeReport === 'swp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('swp')}>Shift Wise Production Report</div>
-                                        )}
-                                        {selectedProduct === 'Rail Pad' && (
-                                            <div className={`report-link ${activeReport === 'qrp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('qrp')}>Quality of Rubber Pad Report</div>
-                                        )}
-                                        {(selectedProduct === 'ERC' || selectedProduct === 'Rail Pad') && (
-                                            <div className={`report-link ${activeReport === (selectedProduct === 'ERC' ? 'mpia' : 'vwpqr') && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink(selectedProduct === 'ERC' ? 'mpia' : 'vwpqr')}>Vendor Wise Process Quality Report</div>
-                                        )}
-                                        {selectedProduct === 'ERC' && (
-                                            <div className={`report-link ${activeReport === 'pwmr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('pwmr')}>PO Wise Quality Report</div>
-                                        )}
-                                        {selectedProduct === 'ERC' && (
-                                            <div className={`report-link ${activeReport === 'rmstatus' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('rmstatus')}>Raw Material Status Report</div>
-                                        )}
-                                        {selectedProduct === 'Sleeper' && (
-                                            <>
-                                            <div className={`report-link ${activeReport === 'sqr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('sqr')}>Quality of PSC Sleepers Report</div>
-                                            <div className={`report-link ${activeReport === 'vdb' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('vdb')}>Vendor wise Monthly Defect Breakup</div>
-                                            </>
-                                        )}
-                                        <div className={`report-link ${activeMainCard === 'performance' ? 'active' : ''}`} onClick={() => handleSwitchTab('performance')}>Performance</div>
-                                        <div className={`report-link ${activeReport === 'ic_annexures' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('ic_annexures')}>Download IC & Annexures</div>
-                                    </div>
-                                )}
-                                {(selectedProduct === 'ERC' || selectedProduct === 'Sleeper') && (
-                                    <div className={`nav-item ${activeMainCard === 'monthly-report' ? 'active' : ''}`} onClick={() => handleSwitchTab('monthly-report')}>
-                                        <i className="fa-solid fa-calendar-days"></i> {!isSidebarCollapsed && <span>Monthly Report</span>}
-                                    </div>
-                                )}
-                                <div className={`nav-item ${activeMainCard === 'production-status' ? 'active' : ''}`} onClick={() => handleSwitchTab('production-status')}>
-                                    <i className="fa-solid fa-industry"></i> {!isSidebarCollapsed && <span>Production Status</span>}
-                                </div>
-                                {selectedProduct === 'ERC' && (
-                                    <div className={`nav-item ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')}>
-                                        <i className="fa-solid fa-chart-line"></i> {!isSidebarCollapsed && <span>SQC Analysis</span>}
-                                    </div>
-                                )}
-                                <div className={`nav-item ${activeMainCard === 'scada' ? 'active' : ''}`} onClick={() => handleSwitchTab('scada')}>
-                                    <i className="fa-solid fa-desktop"></i> {!isSidebarCollapsed && <span>Scada Monitor</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'feedback' ? 'active' : ''}`} onClick={() => handleSwitchTab('feedback')}>
-                                    <i className="fa-solid fa-comment-dots"></i> {!isSidebarCollapsed && <span>Feedback</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'rejection-scrap' ? 'active' : ''}`} onClick={() => handleSwitchTab('rejection-scrap')}>
-                                    <i className="fa-solid fa-trash-can-arrow-up"></i> {!isSidebarCollapsed && <span>Rejection &amp; Disposal</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'org-structure' ? 'active' : ''}`} onClick={() => handleSwitchTab('org-structure')}>
-                                    <i className="fa-solid fa-address-book"></i> {!isSidebarCollapsed && <span>Contact Details</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'udm' ? 'active' : ''}`} onClick={() => handleSwitchTab('udm')}>
-                                    <i className="fa-solid fa-triangle-exclamation"></i> {!isSidebarCollapsed && <span>UDM Rejections</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'active-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('active-login')}>
-                                    <i className="fa-solid fa-id-card"></i> {!isSidebarCollapsed && <span>Active Login</span>}
-                                </div>
-                                <div className={`nav-item ${activeMainCard === 'passive-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('passive-login')}>
-                                    <i className="fa-solid fa-user-clock"></i> {!isSidebarCollapsed && <span>Passive Login</span>}
-                                </div>
+                                ))}
                             </>
                         )}
 
-                        {selectedProduct === 'Sleeper' && (
+                        {/* Rites Admin menu: AI Engine for Sleeper (other roles get it from rbNavItems above) */}
+                        {isRitesAdmin && selectedProduct === 'Sleeper' && (
                             <div className={`nav-item ${activeMainCard === 'sleeper-anomaly' ? 'active' : ''}`} onClick={() => handleSwitchTab('sleeper-anomaly')}>
                                 <i className="fa-solid fa-microchip"></i> {!isSidebarCollapsed && <span>AI Engine</span>}
                             </div>
                         )}
                     </div>
                 </nav>
+                </>)}
 
                 {/* MAIN */}
                 <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

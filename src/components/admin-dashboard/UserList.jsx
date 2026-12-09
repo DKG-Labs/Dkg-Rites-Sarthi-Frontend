@@ -3,7 +3,7 @@ import { Select } from 'antd';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { USER_ROLES, REGIONS } from './utils/mockData';
+import { USER_ROLES, USER_REGIONS } from './utils/mockData';
 import { paginate, getInitials } from './utils/helpers';
 import { DEFAULT_PAGE_SIZE } from './utils/constants';
 
@@ -588,7 +588,7 @@ export const UserList = ({ users = [], roles = [], loading, onEdit, onDelete, on
                             }}
                         >
                             <option value="">All Regions</option>
-                            {REGIONS.map(region => (
+                            {USER_REGIONS.map(region => (
                                 <option key={region} value={region}>{region}</option>
                             ))}
                         </select>

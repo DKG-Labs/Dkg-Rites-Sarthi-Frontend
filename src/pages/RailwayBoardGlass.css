@@ -198,6 +198,17 @@
   left: -8px;
 }
 
+/* Collapsed: centre icons of items that wrap icon + label + chevron
+   (e.g. "Reports" / "Railway Dashboard", whose inline space-between wrapper pushed the icon left) */
+#prof-sidebar.collapsed .nav-item > div {
+  justify-content: center !important;
+}
+#prof-sidebar.collapsed .nav-item > div > div {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 /* ---------- Keyframes ---------- */
 @keyframes rbg-drop {
   from { opacity: 0; transform: translateY(-8px); }

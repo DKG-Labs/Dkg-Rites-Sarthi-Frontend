@@ -30,6 +30,11 @@ export const REGIONS = [
     'CRIO'
 ];
 
+export const USER_REGIONS = [
+    ...REGIONS,
+    'CO'
+];
+
 // Designations
 export const DESIGNATIONS = [
     'Technical Assistant',

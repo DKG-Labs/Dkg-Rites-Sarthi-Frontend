@@ -2299,3 +2299,134 @@
   border: 1px solid #fecaca;
   color: #991b1b;
 }
+
+/* Overdue Days datum input pill in IE Monitoring filter bar */
+.cm-overdue-days-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cm-overdue-days-label {
+  margin: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.cm-overdue-days-input {
+  width: 54px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #fca5a5;
+  background: #fff;
+  color: #7f1d1d;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  font-family: inherit;
+}
+
+.cm-overdue-days-input:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.14);
+}
+
+/* Wide Call Monitoring modal for IE wise Call Status drill-down */
+.cm-modal.cm-modal-call-monitoring {
+  max-width: 1320px;
+  width: 96%;
+  max-height: 90vh;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* SBU Head: 7 KPI cards in a single horizontal line */
+.cm-kpi-row.cm-kpi-row-single {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.cm-kpi-row.cm-kpi-row-single > .cm-kpi-card {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.cm-kpi-row.cm-kpi-row-single .cm-kpi-title {
+  white-space: normal;
+  line-height: 1.25;
+}
+@media (max-width: 768px) {
+  .cm-kpi-row.cm-kpi-row-single {
+    flex-direction: column;
+  }
+  .cm-kpi-row.cm-kpi-row-single > .cm-kpi-card {
+    width: 100%;
+  }
+}
+
+/* ===== SBU Head "RB View": embedded Railway Board dashboard =====
+   The RB sidebar is position:fixed at left:0 on its own page; inside RB View that
+   overlaps the SBU sidebar. Scoped to .cm-rb-view only (desktop; mobile keeps the RB drawer). */
+@media (min-width: 769px) {
+  .cm-rb-view .prof-dashboard-wrapper {
+    min-height: 0;
+    width: 100%;
+  }
+  .cm-rb-view .prof-layout-container {
+    width: 100%;
+    align-items: flex-start;
+  }
+  .cm-rb-view #prof-sidebar {
+    position: sticky;
+    top: 0 !important;
+    left: auto;
+    height: calc(100vh - 90px);
+    z-index: 5;
+    border-radius: 12px;
+  }
+  .cm-rb-view #prof-main,
+  .cm-rb-view .prof-dashboard-wrapper.sidebar-collapsed #prof-main {
+    margin-left: 0;
+    max-width: none;
+    width: auto;
+  }
+}
+
+/* RB View: wide Railway Board tables scroll sideways instead of being cut off */
+.cm-rb-view {
+  min-width: 0;
+  max-width: 100%;
+}
+.cm-rb-view .prof-layout-container,
+.cm-rb-view #prof-main {
+  min-width: 0;
+}
+.cm-rb-view #prof-main {
+  overflow-x: auto;
+}
+.cm-rb-view #prof-main table {
+  min-width: max-content;
+}
+.cm-rb-view #prof-main :is(.table-responsive, [class*="table-wrap"], [class*="table-container"], [class*="TableContainer"]) {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.cm-rb-view #prof-sidebar {
+  overflow-y: auto;
+}
+
+/* RB View: hide the RB sidebar's "NAVIGATION" heading */
+.cm-rb-view #prof-sidebar .nav-label {
+  display: none;
+}

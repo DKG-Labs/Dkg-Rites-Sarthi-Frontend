@@ -100,6 +100,11 @@ const AppLayout = () => {
     navigate(ROUTES.CM_DASHBOARD);
   };
 
+  const handleNavigateToSBUDashboard = () => {
+    setIsSidebarOpen(false);
+    navigate(ROUTES.SBU_DASHBOARD);
+  };
+
   const handleNavigateToCallDesk = () => {
     setIsSidebarOpen(false);
     navigate(ROUTES.CALL_DESK);
@@ -117,10 +122,11 @@ const AppLayout = () => {
   const isAdminRoute = location.pathname.startsWith(ROUTES.ADMIN_DASHBOARD);
   const isRitesAdminRoute = location.pathname.startsWith('/rites-admin');
   const isCMRoute = location.pathname.startsWith(ROUTES.CM_DASHBOARD);
+  const isSbuRoute = location.pathname.startsWith(ROUTES.SBU_DASHBOARD);
   const isSmsRoute = location.pathname.startsWith('/sms');
 
   // Determine if sidebar should be hidden
-  const shouldHideSidebar = isCallDeskRoute || isRailwayBoardRoute || isAdminRoute || isRitesAdminRoute || isCMRoute || isSmsRoute;
+  const shouldHideSidebar = isCallDeskRoute || isRailwayBoardRoute || isAdminRoute || isRitesAdminRoute || isCMRoute || isSbuRoute || isSmsRoute;
 
   return (
     <div>
@@ -450,10 +456,25 @@ const AppLayout = () => {
                   </li>
                 )}
 
-                {/* CM Dashboard - Only show for CM and SBU Head roles */}
+                {/* SBU Dashboard - Only show for SBU Head role (distinct route) */}
                 {(() => {
                   const roles = typeof currentUser?.roleName === 'string' ? currentUser.roleName.split(',').map(r => r.trim()) : [currentUser?.roleName];
-                  return roles.some(r => ['CM', 'Control Manager', 'Controlling Manager', 'SBU Head'].includes(r));
+                  return roles.includes('SBU Head');
+                })() && (
+                  <li
+                    className={`sidebar-item ${isActivePage(ROUTES.SBU_DASHBOARD) ? 'active' : ''}`}
+                    onClick={handleNavigateToSBUDashboard}
+                    title="SBU Dashboard"
+                  >
+                    <span className="sidebar-icon">🏢</span>
+                    <span className="sidebar-text">SBU Dashboard</span>
+                  </li>
+                )}
+
+                {/* CM Dashboard - Only show for CM roles */}
+                {(() => {
+                  const roles = typeof currentUser?.roleName === 'string' ? currentUser.roleName.split(',').map(r => r.trim()) : [currentUser?.roleName];
+                  return roles.some(r => ['CM', 'Control Manager', 'Controlling Manager'].includes(r));
                 })() && (
                   <li
                     className={`sidebar-item ${isActivePage(ROUTES.CM_DASHBOARD) ? 'active' : ''}`}

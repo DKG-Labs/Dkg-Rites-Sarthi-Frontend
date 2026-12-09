@@ -25,6 +25,8 @@ import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
 import SleeperMonthlyReport from '../railway-board/sleeper-board/SleeperMonthlyReport';
 
 import TemporaryDpChange from './TemporaryDpChange';
+import AdminCallMonitor from './AdminCallMonitor';
+import { USER_REGIONS } from './utils/mockData';
 
 /** Admin → Monthly Report: ERC / Sleeper switch, both view / download only. */
 const AdminMonthlyReport = () => {
@@ -49,7 +51,7 @@ const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters')
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
-    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
+    'all-calls', 'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
@@ -653,6 +655,15 @@ export const AdminDashboard = () => {
                             <span>Rail Pad Drawings</span>
                         </button>
                     </li>
+                    <li className="nav-item">
+                        <button
+                            className={`nav-link nav-link-wrap ${activeModule === 'all-calls' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('all-calls')}
+                        >
+                            <i className="fa-solid fa-gauge-high nav-ico" aria-hidden="true"></i>
+                            <span>Inspection Call &amp; Financial Monitoring</span>
+                        </button>
+                    </li>
                     {isSuperAdmin && (
                         <>
                             <li className="nav-group-label" aria-hidden="true">Super Admin</li>
@@ -721,6 +732,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'production-status' && 'Production Status'}
                         {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
                         {activeModule === 'railpad-drawings' && 'Rail Pad Drawings'}
+                        {activeModule === 'all-calls' && 'Inspection Call & Financial Monitoring'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -808,6 +820,13 @@ export const AdminDashboard = () => {
                         <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
                             <RailpadDrawingMasters />
                         </React.Suspense>
+                    )}
+
+                    {/* Inspection Call & Financial Monitoring – lifecycle status, workflow transaction history, billing / payment */}
+                    {activeModule === 'all-calls' && (
+                        <AdminCallMonitor
+                            onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
+                        />
                     )}
 
                     {/* Super Admin only */}
@@ -957,7 +976,7 @@ export const AdminDashboard = () => {
                             <label className="form-label">New Region</label>
                             <select className="form-control" id="new-region-select">
                                 <option value="">Select New Region</option>
-                                {['NRIO', 'ERIO', 'WRIO', 'SRIO', 'CRIO'].map(region => (
+                                {USER_REGIONS.map(region => (
                                     <option key={region} value={region}>{region}</option>
                                 ))}
                             </select>

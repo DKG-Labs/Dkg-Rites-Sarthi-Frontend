@@ -21,6 +21,10 @@ const handle = async (res) => {
 export const getRejectionBasket = (filters = {}) =>
   fetch(`${base()}/basket${toQuery(filters)}`, { headers: getAuthHeaders() }).then(handle);
 
+/** Railway Board: all plants, read-only (like ERC board-summary) */
+export const getRailpadBoardSummary = (filters = {}) =>
+  fetch(`${base()}/board-summary${toQuery(filters)}`, { headers: getAuthHeaders() }).then(handle);
+
 export const getRejectionHistory = (params) =>
   fetch(`${base()}/history${toQuery(params)}`, { headers: getAuthHeaders() }).then(handle);
 

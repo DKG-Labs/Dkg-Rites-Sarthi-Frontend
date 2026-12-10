@@ -34,8 +34,9 @@ const FINAL_TEST_COLS = [
     { key: 'otherRejection', label: 'Other Clause' },
 ];
 
-// 7 base + 4 process insp + 3 final insp + process (TOTAL + reasons) + acceptance + remarks + %
-const TOTAL_COLS = 7 + 4 + 3 + (1 + PROCESS_REASON_COLS.length) + FINAL_TEST_COLS.length + 2;
+// 7 base + 4 process insp + 5 final insp (IC qty Nos/Sets, last IC date, no. of process / final ICs)
+// + process (TOTAL + reasons) + acceptance + remarks + %
+const TOTAL_COLS = 7 + 4 + 5 + (1 + PROCESS_REASON_COLS.length) + FINAL_TEST_COLS.length + 2;
 
 const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
     const [loading, setLoading] = useState(false);
@@ -100,6 +101,8 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
             { label: 'IC Issued Qty (Nos.)', key: 'icIssuedQtyNos' },
             { label: 'IC Issued Qty (Sets)', key: 'icIssuedQtySets' },
             { label: 'Last Date of IC', key: 'lastDateIcIssued' },
+            { label: 'No. of Process ICs Issued', key: 'processIcCount' },
+            { label: 'No. of Final ICs Issued', key: 'finalIcCount' },
             { label: 'Total Process Rejections (Nos.)', key: 'totalProcessRejection' },
             ...PROCESS_REASON_COLS.map(c => ({ label: c.label, key: c.key })),
             ...FINAL_TEST_COLS.map(c => ({ label: c.label, key: c.key })),
@@ -242,7 +245,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <th rowSpan="3" style={thBase}>Specification</th>
                                 <th rowSpan="3" style={thBase}>Total P.O. Qty</th>
                                 <th colSpan="4" style={thGreen}>Process Inspection</th>
-                                <th colSpan="3" style={thBlue}>Final Inspection</th>
+                                <th colSpan="5" style={thBlue}>Final Inspection</th>
                                 <th colSpan={1 + PROCESS_REASON_COLS.length + FINAL_TEST_COLS.length} style={thOrange}>No. of Rubber Pads Rejected &amp; Reasons for Rejection</th>
                                 <th rowSpan="3" style={thBase}>Remarks</th>
                                 <th rowSpan="3" style={thBase}>%age Rejection</th>
@@ -253,6 +256,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <th colSpan="2" style={thGreenSub}>Accepted</th>
                                 <th colSpan="2" style={thBlueSub}>IC Issued Qty</th>
                                 <th rowSpan="2" style={thBlueSub}>Last Date of IC</th>
+                                <th colSpan="2" style={thBlueSub}>No. of ICs Issued</th>
                                 <th colSpan={1 + PROCESS_REASON_COLS.length} style={thRed}>Process</th>
                                 <th colSpan={FINAL_TEST_COLS.length} style={thBrown}>Acceptance</th>
                             </tr>
@@ -264,6 +268,8 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <th style={thGreenSub}>Sets</th>
                                 <th style={thBlueSub}>Nos.</th>
                                 <th style={thBlueSub}>Sets</th>
+                                <th style={thBlueSub}>Process</th>
+                                <th style={thBlueSub}>Final</th>
                                 <th style={thRed}>TOTAL</th>
                                 {PROCESS_REASON_COLS.map(c => (
                                     <th key={c.key} style={thRed}>{c.head}</th>
@@ -317,6 +323,8 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                             <td style={{ ...tdCenter, background: '#eff6ff', color: '#1d4ed8' }}>{row.icIssuedQtyNos ? row.icIssuedQtyNos.toLocaleString() : '-'}</td>
                                             <td style={{ ...tdCenter, background: '#eff6ff', color: '#1d4ed8' }}>{row.icIssuedQtySets ? row.icIssuedQtySets.toLocaleString() : '-'}</td>
                                             <td style={{ ...tdCenter, background: '#eff6ff', color: '#1d4ed8', fontSize: '11px' }}>{row.lastDateIcIssued || '-'}</td>
+                                            <td style={{ ...tdCenter, background: '#eff6ff', color: '#1d4ed8', fontWeight: '700' }}>{row.processIcCount ? row.processIcCount.toLocaleString() : '-'}</td>
+                                            <td style={{ ...tdCenter, background: '#eff6ff', color: '#1d4ed8', fontWeight: '700' }}>{row.finalIcCount ? row.finalIcCount.toLocaleString() : '-'}</td>
 
                                             {/* Process Rejections */}
                                             <td style={{ ...tdCenter, background: '#fff7ed', fontWeight: '700', color: '#ea580c' }}>{totalProcRej.toLocaleString()}</td>

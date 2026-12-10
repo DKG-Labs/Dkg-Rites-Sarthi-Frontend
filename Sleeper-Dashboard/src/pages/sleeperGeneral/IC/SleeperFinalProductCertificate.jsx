@@ -176,13 +176,16 @@ export default function SleeperFinalProductCertificate() {
     const sleeperTypeStr = String(c?.sleeperType || c?.description || ic?.descriptionOfStores || "").toLowerCase();
     // A measured UOM (QTY_UOM_RULES, e.g. Mtr / RMT) is never a Set IC, even for a PnC / turnout sleeper type
     const measuredRule = getQtyUomRule(ic?.unit, ic?.uom, c?.uom, c?.unit, c?.callUnit, c?.qtyUnit);
-    const isSetUom = !measuredRule && (uomStr.includes('set') ||
-                     sleeperTypeStr.includes('pnc') ||
-                     sleeperTypeStr.includes('turnout') ||
-                     sleeperTypeStr.includes('set') ||
-                     sleeperTypeStr.includes('rt-9790') ||
-                     sleeperTypeStr.includes('rt-4218') ||
-                     sleeperTypeStr.includes('rt-4865'));
+    // The PO item's own UOM decides when it is known; the sleeper type / description is only a guess
+    // (e.g. "Sleepers SEJ ... for Turnouts" is ordered in Nos.).
+    const isSetUom = !measuredRule && (uomStr.trim() !== ''
+        ? uomStr.includes('set')
+        : (sleeperTypeStr.includes('pnc') ||
+           sleeperTypeStr.includes('turnout') ||
+           sleeperTypeStr.includes('set') ||
+           sleeperTypeStr.includes('rt-9790') ||
+           sleeperTypeStr.includes('rt-4218') ||
+           sleeperTypeStr.includes('rt-4865')));
 
     // UOMs configured in QTY_UOM_RULES (e.g. RMT) carry their own unit words / label
     const qtyUomRule = isSetUom ? null : measuredRule;

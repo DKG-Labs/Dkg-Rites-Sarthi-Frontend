@@ -403,7 +403,15 @@ export const generateCallLetterPDF = (call, shouldDownload = true) => {
             ? Number(call.totalRejected)
             : (call.rejectedCount != null ? Number(call.rejectedCount) : (call.rejectedQty != null ? Number(call.rejectedQty) : 0));
 
-        if (totalOfferedVal != null) {
+        // The call-letter API counts the call's own offered sleepers (good + rejected) after any modification;
+        // it sends that as callQty with callUnit "Nos." and wins over list-row totals, which can be stale.
+        const apiCallQty = String(call.callUnit || '').toLowerCase().startsWith('nos')
+            && call.callQty != null && !isNaN(Number(call.callQty)) && Number(call.callQty) > 0
+            ? Number(call.callQty) : null;
+
+        if (apiCallQty != null) {
+            totalNos = apiCallQty;
+        } else if (totalOfferedVal != null) {
             totalNos = totalOfferedVal + totalRejectedVal;
         } else if (call.heatDetails && Array.isArray(call.heatDetails) && call.heatDetails.length > 0) {
             let sumOffered = 0;

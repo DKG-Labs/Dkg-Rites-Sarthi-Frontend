@@ -14,7 +14,7 @@ import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generate
 import BulkAssignIeModal from './components/BulkAssignIeModal';
 import IeMonitoringFilters from './components/IeMonitoringFilters';
 import CallDetailsMonitoringModal from './components/CallDetailsMonitoringModal';
-import { isCallEligibleForCmAssign, getCallCategoryInfo, getCallRioInfo } from '../../services/cmAssignmentService';
+import { isCallEligibleForCmAssign, getCallCategoryInfo, getCallRioInfo, fetchMyMappedIeCodes } from '../../services/cmAssignmentService';
 
 // Heavy tabs load on demand (smaller first load)
 const CMDiversionApprovalsTab = lazy(() => import('./tabs/CMDiversionApprovalsTab'));
@@ -1583,6 +1583,16 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     return Array.from(byKey.values()).sort();
   }, [baseCmCalls, baseCmOverdueCalls]);
 
+  // CM role: IE dropdown lists only IEs mapped to this CM (controlling manager) plus the CM themself.
+  // Calls (incl. closed) are still loaded as before; null = not loaded / failed -> no extra filtering.
+  const [mappedIeCodes, setMappedIeCodes] = useState(null);
+  useEffect(() => {
+    if (!isCmOnlyRole) return undefined;
+    let active = true;
+    fetchMyMappedIeCodes().then((codes) => { if (active) setMappedIeCodes(codes); });
+    return () => { active = false; };
+  }, [isCmOnlyRole]);
+
   // --- SBU Head cascade order: Date -> RIO -> CM -> IE -> Product -> Stage ---
   // CM options come from Date + RIO calls; IE from selected CMs; Product from selected IEs; Stage from selected Products.
   const sbuCascade = useMemo(() => {
@@ -1612,9 +1622,12 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       String(c?.cmName || '').split(',').map((s) => s.trim()).filter(Boolean).some((cm) => selCmKeys.has(cmKey(cm))));
 
     const ieMap = new Map();
+    const onlyMapped = isCmOnlyRole && mappedIeCodes instanceof Set;
     afterCm.forEach((list) => list.forEach((c) => String(c?.ieName || '').split(',').forEach((entry) => {
       const parsed = parsePersonEntry(entry);
-      if (parsed && !ieMap.has(parsed.key)) ieMap.set(parsed.key, parsed.label);
+      if (!parsed || ieMap.has(parsed.key)) return;
+      if (onlyMapped && !mappedIeCodes.has(parsed.key)) return; // not mapped to this CM
+      ieMap.set(parsed.key, parsed.label);
     })));
     const ies = Array.from(ieMap.values()).sort();
     const selIeKeys = new Set(ieSelectedIEs.map(ieKey));
@@ -1628,7 +1641,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     const afterStage = applySel(afterProduct, stages, ieSelectedStages, (c) => ieSelectedStages.includes(c.stage));
 
     return { cms, ies, products, stages, calls: afterStage[0], overdueCalls: afterStage[1] };
-  }, [isCommonListRole, isCmOnlyRole, ieRioCalls, ieRioOverdueCalls, ieSelectedCMs, ieSelectedIEs, ieSelectedProducts, ieSelectedStages]);
+  }, [isCommonListRole, isCmOnlyRole, ieRioCalls, ieRioOverdueCalls, ieSelectedCMs, ieSelectedIEs, ieSelectedProducts, ieSelectedStages, mappedIeCodes]);
 
   // Effective cascade outputs (SBU Head uses its own order; other roles unchanged)
   const ieAvailableProducts = sbuCascade ? sbuCascade.products : baseAvailableProducts;

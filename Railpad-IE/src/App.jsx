@@ -34,6 +34,7 @@ import RailpadProcessAnnexureA, { RailpadProcessAnnexureAModal } from './compone
 import VersionUpdateBanner from './components/common/VersionUpdateBanner';
 import SessionExpiryModal from './components/common/SessionExpiryModal';
 import SpecificVersionDropdown from './components/common/SpecificVersionDropdown';
+import { railRmService } from './services/railRmService';
 
 const SUB_CARDS = [
   { id: 'raw-material', title: 'Raw Material Weighment', description: 'Monitor and log raw material proportions' },
@@ -52,13 +53,11 @@ const MOULDING_INSPECTION_SUB_CARDS = [
 ];
 
 const VERIFICATION_SUB_CARDS = [
-  { id: 'natural-rubber', title: 'Natural Rubber', balance: '950 kg', pending: 2 },
-  { id: 'rss1', title: 'RSS1', balance: '1,250 kg', pending: 2 },
-  { id: 'rss2', title: 'RSS2', balance: '2,100 kg', pending: 1 },
-  { id: 'rss3', title: 'RSS3', balance: '450 kg', pending: 2 },
-  { id: 'sbr', title: 'SBR', balance: '1,500 kg', pending: 1 },
-  { id: 'pbr', title: 'PBR', balance: '3,200 kg', pending: 3 },
-  { id: 'carbon-black', title: 'Carbon Black', balance: '5,000 kg', pending: 2 }
+  { id: 'virgin', title: 'Virgin Material – Rubber', balance: '0 kg', pending: 0 },
+  { id: 'carbon', title: 'Carbon Black', balance: '0 kg', pending: 0 },
+  { id: 'silica', title: 'Silica', balance: '0 kg', pending: 0 },
+  { id: 'nylon', title: 'Nylon Cord', balance: '0 kg', pending: 0 },
+  { id: 'chemical', title: 'Other Chemical Ingredients', balance: '0 kg', pending: 0 }
 ];
 
 const MODULES = [
@@ -82,8 +81,8 @@ const MODULES = [
   },
   {
     id: 'raw-material-verification',
-    title: 'Process IE - Incoming Raw Material Verification',
-    subtitle: 'Digitally review, verify and approve vendor material entries',
+    title: 'Process IE - Raw Material Verification & Ledger',
+    subtitle: 'Verify vendor incoming & consumption entries, view stock ledger',
     icon: '🏗️'
   },
   {
@@ -113,6 +112,13 @@ const App = () => {
   const [activeCard, setActiveCard] = useState(() => {
     return localStorage.getItem('railpad_ie_active_card') || 'raw-material';
   });
+  // Live balance / pending counts for Raw Material Verification cards
+  const [rmSummary, setRmSummary] = useState([]);
+  const [rmSummaryKey, setRmSummaryKey] = useState(0);
+  useEffect(() => {
+    if (selectedModule !== 'raw-material-verification') return;
+    railRmService.summary({}).then(d => setRmSummary(Array.isArray(d) ? d : [])).catch(() => setRmSummary([]));
+  }, [selectedModule, rmSummaryKey]);
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
   const [editIndex, setEditIndex] = useState(-1);
@@ -1982,10 +1988,10 @@ const App = () => {
               <div className="fade-in">
                 <div className="verification-module-header" style={{ marginBottom: '28px' }}>
                   <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#1e293b', marginBottom: '8px' }}>
-                    Incoming Raw Material Verification
+                    Raw Material Verification &amp; Ledger
                   </h2>
                   <p style={{ color: '#64748b', fontSize: '15px' }}>
-                    Select a material to review and verify vendor inventory submissions
+                    Select a material to verify vendor Incoming & Consumption entries and view the Ledger
                   </p>
                 </div>
 
@@ -2000,7 +2006,13 @@ const App = () => {
                   boxSizing: 'border-box',
                   marginBottom: '32px'
                 }}>
-                  {VERIFICATION_SUB_CARDS.map(card => {
+                  {VERIFICATION_SUB_CARDS.map(baseCard => {
+                    const sum = rmSummary.find(x => x.category === baseCard.id);
+                    const card = sum ? {
+                      ...baseCard,
+                      balance: `${Number(sum.balance || 0).toLocaleString('en-IN')} kg`,
+                      pending: Number(sum.pendingIncoming || 0) + Number(sum.pendingConsumption || 0)
+                    } : baseCard;
                     const isSelected = activeCard === card.id;
                     return (
                       <div
@@ -2175,6 +2187,7 @@ const App = () => {
                         key={activeCard}
                         materialId={activeCard}
                         loggedInUser={loggedInUser}
+                        onChanged={() => setRmSummaryKey(k => k + 1)}
                       />
                     </div>
                   </div>

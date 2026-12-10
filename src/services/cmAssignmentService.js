@@ -92,6 +92,28 @@ const fetchTeamIeUserIds = async () => {
   }
 };
 
+/**
+ * Employee codes (lower case) of the IEs mapped to the logged-in CM (user_master.controlling_manager_id),
+ * plus the CM's own code (a CM may also be an IE). null when the list cannot be loaded, so callers keep
+ * their unfiltered behaviour instead of showing an empty list.
+ */
+export const fetchMyMappedIeCodes = async () => {
+  const cmUserId = typeof window !== 'undefined' ? localStorage.getItem('userId') : null;
+  if (!cmUserId || !/^\d+$/.test(String(cmUserId))) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/api/ies-by-cm/${cmUserId}`, { method: 'GET', headers: getAuthHeaders() });
+    if (!res.ok) return null;
+    const json = await parseJsonSafe(res);
+    if (!Array.isArray(json?.responseData)) return null;
+    const codes = new Set(json.responseData.map((u) => String(u.employeeCode || '').trim().toLowerCase()).filter(Boolean));
+    const ownCode = String(localStorage.getItem('employeeCode') || '').trim().toLowerCase();
+    if (ownCode) codes.add(ownCode);
+    return codes;
+  } catch {
+    return null;
+  }
+};
+
 const fetchAvailableIesFallback = async ({ product, stage, rio, teamOnly }) => {
   const targetProduct = String(product || 'ERC').toUpperCase().includes('SLEEPER')
     ? 'SLEEPER'

@@ -15,6 +15,7 @@ import { resetSessionControl, isSessionEnded } from '../utils/inspectionSessionC
 import { performInspectionCleanup } from '../utils/inspectionCleanup';
 import { buildLineMapping, validateLineNumber } from '../utils/lineMapping';
 import { transformLineDataForBackend } from '../utils/payloadTransformers';
+import ProcessSealingDetails, { EMPTY_PROCESS_SEALING, toSealingPayload, sealingValidationError } from '../components/process/ProcessSealingDetails';
 import AnnexureLoader from '../components/annexures/AnnexureLoader';
 import AddNewCallModal from '../components/AddNewCallModal';
 import ResumeCallModal from '../components/ResumeCallModal';
@@ -2880,6 +2881,20 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
   // App-level notification state
   const [notification, setNotification] = useState({ type: '', message: '', autoClose: true });
   const [isSaving, setIsSaving] = useState(false);
+
+  // Sealing (NA / IE pliers / hologram), common for the call; kept per call so a refresh does not lose it
+  const sealingStorageKey = `processSealing_${call?.call_no || ''}`;
+  const [processSealing, setProcessSealing] = useState(() => {
+    try {
+      const saved = localStorage.getItem(sealingStorageKey);
+      return saved ? { ...EMPTY_PROCESS_SEALING, ...JSON.parse(saved) } : EMPTY_PROCESS_SEALING;
+    } catch {
+      return EMPTY_PROCESS_SEALING;
+    }
+  });
+  useEffect(() => {
+    if (call?.call_no) localStorage.setItem(sealingStorageKey, JSON.stringify(processSealing));
+  }, [processSealing, sealingStorageKey, call?.call_no]);
   const isProcessingFinishRef = useRef(false);
   const isProcessingShiftRef = useRef(false);
 
@@ -3290,6 +3305,12 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
    * Handle Finish Inspection button click - show call selection modal
    */
   const handleFinishInspectionClick = useCallback(() => {
+    const sealingError = sealingValidationError(processSealing);
+    if (sealingError) {
+      showNotification('error', `Sealing Details: ${sealingError}`);
+      return;
+    }
+
     // Group lines by call number
     const groupedCalls = groupLinesByCallNumber();
 
@@ -3306,7 +3327,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
     // Show the modal
     setShowFinishCallSelectionModal(true);
-  }, [groupLinesByCallNumber]);
+  }, [groupLinesByCallNumber, processSealing]);
 
   // Note: handleFinishInspection was removed as it's not currently used and redundant with executeFinishInspection
 
@@ -5892,6 +5913,8 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           const transformedLineDto = transformLineDataForBackend(lotLineDto, manualQuantities, metaData);
           if (transformedLineDto) {
             if (transformedLineDto.lineFinalResult) {
+              // Sealing is common for the call: saved on every line so the Process IC can print it
+              transformedLineDto.lineFinalResult = { ...transformedLineDto.lineFinalResult, ...toSealingPayload(processSealing) };
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, internalLineKey, transformedLineDto.lineFinalResult, determinedShift, lotNo);
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, internalLineKey, transformedLineDto.lineFinalResult, determinedShift, cleanLot);
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, customLineKey, transformedLineDto.lineFinalResult, determinedShift, lotNo);
@@ -6213,7 +6236,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
       setIsSaving(false);
       isProcessingShiftRef.current = false;
     }
-  }, [call, availableCalls, localProductionLines, allCallOptions, callInitiationDataCache, manufacturedQtyByLine, manufacturingLines, onBack, resetProductionLinesState, shift, capturedImages, selectedLine, selectedLotByLine, selectedLotForDisplay, isSaving]);
+  }, [call, availableCalls, localProductionLines, allCallOptions, callInitiationDataCache, manufacturedQtyByLine, manufacturingLines, onBack, resetProductionLinesState, shift, capturedImages, selectedLine, selectedLotByLine, selectedLotForDisplay, isSaving, processSealing]);
 
   /**
    * Finishes inspection for the selected calls
@@ -6415,6 +6438,8 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           const transformedLineDto = transformLineDataForBackend(lotLineDto, manualQuantities, metaData);
           if (transformedLineDto) {
             if (transformedLineDto.lineFinalResult) {
+              // Sealing is common for the call: saved on every line so the Process IC can print it
+              transformedLineDto.lineFinalResult = { ...transformedLineDto.lineFinalResult, ...toSealingPayload(processSealing) };
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, internalLineKey, transformedLineDto.lineFinalResult, determinedShift, lotNo);
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, internalLineKey, transformedLineDto.lineFinalResult, determinedShift, cleanLot);
               saveToLocalStorage('lineFinalResult', lineCallNo, linePoNo, customLineKey, transformedLineDto.lineFinalResult, determinedShift, lotNo);
@@ -6458,7 +6483,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
       console.error('❌ [Finish] Error finishing inspection:', error);
       throw error; // Propagate error to caller
     }
-  }, [call, localProductionLines, manufacturingLines, onBack, resetProductionLinesState, callInitiationDataCache, manufacturedQtyByLine, shift, capturedImages, selectedLine, selectedLotByLine, selectedLotForDisplay]);
+  }, [call, localProductionLines, manufacturingLines, onBack, resetProductionLinesState, callInitiationDataCache, manufacturedQtyByLine, shift, capturedImages, selectedLine, selectedLotByLine, selectedLotForDisplay, processSealing]);
 
   /**
    * Handle finish selected calls from modal
@@ -7738,6 +7763,8 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           );
         })()}
 
+        {/* Sealing (NA / IE pliers impression / hologram) - printed on the Process IC */}
+        <ProcessSealingDetails value={processSealing} onChange={setProcessSealing} disabled={isSaving} />
 
         {/* Lot Number Toggle Tabs */}
         {(() => {

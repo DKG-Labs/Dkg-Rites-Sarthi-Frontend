@@ -346,12 +346,12 @@ export const generateCallLetterPDF = (call, shouldDownload = true) => {
     const rawUom = call.uom || call.unit || call.callUnit;
     // A UOM configured in QTY_UOM_RULES (e.g. RMT / Mtr) is a measured quantity: never a Set call, shown in the PO's own UOM
     const qtyRule = getQtyUomRule(call.uom, call.callUnit, call.unit);
-    const isSetUom = !qtyRule && Boolean(
-        (rawUom && String(rawUom).toUpperCase().includes('SET')) ||
-        isSetType(call.sleeperType) ||
-        isSetType(call.itemDesc) ||
-        isSetType(prodName)
-    );
+    // The PO item's own UOM decides when it is known; the sleeper type / description is only a guess
+    // (e.g. "Sleepers SEJ ... for Turnouts" is ordered in Nos.).
+    const hasExplicitUom = rawUom != null && String(rawUom).trim() !== '';
+    const isSetUom = !qtyRule && (hasExplicitUom
+        ? String(rawUom).toUpperCase().includes('SET')
+        : (isSetType(call.sleeperType) || isSetType(call.itemDesc) || isSetType(prodName)));
     const effectiveUom = isSetUom ? 'Set' : (rawUom || 'Nos.');
     const formatQtyWithUom = (qtyVal, defaultUom = effectiveUom) => {
         if (qtyVal === null || qtyVal === undefined || String(qtyVal).trim() === '') return '-';

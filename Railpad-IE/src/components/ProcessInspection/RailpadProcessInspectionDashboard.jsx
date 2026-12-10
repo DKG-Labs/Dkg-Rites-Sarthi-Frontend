@@ -9,6 +9,7 @@ import Notification from '../Notification';
 import AnnexureLoader from '../annexures/AnnexureLoader';
 import { NCRGRSP_CATALOG, resolveNcrgrspCatalogKey, normalizeDwg } from './ncrgrspCatalog';
 import useRailpadDrawings from '../../hooks/useRailpadDrawings';
+import { drawingKey } from '../../utils/railpadDrawingData';
 import { RailpadProcessAnnexureAModal } from './RailpadProcessAnnexureA';
 import CallResultDispatchModal from '../CallResultDispatchModal';
 import PauseInspectionModal from '../PauseInspectionModal';
@@ -132,8 +133,10 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
       let allBatches = batchesRes?.responseData?.batches || [];
 
       // Filter batches by drawing number if specified during call raising
+      // (spelling-insensitive: "RDSO/T-8747" and "RT-8747" are the same drawing)
       if (fetchedDrawingNo) {
-        const filtered = allBatches.filter(b => b.drawingNo === fetchedDrawingNo);
+        const callDwgKey = drawingKey(fetchedDrawingNo);
+        const filtered = allBatches.filter(b => drawingKey(b.drawingNo) === callDwgKey);
         if (filtered.length > 0) {
           allBatches = filtered;
         }

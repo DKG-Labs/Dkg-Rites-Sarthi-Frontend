@@ -50,8 +50,9 @@ const ProcessCallAutoWithdraw = React.lazy(() => import('./ProcessCallAutoWithdr
 const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
-const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
-    'all-calls', 'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
+const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
+    'all-calls', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
+    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
@@ -621,6 +622,15 @@ export const AdminDashboard = () => {
                     </li>
                     <li className="nav-item">
                         <button
+                            className={`nav-link nav-link-wrap ${activeModule === 'all-calls' ? 'active' : ''}`}
+                            onClick={() => handleModuleSelect('all-calls')}
+                        >
+                            <i className="fa-solid fa-gauge-high nav-ico" aria-hidden="true"></i>
+                            <span>Inspection Call &amp; Financial Monitoring</span>
+                        </button>
+                    </li>
+                    <li className="nav-item">
+                        <button
                             className={`nav-link ${activeModule === 'monthly-report' ? 'active' : ''}`}
                             onClick={() => handleModuleSelect('monthly-report')}
                         >
@@ -653,15 +663,6 @@ export const AdminDashboard = () => {
                         >
                             <i className="fa-solid fa-drafting-compass nav-ico" aria-hidden="true"></i>
                             <span>Rail Pad Drawings</span>
-                        </button>
-                    </li>
-                    <li className="nav-item">
-                        <button
-                            className={`nav-link nav-link-wrap ${activeModule === 'all-calls' ? 'active' : ''}`}
-                            onClick={() => handleModuleSelect('all-calls')}
-                        >
-                            <i className="fa-solid fa-gauge-high nav-ico" aria-hidden="true"></i>
-                            <span>Inspection Call &amp; Financial Monitoring</span>
                         </button>
                     </li>
                     {isSuperAdmin && (
@@ -728,11 +729,11 @@ export const AdminDashboard = () => {
                         {activeModule === 'certificates' && 'Inspection Certificates'}
                         {activeModule === 'ibs-data' && 'IBS Inspection Data'}
                         {activeModule === 'process-defect-summary' && 'Process Defect Summary'}
+                        {activeModule === 'all-calls' && 'Inspection Call & Financial Monitoring'}
                         {activeModule === 'monthly-report' && 'Monthly Report'}
                         {activeModule === 'production-status' && 'Production Status'}
                         {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
                         {activeModule === 'railpad-drawings' && 'Rail Pad Drawings'}
-                        {activeModule === 'all-calls' && 'Inspection Call & Financial Monitoring'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}

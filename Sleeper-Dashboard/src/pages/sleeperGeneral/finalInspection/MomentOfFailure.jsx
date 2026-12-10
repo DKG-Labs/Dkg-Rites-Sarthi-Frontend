@@ -60,12 +60,17 @@ const extractDrawingNo = (item) => {
     return '';
 };
 
-const normalizePlantType = (val) => {
-    if (!val) return 'Long Line';
-    const s = String(val).toLowerCase().trim();
-    if (s.includes('stress')) return 'Stress Bench';
-    return 'Long Line';
+// Recognises the plant-type spellings used across declarations (LONG_LINE, Longline, Long Line,
+// STRESS_BENCH, Stress Bench, Twin, Single, Shed ...). Returns '' when the value says neither.
+const detectPlantType = (val) => {
+    const s = String(val || '').toLowerCase().replace(/[_-]/g, ' ').trim();
+    if (!s) return '';
+    if (s.includes('stress') || s.includes('bench') || s.includes('twin') || s.includes('single') || s.includes('shed') || s.includes('chamber')) return 'Stress Bench';
+    if (s.includes('long') || /\bline\b/.test(s) || s.includes('gang')) return 'Long Line';
+    return '';
 };
+
+const normalizePlantType = (val) => detectPlantType(val) || 'Long Line';
 
 const isSamePlant = (itemPlant, targetPlant) => {
     if (!targetPlant || !itemPlant) return true;
@@ -945,13 +950,13 @@ const MFSampleDeclarationModal = ({ sample, isModifying, onClose, onSave, saving
             }
 
             // Plant Type (Longline / Stress Bench)
-            if (match.plantType) {
-                updated.plantType = normalizePlantType(match.plantType);
-            } else if (match.chambers) {
-                updated.plantType = 'Stress Bench';
-            } else if (match.gangs) {
-                updated.plantType = 'Long Line';
-            }
+            // Only change the selection when the batch clearly says which plant it was cast on.
+            const hasChambers = Array.isArray(match.chambers) ? match.chambers.length > 0 : !!match.chambers;
+            const hasGangs = Array.isArray(match.gangs) ? match.gangs.length > 0 : !!match.gangs;
+            const detected = detectPlantType(match.plantType)
+                || (hasChambers && !hasGangs ? 'Stress Bench' : '')
+                || (hasGangs && !hasChambers ? 'Long Line' : '');
+            if (detected) updated.plantType = detected;
         }
 
         // Auto-fetch MR Result for this batch from mrTests

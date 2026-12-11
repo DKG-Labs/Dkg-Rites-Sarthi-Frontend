@@ -27,29 +27,42 @@ const statusStyle = (s) => s === 'VERIFIED' ? { background: '#dcfce7', color: '#
 const RawMaterialVerificationList = ({ materialId, loggedInUser, onChanged }) => {
   const [mainTab, setMainTab] = useState('INCOMING');
   const [statusTab, setStatusTab] = useState('PENDING');
-  const [rows, setRows] = useState([]);
-  const [ledger, setLedger] = useState([]);
   const [subType, setSubType] = useState('');
   const [selected, setSelected] = useState(null);
   const [remarks, setRemarks] = useState('');
   const [busy, setBusy] = useState(false);
+  // Per-tab cache so switching tabs shows data instantly and never shows another tab's rows.
+  const [cache, setCache] = useState({});
   const user = loggedInUser?.userName || 'Process IE';
+  const cacheKey = `${materialId}|${mainTab}|${mainTab === 'LEDGER' ? subType : ''}`;
+  const cached = cache[cacheKey];
+  const loading = cached === undefined;
+  const rows = mainTab === 'LEDGER' ? [] : (cached || []);
+  const ledger = mainTab === 'LEDGER' ? (cached || []) : [];
 
   const load = useCallback(async () => {
+    const key = cacheKey;
     try {
-      if (mainTab === 'LEDGER') {
-        const d = await railRmService.ledger({ category: materialId, subType });
-        setLedger(Array.isArray(d) ? d : []);
-      } else {
-        const d = await railRmService.list({ txnType: mainTab, category: materialId });
-        setRows(Array.isArray(d) ? d : []);
-      }
+      const d = mainTab === 'LEDGER'
+        ? await railRmService.ledger({ category: materialId, subType })
+        : await railRmService.list({ txnType: mainTab, category: materialId });
+      setCache(c => ({ ...c, [key]: Array.isArray(d) ? d : [] }));
     } catch (e) {
       console.error(e);
+      setCache(c => (c[key] === undefined ? { ...c, [key]: [] } : c));
     }
-  }, [mainTab, materialId, subType]);
+  }, [cacheKey, mainTab, materialId, subType]);
 
   useEffect(() => { Promise.resolve().then(load); }, [load]);
+
+  // Prefetch the other tabs of this material in background so switching tabs is instant.
+  useEffect(() => {
+    const put = (key, d) => setCache(c => (c[key] === undefined ? { ...c, [key]: Array.isArray(d) ? d : [] } : c));
+    ['INCOMING', 'CONSUMPTION'].forEach(t => {
+      railRmService.list({ txnType: t, category: materialId }).then(d => put(`${materialId}|${t}|`, d)).catch(() => {});
+    });
+    railRmService.ledger({ category: materialId, subType: '' }).then(d => put(`${materialId}|LEDGER|`, d)).catch(() => {});
+  }, [materialId]);
 
   const pending = rows.filter(r => r.status === 'PENDING');
   const verified = rows.filter(r => r.status === 'VERIFIED');
@@ -106,7 +119,9 @@ const RawMaterialVerificationList = ({ materialId, loggedInUser, onChanged }) =>
                 {['Date', 'Vendor', 'Grade / Type', 'Type', 'Reference No.', 'Incoming (+)', 'Consumed (−)', 'Running Balance'].map(h => <th key={h} style={th}>{h}</th>)}
               </tr></thead>
               <tbody>
-                {ledger.length === 0 ? (
+                {loading ? (
+                  <tr><td colSpan={8} style={{ ...td, textAlign: 'center', color: '#94a3b8' }}>Loading…</td></tr>
+                ) : ledger.length === 0 ? (
                   <tr><td colSpan={8} style={{ ...td, textAlign: 'center', color: '#94a3b8' }}>No verified movements yet</td></tr>
                 ) : ledger.map(r => (
                   <tr key={r.id}>
@@ -142,7 +157,9 @@ const RawMaterialVerificationList = ({ materialId, loggedInUser, onChanged }) =>
                   : ['Date', 'Vendor', 'Plant', 'Grade / Type', 'Used For', 'Quantity (Kg)', 'Status', 'Actions']).map(h => <th key={h} style={th}>{h}</th>)}
               </tr></thead>
               <tbody>
-                {displayed.length === 0 ? (
+                {loading ? (
+                  <tr><td colSpan={8} style={{ ...td, textAlign: 'center', color: '#94a3b8' }}>Loading…</td></tr>
+                ) : displayed.length === 0 ? (
                   <tr><td colSpan={8} style={{ ...td, textAlign: 'center', color: '#94a3b8' }}>No entries</td></tr>
                 ) : displayed.map(r => (
                   <tr key={r.id}>

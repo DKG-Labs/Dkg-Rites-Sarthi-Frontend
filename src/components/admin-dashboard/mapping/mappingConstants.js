@@ -31,7 +31,7 @@ export const TABS = [
   { key: 'reg', label: 'Registers' },
   { key: 'v360', label: '360° view' },
   { key: 'aud', label: 'Audit trail' },
-  { key: 'classic', label: 'Classic list' },
+  // 'Classic list' (key 'classic', old IE Mapping list) hidden; MappingManagement still renders it if re-added here
 ];
 
 export const PAGE_SIZE = 20;

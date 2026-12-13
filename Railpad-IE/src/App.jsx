@@ -113,7 +113,7 @@ const App = () => {
     return localStorage.getItem('railpad_ie_active_card') || 'raw-material';
   });
   // Live balance / pending counts for Raw Material Verification cards
-  const [rmSummary, setRmSummary] = useState([]);
+  const [rmSummary, setRmSummary] = useState(null); // null = loading
   const [rmSummaryKey, setRmSummaryKey] = useState(0);
   useEffect(() => {
     if (selectedModule !== 'raw-material-verification') return;
@@ -2007,7 +2007,7 @@ const App = () => {
                   marginBottom: '32px'
                 }}>
                   {VERIFICATION_SUB_CARDS.map(baseCard => {
-                    const sum = rmSummary.find(x => x.category === baseCard.id);
+                    const sum = (rmSummary || []).find(x => x.category === baseCard.id);
                     const card = sum ? {
                       ...baseCard,
                       balance: `${Number(sum.balance || 0).toLocaleString('en-IN')} kg`,
@@ -2079,7 +2079,7 @@ const App = () => {
                         }}>
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <span style={{ fontSize: '8px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700', letterSpacing: '0.02em' }}>Balance</span>
-                            <span style={{ fontSize: '12px', fontWeight: '700', color: '#334155' }}>{card.balance}</span>
+                            <span style={{ fontSize: '12px', fontWeight: '700', color: '#334155' }}>{rmSummary === null ? 'Loading…' : card.balance}</span>
                           </div>
 
                           <div style={{

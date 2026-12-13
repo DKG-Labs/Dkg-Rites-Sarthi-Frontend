@@ -23,6 +23,10 @@ import SleeperMonthlyReport from '../components/railway-board/sleeper-board/Slee
 import OrgStructureViewer, { getOrgStructurePdf } from '../components/railway-board/OrgStructureViewer';
 import { exportDashboardScreenToPdf } from '../utils/dashboardPdfExport';
 import { extractVendorName } from '../utils/helpers';
+
+// Menu items hidden from the Railway Board / RITES Management menu. The screens stay in the code:
+// remove a tab from this set to show it again.
+const HIDDEN_RB_TABS = new Set(['production-status', 'rejection-scrap', 'udm', 'active-login']);
 const ProductionStatusReport = lazy(() => import('../components/productionStatus/ProductionStatusReport'));
 
 
@@ -682,7 +686,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
         { tab: 'active-login', icon: 'fa-id-card', label: 'Active Login' },
         { tab: 'passive-login', icon: 'fa-user-clock', label: 'Passive Login' },
         selectedProduct === 'Sleeper' && { tab: 'sleeper-anomaly', icon: 'fa-microchip', label: 'AI Engine' },
-    ].filter(Boolean);
+    ].filter(Boolean).filter(item => !HIDDEN_RB_TABS.has(item.tab));
 
     // Embedded mode (SBU Head "RB View"): the host page renders this menu in its own sidebar.
     // Report the live menu + current selection to the host, and apply menu clicks sent from it.
@@ -788,9 +792,11 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                             </div>
                                         )}
 
+                                        {!HIDDEN_RB_TABS.has('production-status') && (
                                         <div className={`report-link ${activeMainCard === 'production-status' ? 'active' : ''}`} onClick={() => handleSwitchTab('production-status')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-industry" style={{ marginRight: '8px' }}></i>Production Status
                                         </div>
+                                        )}
 
                                         {selectedProduct === 'ERC' && (
                                             <div className={`report-link ${activeMainCard === 'sqc' ? 'active' : ''}`} onClick={() => handleSwitchTab('sqc')} style={{ fontSize: '15px' }}>
@@ -803,18 +809,24 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                         <div className={`report-link ${activeMainCard === 'feedback' ? 'active' : ''}`} onClick={() => handleSwitchTab('feedback')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-comment-dots" style={{ marginRight: '8px' }}></i>Feedback
                                         </div>
+                                        {!HIDDEN_RB_TABS.has('rejection-scrap') && (
                                         <div className={`report-link ${activeMainCard === 'rejection-scrap' ? 'active' : ''}`} onClick={() => handleSwitchTab('rejection-scrap')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-trash-can-arrow-up" style={{ marginRight: '8px' }}></i>Rejection &amp; Disposal
                                         </div>
+                                        )}
                                         <div className={`report-link ${activeMainCard === 'org-structure' ? 'active' : ''}`} onClick={() => handleSwitchTab('org-structure')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-address-book" style={{ marginRight: '8px' }}></i>Contact Details
                                         </div>
+                                        {!HIDDEN_RB_TABS.has('udm') && (
                                         <div className={`report-link ${activeMainCard === 'udm' ? 'active' : ''}`} onClick={() => handleSwitchTab('udm')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '8px' }}></i>UDM Rejections
                                         </div>
+                                        )}
+                                        {!HIDDEN_RB_TABS.has('active-login') && (
                                         <div className={`report-link ${activeMainCard === 'active-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('active-login')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-id-card" style={{ marginRight: '8px' }}></i>Active Login
                                         </div>
+                                        )}
                                         <div className={`report-link ${activeMainCard === 'passive-login' ? 'active' : ''}`} onClick={() => handleSwitchTab('passive-login')} style={{ fontSize: '15px' }}>
                                             <i className="fa-solid fa-user-clock" style={{ marginRight: '8px' }}></i>Passive Login
                                         </div>

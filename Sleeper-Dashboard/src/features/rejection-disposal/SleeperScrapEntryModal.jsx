@@ -34,7 +34,7 @@ export default function SleeperScrapEntryModal({ mode = 'add', plantId, plantLab
     if (isEdit) (entry?.sleepers || []).forEach(s => m.set(sleeperRefKey(s), s));
     return m;
   });
-  const [beforeImages, setBeforeImages] = useState(() =>
+  const [beforeImages] = useState(() =>
     isEdit ? (entry?.beforePhotos || []).map((url, i) => ({ fileName: `before-${i + 1}.jpg`, url })) : []);
   const [afterImages, setAfterImages] = useState(() =>
     isEdit ? (entry?.afterPhotos || []).map((url, i) => ({ fileName: `after-${i + 1}.jpg`, url })) : []);
@@ -78,8 +78,8 @@ export default function SleeperScrapEntryModal({ mode = 'add', plantId, plantLab
   const qty = selected.size;
   const reasonOk = form.reason.trim().length >= 5;
   const canSubmit = isEdit
-    ? reasonOk && qty > 0 && form.scrappingDate && beforeImages.length >= 1 && afterImages.length >= 1
-    : form.scrappingDate && form.shift && qty > 0 && beforeImages.length >= 1 && afterImages.length >= 1 && form.declarationAccepted;
+    ? reasonOk && qty > 0 && form.scrappingDate && afterImages.length >= 1
+    : form.scrappingDate && form.shift && qty > 0 && afterImages.length >= 1 && form.declarationAccepted;
 
   // On edit, photos of a type are sent (and replace the old ones) only when new photos were added
   const photosPayload = (images) => {
@@ -198,18 +198,6 @@ export default function SleeperScrapEntryModal({ mode = 'add', plantId, plantLab
 
           <div className="rs-form-grid" style={{ marginBottom: 16 }}>
             <div className="rs-field">
-              <label className="rs-field-label required">Before Scrapping Photos</label>
-              <ScrapImageUploader
-                images={beforeImages}
-                hint="Painted rejection marks / Sleeper ID"
-                onAdd={img => setBeforeImages(p => [...p, img])}
-                onRemove={idx => setBeforeImages(p => p.filter((_, i) => i !== idx))}
-              />
-              {isEdit && keptOld(beforeImages) && (
-                <div className="rs-photo-note">New photos replace all existing before-scrapping photos</div>
-              )}
-            </div>
-            <div className="rs-field">
               <label className="rs-field-label required">After Scrapping Photos</label>
               <ScrapImageUploader
                 images={afterImages}
@@ -256,7 +244,7 @@ export default function SleeperScrapEntryModal({ mode = 'add', plantId, plantLab
           {!canSubmit && !loading && (
             <span className="rs-footer-hint">
               {qty === 0 ? 'Select at least one sleeper'
-                : beforeImages.length === 0 || afterImages.length === 0 ? 'Add before and after scrapping photos'
+                : afterImages.length === 0 ? 'Add after scrapping photos'
                   : isEdit ? (!reasonOk ? 'Give a reason for the edit' : '')
                     : !form.shift ? 'Select the shift'
                       : !form.declarationAccepted ? 'Accept the declaration' : ''}

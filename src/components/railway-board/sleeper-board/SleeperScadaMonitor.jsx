@@ -4,14 +4,6 @@ import './SleeperSummary.css';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 
 const SCADA_MANUFACTURERS = [
-<<<<<<< HEAD
-    { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
-    { label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
-    { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
-    { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' },
-    { label: 'Skyrail Buildcon Private Limited', value: 'SKY' },
-    { label: 'Daya Engineering Works Private Limited', value: 'DAYA' }
-=======
 { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
 { label: 'The Concrete Products & Construction Company', value: 'TCPCC' },
 { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
@@ -32,7 +24,6 @@ const SCADA_MANUFACTURERS = [
 { label: 'Vee Kay Prestressed Pvt. Ltd.', value: 'VKPPL' },
 { label: 'Buildworth Pvt. Ltd.', value: 'BWPL' },
 { label: 'Orissa Concrete & Allied Ind. Ltd.', value: 'OCB' }
->>>>>>> fixedcode
 ];
 
 const SCADA_UNITS = [

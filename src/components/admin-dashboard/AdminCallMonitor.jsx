@@ -66,6 +66,21 @@ const fmtDate = (d) => {
 };
 const fmtMoney = (v) => (v == null ? null : `₹ ${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`);
 const fmtNum = (v) => (v == null || v === '' ? '–' : Number(v).toLocaleString('en-IN'));
+const fmtPoSrNo = (v) => {
+    if (!v) return '';
+    const s = String(v).trim();
+    const sepIdx = s.indexOf(' / ');
+    if (sepIdx === -1) return s;
+    const po = s.slice(0, sepIdx).trim();
+    const sr = s.slice(sepIdx + 3).trim();
+    if (!po || !sr) return po || sr;
+    if (sr.toLowerCase() === po.toLowerCase()) return po;
+    if (sr.toLowerCase().startsWith(po.toLowerCase()) && /^[\s/-]/.test(sr.slice(po.length))) {
+        const suffix = sr.slice(po.length).replace(/^[\s/-]+/, '').trim();
+        return suffix ? `${po} / ${suffix}` : po;
+    }
+    return s;
+};
 
 const Money = ({ value }) => {
     const m = fmtMoney(value);
@@ -91,6 +106,7 @@ const renderCell = (c, r, openDetail, onStatus) => {
         case 'callOutcome': return v ? <span className={`acm-out ${OUTCOME_CLASS[v]}`}>{v}</span> : <span className="acm-dash">–</span>;
         case 'product': return <span className="acm-prod">{v}</span>;
         case 'vendorName': return <span title={v}>{v || '–'}</span>;
+        case 'poSrNo': return fmtPoSrNo(v) || <span className="acm-dash">–</span>;
         default:
             if (c.money) return <Money value={v} />;
             if (c.date) return v ? fmtDate(v) : <span className="acm-dash">–</span>;
@@ -207,7 +223,9 @@ export default function AdminCallMonitor({ onNotify: onNotifyProp }) {
             const ws = wb.addWorksheet('Inspection Calls');
             ws.columns = COLUMNS.map((c) => ({ header: c.label, key: c.key, width: c.key === 'vendorName' ? 36 : 18 }));
             data.rows.forEach((r) => ws.addRow(COLUMNS.reduce((o, c) => {
-                o[c.key] = c.date ? fmtDate(r[c.key]) : (r[c.key] ?? (c.money ? 'N/A' : ''));
+                o[c.key] = c.key === 'poSrNo'
+                    ? fmtPoSrNo(r[c.key])
+                    : (c.date ? fmtDate(r[c.key]) : (r[c.key] ?? (c.money ? 'N/A' : '')));
                 return o;
             }, {})));
             ws.getRow(1).font = { bold: true };
@@ -621,7 +639,7 @@ function DetailDrawer({ data, loading, onClose }) {
 
     const info = [
         ['Product', c.product], ['Call Type', c.callType], ['RIO', c.rio], ['Vendor', c.vendorName],
-        ['PO Sr. No.', c.poSrNo], ['Call Quantity', fmtNum(c.callQty)], ['IE', c.ieName],
+        ['PO Sr. No.', fmtPoSrNo(c.poSrNo)], ['Call Quantity', fmtNum(c.callQty)], ['IE', c.ieName],
         ['Raised On', fmtDate(c.raisedDate)], ['Desired Date', fmtDate(c.desiredDate)],
         ['Scheduled Date', fmtDate(c.scheduledDate)], ['Completion Date', fmtDate(c.completionDate)],
         ['Outcome', c.callOutcome], ['IBS Billing Status', c.billingStatus],

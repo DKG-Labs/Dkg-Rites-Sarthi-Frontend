@@ -9,7 +9,21 @@ const SCADA_MANUFACTURERS = [
 { label: 'BEMCO SLEEPERS LTD', value: 'BSL' },
 { label: 'TRACK INNOVATIONS(I) PVT LTD', value: 'TIPL' },
 { label: 'Skyrail Buildcon Private Limited', value: 'SKY' },
-{ label: 'Daya Engineering Works Private Limited', value: 'DAYA' }
+{ label: 'Daya Engineering Works Private Limited', value: 'DAYA' },
+{ label: 'SWARNAA TECHNO CONSTRUCTION PRIVATE LIMITED', value: 'STCPL' },
+{ label: 'S N JYOTI ASSOCIATES PVT.LTD.', value: 'SNJA' },
+{ label: 'COROMANDEL CONCRETE PRODUCTION PRIVATE LIMITED', value: 'CCPL' },
+{ label: 'Manibhai & Brothers', value: 'MBSL' },
+{ label: 'SRI MARUTHI BUILDERS', value: 'SMB' },
+{ label: 'GPT Infraprojects Limited', value: 'GPTIL' },
+{ label: 'Supertech Rail Infra Projects Pvt. Ltd.', value: 'SRIPPL' },
+{ label: 'Lakshmi Rail Infra Pvt. Ltd.', value: 'LRIPL' },
+{ label: 'CALSTAR STEEL LTD', value: 'CSSL' },
+{ label: 'Tirumala Balaji Sleepers Pvt.Ltd.', value: 'TBS' },
+{ label: 'Rayalseema Concrete Sleepers Pvt. Ltd.', value: 'RCS' },
+{ label: 'Vee Kay Prestressed Pvt. Ltd.', value: 'VKPPL' },
+{ label: 'Buildworth Pvt. Ltd.', value: 'BWPL' },
+{ label: 'Orissa Concrete & Allied Ind. Ltd.', value: 'OCB' }
 ];
 
 const SCADA_UNITS = [
@@ -25,9 +39,25 @@ const SCADA_UNITS = [
     { label: 'Khandwa', value: 'Khandwa', code: 'KNW', manufacturer: 'BSL' },
     { label: 'Nandgaon', value: 'Nandgaon', code: 'NGN', manufacturer: 'BSL' },
     { label: 'Shree Amirgadh', value: 'Shree Amirgadh', code: 'SIM', manufacturer: 'SKY' },
-    // Daya: SPLR/DAYA/GYA/U1/..., SPLR/DAYA/MIR/U1/... (Batching shed-1, line U1 only)
-    { label: 'Gaya', value: 'Gaya', code: 'GYA', manufacturer: 'DAYA', lines: ['U1'] },
-    { label: 'Mirza', value: 'Mirza', code: 'MIR', manufacturer: 'DAYA', lines: ['U1'] }
+    // Daya: SPLR/DAYA/GYA/..., SPLR/DAYA/MIR/...
+    { label: 'Gaya', value: 'Gaya', code: 'GYA', manufacturer: 'DAYA' },
+    { label: 'Mirza', value: 'Mirza', code: 'MIR', manufacturer: 'DAYA' },
+    // Plants onboarded Nov-Dec 2026 (topic SPLR/<vendor>/<plant>/<line>/<stage>)
+    { label: 'Hubli', value: 'Hubli', code: 'HUB', manufacturer: 'STCPL' },
+    { label: 'Chandikhole', value: 'Chandikhole', code: 'CKL', manufacturer: 'SNJA' },
+    { label: 'Kovvur', value: 'Kovvur', code: 'KVR', manufacturer: 'CCPL' },
+    { label: 'Chandigarh', value: 'Chandigarh', code: 'TIPL', manufacturer: 'TIPL' },
+    { label: 'Kharsaliya', value: 'Kharsaliya', code: 'MBKRSA', manufacturer: 'MBSL' },
+    { label: 'Mallasandra', value: 'Mallasandra', code: 'MLSA', manufacturer: 'SMB' },
+    { label: 'Panagarh', value: 'Panagarh', code: 'PAN', manufacturer: 'GPTIL' },
+    { label: 'Kasthi', value: 'Kasthi', code: 'KST', manufacturer: 'SRIPPL' },
+    { label: 'Yellakaru', value: 'Yellakaru', code: 'YLK', manufacturer: 'LRIPL' },
+    { label: 'Kanpur', value: 'Kanpur', code: 'CPA', manufacturer: 'CSSL' },
+    { label: 'Garudabilli', value: 'Garudabilli', code: 'GRBL', manufacturer: 'TBS' },
+    { label: 'Saidapur', value: 'Saidapur', code: 'SADP', manufacturer: 'RCS' },
+    { label: 'Virbhadra', value: 'Virbhadra', code: 'VRH', manufacturer: 'VKPPL' },
+    { label: 'Buildworth', value: 'Buildworth', code: 'BWL', manufacturer: 'BWPL' },
+    { label: 'Bhanpuri', value: 'Bhanpuri', code: 'BNP', manufacturer: 'OCB' }
 ];
 
 const SCADA_LINES = [

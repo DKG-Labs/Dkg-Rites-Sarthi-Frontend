@@ -72,6 +72,22 @@ const detectPlantType = (val) => {
 
 const normalizePlantType = (val) => detectPlantType(val) || 'Long Line';
 
+// Plant to display for a sample/test: its own value, else what its production declaration says.
+// Never assume Long Line: a Stress Bench vendor would be shown the wrong plant.
+const resolvePlantDisplay = (sample, prod) => {
+    const own = detectPlantType(sample?.plantType);
+    if (own) return own;
+    if (prod) {
+        const hasChambers = Array.isArray(prod.chambers) ? prod.chambers.length > 0 : !!prod.chambers;
+        const hasGangs = Array.isArray(prod.gangs) ? prod.gangs.length > 0 : !!prod.gangs;
+        const fromProd = detectPlantType(prod.plantType)
+            || (hasChambers && !hasGangs ? 'Stress Bench' : '')
+            || (hasGangs && !hasChambers ? 'Long Line' : '');
+        if (fromProd) return fromProd;
+    }
+    return sample?.plantType || prod?.plantType || '-';
+};
+
 const isSamePlant = (itemPlant, targetPlant) => {
     if (!targetPlant || !itemPlant) return true;
     return String(itemPlant).replace(':', '').trim().toLowerCase() === String(targetPlant).replace(':', '').trim().toLowerCase();
@@ -286,11 +302,11 @@ const MomentOfFailure = () => {
             key: 'plantType', 
             label: 'Plant',
             render: (val, row) => {
-                if (val) return val;
-                const match = (productionDeclarations || []).find(p => 
-                    String(p.batchNumber || p.batchNo || '').trim().toLowerCase() === String(row.batchNo || '').trim().toLowerCase()
-                );
-                return match?.plantType || 'Long Line';
+                const match = (productionDeclarations || []).find(p => String(p.id) === String(row.declarationId))
+                    || (productionDeclarations || []).find(p =>
+                        String(p.batchNumber || p.batchNo || '').trim().toLowerCase() === String(row.batchNo || '').trim().toLowerCase()
+                    );
+                return resolvePlantDisplay(row, match);
             }
         },
         { key: 'castingDate', label: 'Date of Casting' },
@@ -400,7 +416,8 @@ const MomentOfFailure = () => {
                     style={{ fontSize: '10px', padding: '6px 14px' }} 
                     onClick={() => { 
                         const sample = declaredSamples.find(s => s.id === row.modulusOfFailureId);
-                        setSelectedSample({ ...row, ...sample, isTestRecord: true }); 
+                        // Test row last: its id is the test id used by Modify/Delete
+                        setSelectedSample({ ...sample, ...row, isTestRecord: true });
                         setShowViewModal(true); 
                     }}
                 >
@@ -1031,7 +1048,7 @@ const MFSampleDeclarationModal = ({ sample, isModifying, onClose, onSave, saving
             sampleIdentification: sIdent,
             sleeperNo: formData.sleeperId || sIdent,
             mrResult: formData.mrResult || 'PENDING',
-            result: isModifying ? (selectedSample.result || 'PENDING') : 'PENDING'
+            result: isModifying ? (sample?.result || 'PENDING') : 'PENDING'
         };
 
         onSave(payload);
@@ -1241,7 +1258,7 @@ const MFTestDetailsModal = ({ sample, onClose, onSave, saving, productionDeclara
                     <h5 style={{ margin: '0 0 16px 0', color: '#42818c', fontSize: '14px' }}>Declaration Summary</h5>
                     <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '12px', border: '1px solid #e2e8f0', marginBottom: '16px' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-                            <div><span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Plant</span><div style={{ fontWeight: '700' }}>{sample.plantType || 'Long Line'}</div></div>
+                            <div><span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Plant</span><div style={{ fontWeight: '700' }}>{resolvePlantDisplay(sample, matchedProd)}</div></div>
                             <div><span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Date of Casting</span><div style={{ fontWeight: '700' }}>{sample.castingDate || '-'}</div></div>
                             <div><span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Batch No</span><div style={{ fontWeight: '700' }}>{sample.batchNo}</div></div>
                             <div><span style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Grade</span><div style={{ fontWeight: '700' }}>{resolvedConcreteGrade}</div></div>
@@ -1361,9 +1378,12 @@ const MFTestDetailsModal = ({ sample, onClose, onSave, saving, productionDeclara
 const MFDetailsModal = ({ sample, onClose, onModify, onEnterTest, onDelete, productionDeclarations = [] }) => {
     if (!sample) return null;
 
-    const matchedProd = (productionDeclarations || []).find(p => 
-        String(p.batchNumber || p.batchNo || '').trim().toLowerCase() === String(sample.batchNo || '').trim().toLowerCase()
-    );
+    // Batch nos. repeat across declarations: use the sample's own declaration when it is known
+    const hasDeclId = sample.declarationId !== undefined && sample.declarationId !== null && sample.declarationId !== '';
+    const matchedProd = (hasDeclId && (productionDeclarations || []).find(p => String(p.id) === String(sample.declarationId)))
+        || (productionDeclarations || []).find(p =>
+            String(p.batchNumber || p.batchNo || '').trim().toLowerCase() === String(sample.batchNo || '').trim().toLowerCase()
+        );
 
     const resolvedDrawingNo = extractDrawingNo(sample) || extractDrawingNo(matchedProd) || sample.sleeperType || sample.drawingNo || matchedProd?.drawingNo || matchedProd?.sleeperType || '-';
     const resolvedConcreteGrade = sample.concreteGrade || matchedProd?.mixDesignReference || matchedProd?.concreteGrade || '-';
@@ -1377,7 +1397,7 @@ const MFDetailsModal = ({ sample, onClose, onModify, onEnterTest, onDelete, prod
     const rs2Display = sample.rs2 !== undefined && sample.rs2 !== null && sample.rs2 !== '' ? `${sample.rs2} KN` : '-';
 
     const details = sample.isTestRecord ? [
-        { label: 'Plant', value: sample.plantType || 'Long Line' },
+        { label: 'Plant', value: resolvePlantDisplay(sample, matchedProd) },
         { label: 'Date of Casting', value: sample.castingDate || '-' },
         { label: 'Batch No.', value: sample.batchNo || '-' },
         { label: 'Result of MR', value: sample.mrResult || 'PENDING' },
@@ -1393,7 +1413,7 @@ const MFDetailsModal = ({ sample, onClose, onModify, onEnterTest, onDelete, prod
         { label: 'Result', value: sample.result },
         { label: 'Remarks', value: sample.remarks || 'None' }
     ] : [
-        { label: 'Plant', value: sample.plantType || 'Long Line' },
+        { label: 'Plant', value: resolvePlantDisplay(sample, matchedProd) },
         { label: 'Date of Casting', value: sample.castingDate || '-' },
         { label: 'Batch No.', value: sample.batchNo },
         { label: 'Result of MR', value: sample.mrResult || 'PENDING' },

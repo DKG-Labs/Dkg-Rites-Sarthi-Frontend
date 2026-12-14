@@ -749,7 +749,12 @@ const MomentOfResistance = () => {
     const declarationList = useMemo(() => batches.filter(b => b.status === 'Pending Declaration' && b.waterCubeStatus !== 'Rejected' && rowInCastingRange(b)), [batches, rowInCastingRange]);
     // Samples already declared and waiting for results are always listed, whatever their casting date
     const testingList = useMemo(() => declaredRecords, [declaredRecords]);
-    const historicalList = useMemo(() => historicalTests.filter(rowInCastingRange), [historicalTests, rowInCastingRange]);
+    // Every saved MR result of the plant is listed, whatever its casting date. A casting-date window (default: last 60
+    // days) used to hide older results, so records that exist in the database did not show here.
+    const historicalList = useMemo(
+        () => [...historicalTests].sort((a, b) => Number(b.id || 0) - Number(a.id || 0)),
+        [historicalTests]
+    );
 
     const handleDeclareSamples = async (target, samplesData) => {
         setLoading(true);
@@ -1118,7 +1123,7 @@ const MomentOfResistance = () => {
                 <p style={{ fontSize: '12px', color: '#64748b', margin: '4px 0 0 0' }}>Structural integrity testing for concrete sleepers</p>
             </header>
 
-            {activeTab !== 'testing' && (
+            {activeTab === 'declaration' && (
                 <CastingDateRangeFilter
                     range={castingRange}
                     onChange={setCastingRange}

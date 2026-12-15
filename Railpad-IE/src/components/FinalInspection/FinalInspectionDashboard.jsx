@@ -5604,6 +5604,11 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
 
   const isCGRSP = Boolean(activeRailpadType && activeRailpadType.includes('CGRSP'));
   const is62CGRSP = Boolean((activeRailpadType || '').toLowerCase().includes('6.2') && (activeRailpadType || '').toLowerCase().includes('cgrsp'));
+  const is10CgrspType = (typeStr) => {
+    const t = String(typeStr || '').toLowerCase();
+    return t.includes('10') && t.includes('cgrsp') && !t.includes('ncr');
+  };
+  const is10CGRSP = is10CgrspType(activeRailpadType);
   const is10CGRSPorNCR = Boolean(
     (activeRailpadType || '').toLowerCase().includes('10') &&
     ((activeRailpadType || '').toLowerCase().includes('cgrsp') || (activeRailpadType || '').toLowerCase().includes('ncr'))
@@ -5654,7 +5659,22 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
     return { d1, d2, diff, hasBoth, isOutOfSpec };
   };
 
-  const get10mmDeflections = (pad, overrideLoads = null) => {
+  const calcDialGaugeDiff = (leftVal, rightVal) => {
+    if (leftVal === '' || rightVal === '' || leftVal === null || rightVal === null || leftVal === undefined || rightVal === undefined) return null;
+    const l = parseFloat(leftVal);
+    const r = parseFloat(rightVal);
+    if (isNaN(l) || isNaN(r)) return null;
+    // Round to 2 decimals so IEEE-754 float drift (e.g. |1.3 - 1.0| = 0.30000000000000004) matches displayed diff
+    return parseFloat(Math.abs(l - r).toFixed(2));
+  };
+
+  const isDialGaugeDiffOut = (gaugeDiff, typeStr = activeRailpadType) => {
+    if (gaugeDiff === null || gaugeDiff === undefined) return false;
+    // Per specification, 10 mm CGRSP permits <= 0.3 mm (only > 0.3 fails); other pad types keep < 0.3 mm
+    return is10CgrspType(typeStr) ? gaugeDiff > 0.3 : gaugeDiff >= 0.3;
+  };
+
+  const get10mmDeflections = (pad, overrideLoads = null, typeOverride = null) => {
     if (!pad || !Array.isArray(pad)) return { left: null, right: null, defl: null, gaugeDiff: null, isGaugeDiffOut: false, isDeflOut: false, isOutOfSpec: false, isComplete: false };
     const loads = overrideLoads || physicalData?.loadTest?.loads || [];
     const count = Math.min(loads.length, pad.length, visibleLoadRows || 8);
@@ -5676,7 +5696,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
             if (!isNaN(l) && !isNaN(r)) {
               left = l;
               right = r;
-              gaugeDiff = parseFloat(Math.abs(l - r).toFixed(2));
+              gaugeDiff = calcDialGaugeDiff(l, r);
               defl = parseFloat(((l + r) / 2).toFixed(2));
             }
           }
@@ -5686,8 +5706,8 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
 
     const isComplete = left !== null && right !== null;
     const specs = currentLoadSpecs || { min: 0.9, max: 1.2 };
-    // Validation: Difference in two dial gauges (left - right) < 0.3mm
-    const isGaugeDiffOut = isComplete && (gaugeDiff >= 0.3);
+    // Validation: Difference in two dial gauges |left - right| <= 0.3mm for 10mm CGRSP, < 0.3mm for 10mm NCR
+    const isGaugeDiffOut = isComplete && isDialGaugeDiffOut(gaugeDiff, typeOverride || activeRailpadType);
     // Deformation within specified limits
     const isDeflOut = isComplete && (defl < specs.min || defl > specs.max);
     const isOutOfSpec = isDeflOut || isGaugeDiffOut;
@@ -5756,7 +5776,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
       };
     }
     if (is10) {
-      const res = get10mmDeflections(pad, overrideLoads);
+      const res = get10mmDeflections(pad, overrideLoads, typeOverride);
       return {
         isComplete: res.isComplete,
         isOutOfSpec: res.isOutOfSpec,
@@ -8383,8 +8403,8 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                               const isD1Row = is62CGRSP && !isNaN(lVal) && (Math.abs(lVal - 1) < 0.05 || Math.abs(((lVal * 1000 * 100) / 26000) - 3.846) < 0.1);
                               const isD2Row = is62CGRSP && !isNaN(lVal) && (Math.abs(lVal - 15) < 0.05 || Math.abs(((lVal * 1000 * 100) / 26000) - 57.692) < 0.2);
                               const is20Row = is10CGRSPorNCR && !isNaN(lVal) && (Math.abs(lVal - 20) < 0.05 || Math.abs(lVal - 18.60) < 0.05);
-                              const dialDiff = (data.left !== '' && data.right !== '' && data.left !== null && data.right !== null) ? Math.abs(parseFloat(data.left) - parseFloat(data.right)) : null;
-                              const isDialDiffOut = (is10CGRSPorNCR || isGrspOr6Ncr) && dialDiff !== null && dialDiff >= 0.3;
+                              const dialDiff = calcDialGaugeDiff(data.left, data.right);
+                              const isDialDiffOut = (is10CGRSPorNCR || isGrspOr6Ncr) && isDialGaugeDiffOut(dialDiff);
                               const isGrsp15Row = isGrspOr6Ncr && !isNaN(lVal) && Math.abs(lVal - 15) < 0.05;
                               const isTargetResultRow = is20Row || isGrsp15Row;
                               const isTargetOutOfSpec = isTargetResultRow && defl !== '-' && ((parseFloat(defl) < currentLoadSpecs.min || parseFloat(defl) > currentLoadSpecs.max) || isDialDiffOut);
@@ -8406,7 +8426,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                                     {isD2Row && <span style={{ fontSize: '10px', color: '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(d2)</span>}
                                     {is20Row && <span style={{ fontSize: '10px', color: is20OutOfSpec ? '#dc2626' : '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(20T Result)</span>}
                                     {isGrsp15Row && <span style={{ fontSize: '10px', color: isTargetOutOfSpec ? '#dc2626' : '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(15T Result)</span>}
-                                    {isDialDiffOut && <span title="Dial gauge diff ≥ 0.3mm" style={{ fontSize: '9px', color: '#dc2626', fontWeight: '800', marginLeft: '3px', background: '#fee2e2', padding: '1px 3px', borderRadius: '3px' }}>Δ≥0.3</span>}
+                                    {isDialDiffOut && <span title={is10CGRSP ? 'Dial gauge diff > 0.3mm' : 'Dial gauge diff ≥ 0.3mm'} style={{ fontSize: '9px', color: '#dc2626', fontWeight: '800', marginLeft: '3px', background: '#fee2e2', padding: '1px 3px', borderRadius: '3px' }}>{is10CGRSP ? 'Δ>0.3' : 'Δ≥0.3'}</span>}
                                   </td>
                                 </React.Fragment>
                               );
@@ -8520,7 +8540,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                         </div>
                       </div>
                       <div style={{ fontSize: '12px', color: '#334155', lineHeight: '1.5' }}>
-                        Dial gauge readings shall be recorded at load corresponding to <strong>20 Tonnes</strong> (Tested Product Load: <strong>18.60 Tonnes</strong> with Factor 0.93). The deformation to be considered for report shall be the average of the readings taken from 2 dial gauges at 20 Tonnes. Validation: Difference between Left &amp; Right dial gauges shall be <strong>&lt; 0.3 mm</strong>.
+                        Dial gauge readings shall be recorded at load corresponding to <strong>20 Tonnes</strong> (Tested Product Load: <strong>18.60 Tonnes</strong> with Factor 0.93). The deformation to be considered for report shall be the average of the readings taken from 2 dial gauges at 20 Tonnes. Validation: Difference between Left &amp; Right dial gauges shall be <strong>{is10CGRSP ? '≤ 0.3 mm' : '< 0.3 mm'}</strong>.
                       </div>
                       <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '4px' }}>
                         {['pad1', 'pad2'].map((padKey, pIdx) => {
@@ -8553,7 +8573,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                                     Dial Gauge Right (at 20T): <strong>{res.right.toFixed(2)} mm</strong>
                                   </div>
                                   <div style={{ color: res.isGaugeDiffOut ? '#dc2626' : '#475569', fontSize: '12px' }}>
-                                    Gauge Diff |L - R|: <strong>{res.gaugeDiff.toFixed(2)} mm</strong> {res.isGaugeDiffOut ? '(≥ 0.3 mm FAIL)' : '(< 0.3 mm ✓)'}
+                                    Gauge Diff |L - R|: <strong>{res.gaugeDiff.toFixed(2)} mm</strong> {is10CGRSP ? (res.isGaugeDiffOut ? '(> 0.3 mm FAIL)' : '(≤ 0.3 mm ✓)') : (res.isGaugeDiffOut ? '(≥ 0.3 mm FAIL)' : '(< 0.3 mm ✓)')}
                                   </div>
                                   <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed #e2e8f0', fontSize: '13px' }}>
                                     Deformation (Average): <strong style={{ color: res.isOutOfSpec ? '#dc2626' : '#16a34a', fontSize: '14px' }}>{res.defl.toFixed(2)} mm</strong>
@@ -10020,8 +10040,8 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                                       const isOutAtEnd = !is62CGRSP && idx === (visibleLoadRows - 1) && defl !== '-' && (parseFloat(defl) < specs.min || parseFloat(defl) > specs.max);
                                       // Same result-row labels as the regular-sample load table (were undefined here and crashed the marginal rows)
                                       const is20Row = is10CGRSPorNCR && !isNaN(lVal) && (Math.abs(lVal - 20) < 0.05 || Math.abs(lVal - 18.60) < 0.05);
-                                      const dialDiff = (data.left !== '' && data.right !== '' && data.left !== null && data.right !== null) ? Math.abs(parseFloat(data.left) - parseFloat(data.right)) : null;
-                                      const isDialDiffOut = (is10CGRSPorNCR || isGrspOr6Ncr) && dialDiff !== null && dialDiff >= 0.3;
+                                      const dialDiff = calcDialGaugeDiff(data.left, data.right);
+                                      const isDialDiffOut = (is10CGRSPorNCR || isGrspOr6Ncr) && isDialGaugeDiffOut(dialDiff);
                                       const isGrsp15Row = isGrspOr6Ncr && !isNaN(lVal) && Math.abs(lVal - 15) < 0.05;
                                       const isTargetOutOfSpec = (is20Row || isGrsp15Row) && defl !== '-' && ((parseFloat(defl) < currentLoadSpecs.min || parseFloat(defl) > currentLoadSpecs.max) || isDialDiffOut);
                                       const is20OutOfSpec = isTargetOutOfSpec;
@@ -10033,13 +10053,13 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
                                           <td style={{ padding: '4px', border: '1px solid #f1f5f9' }}>
                                             <input type="number" value={data.right} disabled={!load || String(load).trim() === ''} onChange={(e) => setPhysicalData(prev => ({ ...prev, loadTest: { ...prev.loadTest, [padKey]: prev.loadTest[padKey].map((v, i) => i === idx ? { ...v, right: e.target.value } : v) } }))} style={{ width: '100%', padding: '6px', border: '1px solid #f1f5f9', borderRadius: '4px', textAlign: 'center', fontSize: '12px', fontWeight: '700', backgroundColor: (!load || String(load).trim() === '') ? '#f8fafc' : '#fff' }} />
                                           </td>
-                                          <td style={{ padding: '8px', textAlign: 'center', fontSize: '12px', fontWeight: '900', background: '#f8fafc', border: '1px solid #f1f5f9', color: isOutAtEnd ? '#ef4444' : (isD1Row || isD2Row) ? '#0284c7' : '#21808d' }}>
+                                          <td style={{ padding: '8px', textAlign: 'center', fontSize: '12px', fontWeight: '900', background: '#f8fafc', border: '1px solid #f1f5f9', color: (isOutAtEnd || (is10CGRSP && isTargetOutOfSpec)) ? '#ef4444' : (isD1Row || isD2Row || (is10CGRSP && is20Row)) ? '#0284c7' : '#21808d' }}>
                                             {defl}
                                             {isD1Row && <span style={{ fontSize: '10px', color: '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(d1)</span>}
                                             {isD2Row && <span style={{ fontSize: '10px', color: '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(d2)</span>}
                                     {is20Row && <span style={{ fontSize: '10px', color: is20OutOfSpec ? '#dc2626' : '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(20T Result)</span>}
                                     {isGrsp15Row && <span style={{ fontSize: '10px', color: isTargetOutOfSpec ? '#dc2626' : '#0369a1', fontWeight: '800', marginLeft: '4px' }}>(15T Result)</span>}
-                                    {isDialDiffOut && <span title="Dial gauge diff ≥ 0.3mm" style={{ fontSize: '9px', color: '#dc2626', fontWeight: '800', marginLeft: '3px', background: '#fee2e2', padding: '1px 3px', borderRadius: '3px' }}>Δ≥0.3</span>}
+                                    {isDialDiffOut && <span title={is10CGRSP ? 'Dial gauge diff > 0.3mm' : 'Dial gauge diff ≥ 0.3mm'} style={{ fontSize: '9px', color: '#dc2626', fontWeight: '800', marginLeft: '3px', background: '#fee2e2', padding: '1px 3px', borderRadius: '3px' }}>{is10CGRSP ? 'Δ>0.3' : 'Δ≥0.3'}</span>}
                                           </td>
                                         </React.Fragment>
                                       );

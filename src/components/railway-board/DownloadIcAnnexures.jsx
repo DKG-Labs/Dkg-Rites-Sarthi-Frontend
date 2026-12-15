@@ -9,6 +9,7 @@ import autoTable from 'jspdf-autotable';
 import { downloadExcel } from './SharedComponents';
 import { fetchSavedCaseLetterInfo, viewSavedCaseLetterPdf } from '../../services/caseLetterService';
 import { getAnnexureDocuments } from '../../services/certificateService';
+import { fetchStoredFile } from '../../services/storedFileService';
 import { fetchCallLetterDetails } from '../../call-desk-module/src/services/callLetterApi';
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import { Snackbar, Alert } from '@mui/material';
@@ -460,11 +461,19 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                 setDownloadProgress(90);
                 setCurrentStep('Opening Inspection Certificate...');
                 let targetUrl = '';
+                // Only the file read by the backend can be opened: raw Azure links are blocked (public access is off)
                 if (foundData.signedData) {
                     const blob = base64ToBlob(foundData.signedData, 'application/pdf');
                     targetUrl = window.URL.createObjectURL(blob);
                 } else if (foundData.url) {
-                    targetUrl = foundData.url;
+                    try {
+                        targetUrl = window.URL.createObjectURL(await fetchStoredFile(foundData.url));
+                    } catch (e) {
+                        setIsDownloading(false);
+                        setDownloadingRecord(null);
+                        notify(`The IC file for "${record.icNumber || record.callNumber}" could not be read from storage. Please contact the administrator.`, 'error');
+                        return;
+                    }
                 }
 
                 if (targetUrl) {

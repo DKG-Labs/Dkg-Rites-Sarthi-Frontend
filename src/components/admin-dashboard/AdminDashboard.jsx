@@ -25,6 +25,8 @@ import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
 import SleeperMonthlyReport from '../railway-board/sleeper-board/SleeperMonthlyReport';
 
 import TemporaryDpChange from './TemporaryDpChange';
+import EditVendorInventory from './EditVendorInventory';
+import UpdateCaseLetter from './UpdateCaseLetter';
 import AdminCallMonitor from './AdminCallMonitor';
 import { USER_REGIONS } from './utils/mockData';
 
@@ -52,8 +54,8 @@ const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters')
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
     'all-calls', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
-    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
-const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change'];
+    'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change', 'vendor-inventory', 'case-letter'];
+const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change', 'vendor-inventory', 'case-letter'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
     if (!rawErrorMsg) return 'Failed to save user. Please try again.';
@@ -704,6 +706,24 @@ export const AdminDashboard = () => {
                                     <span>Temporary DP Change</span>
                                 </button>
                             </li>
+                            <li className="nav-item">
+                                <button
+                                    className={`nav-link ${activeModule === 'vendor-inventory' ? 'active' : ''}`}
+                                    onClick={() => handleModuleSelect('vendor-inventory')}
+                                >
+                                    <i className="fa-solid fa-boxes-stacked nav-ico" aria-hidden="true"></i>
+                                    <span>Edit Vendor Inventory</span>
+                                </button>
+                            </li>
+                            <li className="nav-item">
+                                <button
+                                    className={`nav-link ${activeModule === 'case-letter' ? 'active' : ''}`}
+                                    onClick={() => handleModuleSelect('case-letter')}
+                                >
+                                    <i className="fa-solid fa-file-pdf nav-ico" aria-hidden="true"></i>
+                                    <span>Update Case Letter</span>
+                                </button>
+                            </li>
                         </>
                     )}
 
@@ -738,6 +758,8 @@ export const AdminDashboard = () => {
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
                         {activeModule === 'dp-change' && 'Temporary DP Change'}
+                        {activeModule === 'vendor-inventory' && 'Edit Vendor Inventory'}
+                        {activeModule === 'case-letter' && 'Update Case Letter'}
                     </div>
                 </div>
 
@@ -844,6 +866,16 @@ export const AdminDashboard = () => {
                     )}
                     {isSuperAdmin && activeModule === 'dp-change' && (
                         <TemporaryDpChange
+                            onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
+                        />
+                    )}
+                    {isSuperAdmin && activeModule === 'vendor-inventory' && (
+                        <EditVendorInventory
+                            onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
+                        />
+                    )}
+                    {isSuperAdmin && activeModule === 'case-letter' && (
+                        <UpdateCaseLetter
                             onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
                         />
                     )}

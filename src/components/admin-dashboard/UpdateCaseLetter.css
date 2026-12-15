@@ -1,0 +1,53 @@
+.ucl { --b:#e2e8f0; --m:#64748b; --ink:#0f172a; --brand:#0e7490; --red:#b91c1c;
+  color: var(--ink); display: flex; flex-direction: column; gap: 14px; }
+.ucl-head h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; }
+.ucl-head p { margin: 2px 0 0; color: var(--m); font-size: 13px; }
+.ucl-card { background: #fff; border: 1px solid var(--b); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ucl-card h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.ucl-card h3 small { font-size: 12px; font-weight: 500; color: var(--m); margin-left: 6px; }
+.ucl-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ucl-field > label { font-size: 12px; font-weight: 600; color: var(--m); }
+.ucl-field textarea { border: 1px solid var(--b); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+.ucl-field textarea:focus { outline: 2px solid #a5f3fc; border-color: var(--brand); }
+.ucl-more { padding: 8px 12px; font-size: 12px; color: var(--m); display: flex; gap: 8px; align-items: center; border-top: 1px solid #f1f5f9; }
+.ucl-muted { font-size: 12px; color: var(--m); }
+
+.ucl-current { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ucl-current > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ucl-current strong { overflow-wrap: anywhere; }
+
+.ucl-upload { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ucl-files { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; }
+.ucl-files li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.ucl-fname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucl-fact { display: inline-flex; gap: 4px; }
+.ucl-fact button { border: 1px solid var(--b); background: #fff; border-radius: 6px; width: 32px; height: 32px; cursor: pointer; color: #334155; }
+.ucl-fact button.danger { color: var(--red); }
+.ucl-fact button:disabled { opacity: .4; cursor: not-allowed; }
+
+.ucl-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.ucl-btn { border: 1px solid var(--brand); background: #fff; color: var(--brand); font-weight: 600; font-size: 13px; padding: 8px 14px; border-radius: 8px; cursor: pointer; min-height: 36px; }
+.ucl-btn.primary { background: var(--brand); color: #fff; }
+.ucl-btn.ghost { border-color: var(--b); color: #334155; }
+.ucl-btn:disabled { opacity: .5; cursor: not-allowed; }
+.ucl-link { border: 0; background: none; color: var(--brand); font-weight: 600; cursor: pointer; padding: 6px; }
+
+.ucl-table-wrap { overflow-x: auto; border: 1px solid var(--b); border-radius: 10px; }
+.ucl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ucl-table th { background: #f8fafc; color: var(--m); font-size: 12px; font-weight: 600; text-align: left; padding: 8px; white-space: nowrap; border-bottom: 1px solid var(--b); }
+.ucl-table td { padding: 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.ucl-table td.clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucl-chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: #f1f5f9; color: #475569; }
+.ucl-chip.active { background: #dcfce7; color: #15803d; }
+.ucl-chip.deleted { background: #fee2e2; color: var(--red); }
+
+.ucl-empty { color: var(--m); font-size: 14px; text-align: center; padding: 20px 12px; }
+.ucl-skel span { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9); background-size: 200% 100%; animation: ucl-sh 1.2s infinite; }
+.ucl-skel span:nth-child(2) { width: 70%; } .ucl-skel span:nth-child(3) { width: 45%; }
+@keyframes ucl-sh { to { background-position: -200% 0; } }
+
+@media (max-width: 600px) {
+  .ucl-card { padding: 12px; }
+  .ucl-actions .ucl-btn { flex: 1 1 auto; }
+  .ucl-current .ucl-btn { width: 100%; }
+}

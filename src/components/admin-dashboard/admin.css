@@ -54,6 +54,15 @@
     padding: 20px 0;
     box-shadow: var(--shadow-md);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    /* stays on screen and scrolls on its own, so every menu item (incl. Super Admin) is reachable */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    /* room after the last item, so it can always be scrolled fully into view */
+    padding-bottom: 72px;
     border-right: 1px solid var(--border-color);
     box-sizing: border-box;
     z-index: 100;

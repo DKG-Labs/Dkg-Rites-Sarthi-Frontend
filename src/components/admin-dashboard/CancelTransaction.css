@@ -13,6 +13,10 @@
 .ctx-search input:focus, .ctx-dialog textarea:focus { outline: 2px solid #86efac; border-color: var(--ctx-brand); }
 .ctx-search button { padding: 9px 16px; border: 0; border-radius: 8px; background: var(--ctx-brand); color: #fff; font-weight: 600; cursor: pointer; }
 .ctx-search button:disabled { opacity: .6; cursor: default; }
+.ctx-search .ctx-callselect { flex: 1 1 260px; min-width: 0; }
+.ctx-search .ctx-callselect .ant-select-selector { min-height: 40px; border-radius: 8px !important; align-items: center; }
+.ctx-more { padding: 8px 12px; font-size: 12px; color: var(--ctx-muted); display: flex; gap: 8px; align-items: center; border-top: 1px solid #f1f5f9; }
+@media (max-width: 600px) { .ctx-search .ctx-callselect, .ctx-search button { flex: 1 1 100%; } }
 
 .ctx-card { background: #fff; border: 1px solid var(--ctx-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .ctx-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

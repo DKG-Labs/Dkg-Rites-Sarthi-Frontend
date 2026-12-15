@@ -78,13 +78,16 @@ export const readLotUpload = async (buffer, { identity, draft, isNCRGRSP, isT55_
         const xr = ws.getRow(row);
         tr.cells.forEach((b, i) => {
           if (!b || b.fixed) return;    // no input here, or fixed on screen (sample sizes): never taken from the file
-          const value = cellText(xr.getCell(starts[i]));
+          let value = cellText(xr.getCell(starts[i]));
+          if (b.kind === 'nums') value = value.split(',').map(s => s.trim()).filter(Boolean).join(',');
           total++;
           if (!isBlank(value)) {
             filled++;
             // any real number, incl. Excel's scientific form for big readings (e.g. 4E+34 mega-ohms)
             if (b.kind === 'num' && !Number.isFinite(Number(value))) {
               errors.push(`${sheet.name} › ${table.title} › ${tr.label} › ${table.columns[i]}: "${value}" is not a number`);
+            } else if (b.kind === 'nums' && (value.split(',').length > 5 || value.split(',').some(s => !Number.isFinite(Number(s))))) {
+              errors.push(`${sheet.name} › ${table.title} › ${tr.label} › ${table.columns[i]}: "${value}" – enter up to 5 numbers separated by commas`);
             } else if (b.kind === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
               errors.push(`${sheet.name} › ${table.title} › ${tr.label} › ${table.columns[i]}: use date format YYYY-MM-DD`);
             }

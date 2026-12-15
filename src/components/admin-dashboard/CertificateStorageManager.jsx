@@ -8,6 +8,7 @@ import {
 } from '../../services/certificateService';
 import { compressPdfFile } from '../../utils/pdfCompressor';
 import { getStoredUser } from '../../services/authService';
+import { isAzureBlobUrl, openStoredFile } from '../../services/storedFileService';
 
 export const CertificateStorageManager = ({ onNotify, currentUser: propUser, isSuperAdmin: propIsSuperAdmin }) => {
   // Determine if the current user has Super Admin / Rites Admin privileges vs regular Admin (View Only)
@@ -638,6 +639,12 @@ export const CertificateStorageManager = ({ onNotify, currentUser: propUser, isS
                       href={uploadResult.url}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={(e) => {
+                        // Azure links are private now: open through the backend
+                        if (!isAzureBlobUrl(uploadResult.url)) return;
+                        e.preventDefault();
+                        openStoredFile(uploadResult.url).catch(err => notify(err.message, 'error'));
+                      }}
                       style={{ color: '#0284c7', fontWeight: 700, textDecoration: 'underline' }}
                     >
                       View Document ↗

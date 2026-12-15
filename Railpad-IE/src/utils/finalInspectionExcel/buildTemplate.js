@@ -102,6 +102,9 @@ const writeTable = (ws, table, startRow, draft) => {
             type: 'decimal', operator: 'between', allowBlank: true, formulae: [-1e300, 1e300],
             showErrorMessage: true, errorTitle: 'Number required', error: 'Enter a number, or leave the cell empty.',
           };
+        } else if (b.kind === 'nums') {
+          cell.numFmt = '@';             // text cell, so Excel keeps "65,66,67" as typed (no thousands separator)
+          if (cell.value != null) cell.value = String(cell.value);
         } else if (b.kind === 'date') {
           cell.numFmt = 'yyyy-mm-dd';
         }

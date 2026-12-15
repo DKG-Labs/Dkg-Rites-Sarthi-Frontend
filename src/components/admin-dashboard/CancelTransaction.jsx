@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { getCallTransactions, deleteLatestTransaction, getCancelHistory } from '../../services/superAdminTxnService';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Select, Spin } from 'antd';
+import { getCallTransactions, deleteLatestTransaction, getCancelHistory, listTxnCalls } from '../../services/superAdminTxnService';
 import { getDetailedStatus } from '../../utils/statusMapper';
 import './CancelTransaction.css';
 
@@ -93,12 +94,47 @@ const CancelTransaction = ({ onNotify }) => {
 
   const notify = (msg, sev) => onNotify && onNotify(msg, sev);
 
-  const search = async (e) => {
+  // call dropdown: server search (debounced) + load more on scroll
+  const [callQ, setCallQ] = useState('');
+  const [calls, setCalls] = useState({ items: [], total: 0, page: 0 });
+  const [callsLoading, setCallsLoading] = useState(false);
+  const moreRef = useRef(false);
+
+  const loadCalls = useCallback(async (q, page, append, signal) => {
+    setCallsLoading(true);
+    try {
+      const d = await listTxnCalls({ q, page, size: 30, signal });
+      setCalls(prev => ({ items: append ? [...prev.items, ...d.items] : d.items, total: d.total, page }));
+    } catch (err) {
+      if (err.name !== 'AbortError') setError(err.message);
+    } finally {
+      setCallsLoading(false);
+      moreRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    const t = setTimeout(() => loadCalls(callQ, 0, false, ac.signal), 300);
+    return () => { clearTimeout(t); ac.abort(); };
+  }, [callQ, loadCalls]);
+
+  const onCallsScroll = (e) => {
+    const el = e.target;
+    if (moreRef.current || calls.items.length >= calls.total) return;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 24) {
+      moreRef.current = true;
+      loadCalls(callQ, calls.page + 1, true);
+    }
+  };
+
+  const search = async (e, picked) => {
     if (e) e.preventDefault();
-    if (!callNo.trim()) { setError('Enter a call number'); return; }
+    const cn = (picked ?? callNo).trim();
+    if (!cn) { setError('Select a call number'); return; }
     setLoading(true); setError(''); setData(null);
     try {
-      setData(await getCallTransactions(callNo));
+      setData(await getCallTransactions(cn));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -162,9 +198,27 @@ const CancelTransaction = ({ onNotify }) => {
         <>
           <form className="ctx-search" onSubmit={search}>
             <label htmlFor="ctx-call">Call No.</label>
-            <input id="ctx-call" value={callNo} onChange={(e) => setCallNo(e.target.value)}
-                   placeholder="e.g. EF-26111703, SF-26112110, RPP-080726010" autoComplete="off" />
-            <button type="submit" disabled={loading}>{loading ? 'Fetching…' : 'Fetch transactions'}</button>
+            <Select
+              id="ctx-call" className="ctx-callselect" showSearch allowClear filterOption={false}
+              value={callNo || null} placeholder="Search ER / EP / EF / SF / RPP / RPF call no."
+              onSearch={setCallQ}
+              onChange={(v) => { setCallNo(v || ''); setData(null); if (v) search(null, v); }}
+              onPopupScroll={onCallsScroll} listHeight={300}
+              notFoundContent={callsLoading ? <Spin size="small" /> : 'No call found'}
+              options={calls.items.map(c => ({
+                value: c.callNo,
+                label: `${c.callNo} · ${c.steps} step${Number(c.steps) === 1 ? '' : 's'}${c.lastAt ? ` · ${new Date(c.lastAt).toLocaleDateString('en-IN')}` : ''}`,
+              }))}
+              dropdownRender={(menu) => (
+                <>
+                  {menu}
+                  {calls.total > 0 && (
+                    <div className="ctx-more">{callsLoading && <Spin size="small" />} Showing {calls.items.length} of {calls.total}</div>
+                  )}
+                </>
+              )}
+            />
+            <button type="submit" disabled={loading || !callNo}>{loading ? 'Fetching…' : 'Refresh transactions'}</button>
           </form>
 
           {error && <div className="ctx-error">{error}</div>}

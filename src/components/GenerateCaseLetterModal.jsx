@@ -29,6 +29,7 @@ import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import CircularProgress from '@mui/material/CircularProgress';
+import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
 
 
 // Master document definitions matching the exact 17-item specification for ERC
@@ -474,6 +475,8 @@ const GenerateCaseLetterModal = ({
             if (pdfPath && typeof pdfPath === 'string') {
               if (pdfPath.startsWith('http') || pdfPath.includes('ireps.gov.in') || pdfPath.includes('blob.core.windows.net')) {
                 registerLazy('PO', async () => {
+                  // Azure files: read by the backend with its key (public access is off); IREPS links: via proxy
+                  if (isAzureBlobUrl(pdfPath)) return fetchStoredFile(pdfPath);
                   const t = getAuthToken();
                   const proxyRes = await axios.get(`${API_BASE_URL}/api/vendor/proxy-pdf`, {
                     params: { url: pdfPath },

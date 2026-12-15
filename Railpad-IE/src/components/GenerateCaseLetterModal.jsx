@@ -5,6 +5,7 @@ import { viewSignedCertificate, checkSignedCertificateExists } from '../services
 import { generateRailpadCallLetterPDF } from '../utils/generateCallLetterPDF';
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
 import RailpadProcessAnnexureA from './ProcessInspection/RailpadProcessAnnexureA';
+import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
 import { 
   fetchCaseLetterMetadata, 
   fetchSavedCaseLetterInfo,
@@ -334,6 +335,8 @@ const GenerateCaseLetterModal = ({
               if (pdfPath && typeof pdfPath === 'string') {
                 if (pdfPath.startsWith('http') || pdfPath.includes('ireps.gov.in') || pdfPath.includes('blob.core.windows.net')) {
                   registerLazy('PO', async () => {
+                    // Azure files: read by the backend with its key (public access is off); IREPS links: via proxy
+                    if (isAzureBlobUrl(pdfPath)) return fetchStoredFile(pdfPath);
                     const proxyRes = await fetch(`${baseUrl}/vendor/proxy-pdf?url=${encodeURIComponent(pdfPath)}`, {
                       headers: token ? { Authorization: `Bearer ${token}` } : {}
                     });

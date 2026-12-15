@@ -6,7 +6,7 @@
  * A cell binding is a path into the lot draft
  *   { visualData, weightData, physicalData, elecData, specData, periodicData }
  * e.g. ['physicalData', 'hardness', 'compoundA', 0].
- * kind: 'num' (must be a number), 'text', 'date' (YYYY-MM-DD).
+ * kind: 'num' (must be a number), 'nums' (1–5 numbers, comma separated), 'text', 'date' (YYYY-MM-DD).
  * fixed: value the screen does not let the IE change – shown locked in the template, ignored on upload.
  */
 
@@ -103,7 +103,8 @@ export const buildLayout = ({ isNCRGRSP, isT55_2023, weightN1, weightN2 }) => {
   sheets.push({
     name: 'Physical & Ageing',
     tables: [
-      matrix({ title: "Hardness Shore 'A'", base: ['physicalData', 'hardness'], n: 15, primary: 5,
+      // up to 5 readings per sample, comma separated (as on screen: H1,H2,H3,H4,H5)
+      matrix({ title: "Hardness Shore 'A'", base: ['physicalData', 'hardness'], n: 15, primary: 5, kind: 'nums',
         rows: [{ label: 'Compound A', at: i => ['compoundA', i] }, { label: 'Compound B', at: i => ['compoundB', i] }] }),
       ...[
         ['Tensile Strength', 'kg/cm²', 'tensile', 15, 5, 'before', 'after'],

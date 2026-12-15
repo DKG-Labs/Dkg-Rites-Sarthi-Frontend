@@ -56,7 +56,7 @@ const SCADA_UNITS = [
     { label: 'Garudabilli', value: 'Garudabilli', code: 'GRBL', manufacturer: 'TBS' },
     { label: 'Saidapur', value: 'Saidapur', code: 'SADP', manufacturer: 'RCS' },
     { label: 'Virbhadra', value: 'Virbhadra', code: 'VRH', manufacturer: 'VKPPL' },
-    { label: 'Buildworth', value: 'Buildworth', code: 'BWL', manufacturer: 'BWPL' },
+    { label: 'New Bongaigaon', value: 'Buildworth', code: 'BWL', manufacturer: 'BWPL' },
     { label: 'Bhanpuri', value: 'Bhanpuri', code: 'BNP', manufacturer: 'OCB' }
 ];
 

@@ -190,7 +190,7 @@ const MomentOfResistance = () => {
             
             const isSamePlant = (itemPlant, targetPlant) => {
                 if (!targetPlant || !itemPlant) return true;
-                return String(itemPlant).replace(':', '').trim() === String(targetPlant).replace(':', '').trim();
+                return String(itemPlant).replace(':', '').trim().toLowerCase() === String(targetPlant).replace(':', '').trim().toLowerCase();
             };
 
             const completedWaterProdDeclIds = new Set(

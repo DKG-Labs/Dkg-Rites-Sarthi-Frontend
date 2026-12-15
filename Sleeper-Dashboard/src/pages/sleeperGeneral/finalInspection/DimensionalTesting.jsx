@@ -34,8 +34,8 @@ const DimensionalTesting = ({ type }) => {
                 .filter(batch => {
                     if (!currentPlantId) return true;
                     // Flexible comparison for plantId (handling potential leading colons)
-                    const bPlant = String(batch.plantId || '').replace(':', '');
-                    const cPlant = String(currentPlantId).replace(':', '');
+                    const bPlant = String(batch.plantId || '').replace(':', '').trim().toLowerCase();
+                    const cPlant = String(currentPlantId).replace(':', '').trim().toLowerCase();
                     return bPlant === cPlant;
                 })
                 .map(batch => {

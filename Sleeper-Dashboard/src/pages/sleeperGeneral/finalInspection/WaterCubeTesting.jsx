@@ -861,6 +861,15 @@ const SearchableSleeperDropdown = ({ value, options, onChange, label, placeholde
                     }}
                     onFocus={() => { setIsOpen(true); setSearchTerm(''); }}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                        // Enter keeps what the IE typed (manual sleeper id), even when it is not in the list
+                        if (e.key === 'Enter' && searchTerm.trim()) {
+                            e.preventDefault();
+                            onChange(searchTerm.trim());
+                            setIsOpen(false);
+                            setSearchTerm('');
+                        }
+                    }}
                 />
                 <div style={{ 
                     position: 'absolute', 
@@ -894,6 +903,14 @@ const SearchableSleeperDropdown = ({ value, options, onChange, label, placeholde
                     overflowY: 'auto',
                     animation: 'slideDown 0.2s ease-out'
                 }}>
+                    {searchTerm.trim() && !options.some(o => o.toLowerCase() === searchTerm.trim().toLowerCase()) && (
+                        <li
+                            style={{ padding: '10px 14px', fontSize: '12.5px', fontWeight: '700', borderRadius: '8px', cursor: 'pointer', color: '#42818c', background: '#f0f9fa', marginBottom: '4px' }}
+                            onClick={() => { onChange(searchTerm.trim()); setIsOpen(false); setSearchTerm(''); }}
+                        >
+                            Use "{searchTerm.trim()}" (manual entry)
+                        </li>
+                    )}
                     {filteredOptions.length > 0 ? (
                         filteredOptions.map((opt, i) => (
                             <li 
@@ -936,7 +953,7 @@ const SearchableSleeperDropdown = ({ value, options, onChange, label, placeholde
                         ))
                     ) : (
                         <li style={{ padding: '16px', textAlign: 'center', fontSize: '12px', color: '#94a3b8', fontStyle: 'italic' }}>
-                            No sleepers found matching "{searchTerm}"
+                            {searchTerm.trim() ? 'Not in the batch list – press Enter to use it' : 'No more sleepers in this batch – type a sleeper ID'}
                         </li>
                     )}
                 </ul>
@@ -1185,12 +1202,8 @@ const SampleDeclarationModal = ({ batches, isModifying, onClose, onSave }) => {
                                         return;
                                     }
                                     
-                                    // 2. Validation: Must be from the list
-                                    const invalid = selectedCubes.filter(c => allSleeperOptions.length > 0 && !allSleeperOptions.includes(`${c.bench}${c.seq}`));
-                                    if (invalid.length > 0) {
-                                        alert(`Invalid selection: ${invalid.map(c => `${c.bench}${c.seq}`).join(', ')} do not belong to this batch.`);
-                                        return;
-                                    }
+                                    // 2. Sleeper ids not in the batch list are allowed: the IE can type them manually
+                                    // (e.g. a batch with fewer declared sleepers than the 6 cubes needed)
 
                                     // 3. Check for duplicates
                                     const combinations = selectedCubes.map(c => `${c.bench}${c.seq}`);

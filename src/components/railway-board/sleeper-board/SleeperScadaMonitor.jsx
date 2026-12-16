@@ -46,7 +46,7 @@ const SCADA_UNITS = [
     { label: 'Hubli', value: 'Hubli', code: 'HUB', manufacturer: 'STCPL' },
     { label: 'Chandikhole', value: 'Chandikhole', code: 'CKL', manufacturer: 'SNJA' },
     { label: 'Kovvur', value: 'Kovvur', code: 'KVR', manufacturer: 'CCPL' },
-    { label: 'Chandigarh', value: 'Chandigarh', code: 'TIPL', manufacturer: 'TIPL' },
+    { label: 'Chandigarh', value: 'Chandigarh', code: 'CDG', manufacturer: 'TIPL' },
     { label: 'Kharsaliya', value: 'Kharsaliya', code: 'MBKRSA', manufacturer: 'MBSL' },
     { label: 'Mallasandra', value: 'Mallasandra', code: 'MLSA', manufacturer: 'SMB' },
     { label: 'Panagarh', value: 'Panagarh', code: 'PAN', manufacturer: 'GPTIL' },

@@ -59,6 +59,18 @@ export const saveCaseLetter = async (formData) => {
 };
 
 /**
+ * Case letters of the RM / Process calls this call was raised against
+ * -> [{ stage: 'RAW_MATERIAL' | 'PROCESS', callNo, icNumber, fileName, uploadedAt }]
+ */
+export const fetchLinkedCaseLetters = async (callNo) => {
+  if (!callNo) return [];
+  const response = await axios.get(`${API_BASE_URL}/api/case-letter/linked/${encodeURIComponent(callNo)}`, {
+    headers: getAuthHeaders()
+  });
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+/**
  * View saved Case Letter PDF from Azure Blob Storage
  */
 export const viewSavedCaseLetterPdf = async (callNo) => {

@@ -1,0 +1,100 @@
+/* Call Documents: one compact row under the page heading; label left, linked calls right */
+.lcl-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  padding: 16px 24px;
+  margin-bottom: 24px;
+}
+.lcl-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+}
+.lcl-empty,
+.lcl-msg {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+.lcl-msg {
+  flex-basis: 100%;
+  color: #b45309;
+}
+.lcl-skeleton {
+  flex: 1;
+  max-width: 320px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+.lcl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lcl-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 13px;
+}
+.lcl-stage {
+  color: #64748b;
+}
+.lcl-call {
+  font-weight: 600;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
+}
+.lcl-file {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #64748b;
+}
+.lcl-none {
+  padding-right: 8px;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.lcl-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #0f766e;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f766e;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.lcl-btn:hover:not(:disabled) { background: #f0fdfa; }
+.lcl-btn:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+.lcl-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@media (max-width: 480px) {
+  .lcl-card { padding: 12px 16px; gap: 8px; }
+  .lcl-list { width: 100%; }
+  .lcl-item { width: 100%; }
+  .lcl-file { display: none; }
+  .lcl-btn, .lcl-none { margin-left: auto; }
+  .lcl-btn { height: 36px; }
+}

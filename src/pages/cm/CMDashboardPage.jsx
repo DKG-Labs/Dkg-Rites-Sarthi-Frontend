@@ -85,12 +85,16 @@ const isPendingForClosureStatus = (c) => {
   const s = (c?.status || '').toLowerCase();
   if (s.includes('closure')) return true;
   if (!(/\bic\b/.test(s) && s.includes('pending'))) return false;
+  // Pending for Closure = IC DSC-signed (ERC, Sleeper, Rail Pad). Inspection complete / FINISH and
+  // IC generation (GENERATE_IC / IC_GENERATION) stay in Pending for IC Issuance.
   const wf = String(c?.workflowStatus || '').trim().toUpperCase();
-  if (wf === 'DSC_SIGN_IC' || wf === 'IC_SIGNED' || wf === 'IC_GENERATION') return true;
-  if (c?.product !== 'ERC' && wf === 'GENERATE_IC') return true;
-  return Boolean(c?.hasIc);
+  return wf === 'DSC_SIGN_IC';
 };
 const isIcPendingOnlyStatus = (c) => isIcPendingStatus(c) && !isPendingForClosureStatus(c);
+const getDisplayCallStatus = (c) => {
+  if (isPendingForClosureStatus(c)) return 'Pending for Closure';
+  return c?.subStatus ? `${c.status}-${c.subStatus}` : (c?.status || 'Pending');
+};
 /** Current Indian financial year (1 April – 31 March) as local 'YYYY-MM-DD' strings. */
 const getCurrentFinancialYearRange = (today = new Date()) => {
   const startYear = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1; // April = month 3
@@ -2318,10 +2322,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         return compareDates(a.callDate, b.callDate);
       }
       if (sortField === 'status') {
-        return compareStrings(
-          a.subStatus ? `${a.status || ''}-${a.subStatus}` : (a.status || ''),
-          b.subStatus ? `${b.status || ''}-${b.subStatus}` : (b.status || '')
-        );
+        return compareStrings(getDisplayCallStatus(a), getDisplayCallStatus(b));
       }
       if (sortField === 'documents') {
         const docA = docSortValue(a);
@@ -2681,21 +2682,6 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       ? 'All Calls'
       : activeCallFilter.toUpperCase().replace(/_/g, ' ');
 
-    const activeRios = isCommonListRole ? ieSelectedRios : selectedRegions;
-    const activeProducts = isCommonListRole ? ieSelectedProducts : selectedProducts;
-    const activeStages = isCommonListRole ? ieSelectedStages : selectedStages;
-    const activeCms = isCommonListRole ? ieSelectedCMs : selectedCMs;
-    const activeIes = isCommonListRole ? ieSelectedIEs : selectedIEs;
-
-    const filterParts = [];
-    if (startDate || endDate) filterParts.push(`Date: ${getDatesPreview()}`);
-    if (activeRios?.length) filterParts.push(`RIO: ${activeRios.join(', ')}`);
-    if (activeProducts?.length) filterParts.push(`Product: ${activeProducts.join(', ')}`);
-    if (activeStages?.length) filterParts.push(`Stage: ${activeStages.join(', ')}`);
-    if (activeCms?.length) filterParts.push(`CM: ${activeCms.join(', ')}`);
-    if (activeIes?.length) filterParts.push(`IE: ${activeIes.join(', ')}`);
-    if (searchQuery?.trim()) filterParts.push(`Search: "${searchQuery.trim()}"`);
-
     setExportingCallListPdf(true);
     try {
       await exportCallMonitoringListPdf({
@@ -2703,8 +2689,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
         totalLoadedCount: calls.length,
         filterLabel,
         roleLabel: rawRoleName || '',
-        filterSummary: filterParts.join('  |  '),
         isOverdueFn: isOverdue,
+        getDisplayStatusFn: getDisplayCallStatus,
       });
       triggerNotification(`Downloaded Call Monitoring List PDF (${sortedCalls.length} records).`, 'success');
     } catch (err) {
@@ -4675,12 +4661,14 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           const isEligibleForAssign = isCallEligibleForCmAssign(call);
                           const isRowSelected = isEligibleForAssign && selectedCallNumbers.includes(call.callNumber);
                           return ies.map((singleIeName, ieIndex) => {
-                            // Concatenated status is formatted cleanly without a trailing hyphen when subStatus is blank
-                            const concatenatedStatus = call.subStatus ? `${call.status}-${call.subStatus}` : call.status;
+                            const concatenatedStatus = getDisplayCallStatus(call);
 
                             let statusColor = '#3b82f6';
                             let statusBg = 'rgba(59, 130, 246, 0.1)';
-                            if (call.status === 'Pending') {
+                            if (isPendingForClosureStatus(call)) {
+                              statusColor = '#6d28d9';
+                              statusBg = '#f5f3ff';
+                            } else if (call.status === 'Pending') {
                               statusColor = '#d97706';
                               statusBg = '#fef3c7';
                             } else if (call.status === 'Under Inspection') {

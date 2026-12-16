@@ -41,8 +41,8 @@ export async function exportCallMonitoringListPdf({
   totalLoadedCount = 0,
   filterLabel = 'All Calls',
   roleLabel = '',
-  filterSummary = '',
   isOverdueFn = () => false,
+  getDisplayStatusFn = null,
 }) {
   if (!Array.isArray(calls) || calls.length === 0) {
     throw new Error('No inspection calls available to export.');
@@ -75,13 +75,7 @@ export async function exportCallMonitoringListPdf({
     .join('   |   ');
   doc.text(metaLine, marginX, 45);
 
-  let tableStartY = 58;
-  if (filterSummary) {
-    const wrappedFilter = doc.splitTextToSize(`Filters: ${filterSummary}`, pageWidth - marginX * 2);
-    doc.setFontSize(8);
-    doc.text(wrappedFilter, marginX, 57);
-    tableStartY = 57 + wrappedFilter.length * 10 + 4;
-  }
+  const tableStartY = 58;
 
   const head = [[
     'S.No.',
@@ -100,9 +94,9 @@ export async function exportCallMonitoringListPdf({
     const ieText = call?.ieName
       ? call.ieName.split(',').map((s) => s.trim()).filter(Boolean).join(', ')
       : 'Unassigned';
-    const statusText = call?.subStatus
-      ? `${call.status || ''}-${call.subStatus}`
-      : (call?.status || '-');
+    const statusText = typeof getDisplayStatusFn === 'function'
+      ? (getDisplayStatusFn(call) || '-')
+      : (call?.subStatus ? `${call.status || ''}-${call.subStatus}` : (call?.status || '-'));
     const overdueTag = isOverdueFn(call) ? ' (Overdue)' : '';
 
     return [

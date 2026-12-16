@@ -24,6 +24,7 @@ import CallResultDispatchModal from '../components/CallResultDispatchModal';
 import PauseInspectionModal from '../components/PauseInspectionModal';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../utils/caseRioCheck';
 import "./FinalProductDashboard.css";
+import LinkedCaseLetters from '../components/common/LinkedCaseLetters';
 
 // Reason options for withheld inspection
 const WITHHELD_REASONS = [
@@ -1935,6 +1936,8 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
       <h1 className="fp-title">ERC Final Product Inspection - {selectedCall?.call_no}</h1>
 
       <CaseRioBanner mismatch={getCaseRioMismatch(selectedCall)} />
+
+      <LinkedCaseLetters callNo={selectedCall?.call_no} />
 
       {/* LOADING STATE */}
       {isLoading && (

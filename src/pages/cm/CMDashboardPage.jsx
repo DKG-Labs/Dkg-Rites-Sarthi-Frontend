@@ -85,10 +85,10 @@ const isPendingForClosureStatus = (c) => {
   const s = (c?.status || '').toLowerCase();
   if (s.includes('closure')) return true;
   if (!(/\bic\b/.test(s) && s.includes('pending'))) return false;
+  // Pending for Closure = IC DSC-signed (ERC, Sleeper, Rail Pad). Inspection complete / FINISH and
+  // IC generation (GENERATE_IC / IC_GENERATION) stay in Pending for IC Issuance.
   const wf = String(c?.workflowStatus || '').trim().toUpperCase();
-  if (wf === 'DSC_SIGN_IC' || wf === 'IC_SIGNED' || wf === 'IC_GENERATION') return true;
-  if (c?.product !== 'ERC' && wf === 'GENERATE_IC') return true;
-  return Boolean(c?.hasIc);
+  return wf === 'DSC_SIGN_IC';
 };
 const isIcPendingOnlyStatus = (c) => isIcPendingStatus(c) && !isPendingForClosureStatus(c);
 const getDisplayCallStatus = (c) => {

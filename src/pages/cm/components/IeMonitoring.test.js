@@ -476,4 +476,42 @@ describe('IE Monitoring (SBU Head / CM / RITES Management)', () => {
     const tableText = container.querySelector('table.cm-table tbody').textContent;
     expect(tableText).toContain('UNMAPPED CM IE');
   });
+
+  test('displays "Pending for Closure" status badge in Pending for Closure tab while keeping "Pending for IC Issue" in IC Issuance tab', async () => {
+    localStorage.setItem('roleName', 'Rites Admin');
+    localStorage.setItem('employeeCode', 'ADMIN1');
+    localStorage.setItem('cm_activeTab', 'Dashboard');
+
+    await act(async () => {
+      root.render(<CMDashboardPage isEmbedded={true} activeTabFromProps="Dashboard" />);
+    });
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    const cards = Array.from(container.querySelectorAll('.cm-kpi-card'));
+    const closureCard = cards.find((c) => c.textContent.includes('Pending for Closure'));
+    const icCard = cards.find((c) => c.textContent.includes('Pending for IC Issuance'));
+    expect(closureCard).toBeDefined();
+    expect(icCard).toBeDefined();
+
+    await act(async () => {
+      closureCard.click();
+    });
+    await flushMicrotasks();
+
+    const closureBadges = Array.from(container.querySelectorAll('table.cm-table tbody .cm-status-badge'))
+      .map((el) => el.textContent.trim());
+    expect(closureBadges).toEqual(['Pending for Closure']);
+    expect(container.querySelector('table.cm-table tbody').textContent).toContain('EF-26120003');
+
+    await act(async () => {
+      icCard.click();
+    });
+    await flushMicrotasks();
+
+    const icBadges = Array.from(container.querySelectorAll('table.cm-table tbody .cm-status-badge'))
+      .map((el) => el.textContent.trim());
+    expect(icBadges).toEqual(['Pending for IC Issue']);
+    expect(container.querySelector('table.cm-table tbody').textContent).toContain('EP-26120002');
+  });
 });

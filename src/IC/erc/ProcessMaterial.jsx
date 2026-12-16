@@ -176,10 +176,11 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
               placeOfInspection: savedEdit.placeOfInspection || initialData.placeOfInspection,
               uom: savedEdit.uom || initialData.uom,
               callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
+              reference: savedEdit.reference || initialData.reference,
               lots: restoredLots,
             };
           }
-          
+
           try {
               const region = await reportService.getRegionByCallNo(icNumber);
               if (region && region.responseData) {
@@ -275,6 +276,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           callDate: dataToPass.callDate,
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
+          reference: dataToPass.reference,
           lotDetails: JSON.stringify(dataToPass.lots || []),
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
@@ -501,6 +503,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           callDate: dataToPass.callDate,
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
+          reference: dataToPass.reference,
           lotDetails: JSON.stringify(dataToPass.lots || []),
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
@@ -601,6 +604,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           drgNo: savedEdit.drawingNo || savedEdit.drgNo || initialData.drgNo,
           specNo: savedEdit.specNo || initialData.specNo,
           callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
+          reference: savedEdit.reference || initialData.reference,
           lots: restoredLots,
         };
       }

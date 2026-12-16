@@ -40,6 +40,7 @@ import PauseInspectionModal from '../PauseInspectionModal';
 import ExcelLotImport from './ExcelLotImport';
 import { lotIdentity } from '../../utils/finalInspectionExcel/buildTemplate';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../utils/caseRioCheck';
+import LinkedCaseLetters from '../common/LinkedCaseLetters';
 
 const HardnessCell = ({ value, onChange, min, max }) => {
   const [isEditing, setIsEditing] = React.useState(false);
@@ -6909,6 +6910,8 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
         />
       )}
       <CaseRioBanner mismatch={getCaseRioMismatch(call)} />
+
+      <LinkedCaseLetters callNo={call?.callNo} onNotify={showNotification} />
       <style>
         {`
           @keyframes slideDown {

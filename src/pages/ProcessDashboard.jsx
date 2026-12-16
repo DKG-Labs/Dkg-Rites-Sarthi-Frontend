@@ -28,6 +28,7 @@ import { useInspection } from '../context/InspectionContext';
 import CallResultDispatchModal from '../components/CallResultDispatchModal';
 import PauseInspectionModal from '../components/PauseInspectionModal';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../utils/caseRioCheck';
+import LinkedCaseLetters from '../components/common/LinkedCaseLetters';
 
 // Reason options for withheld/cancel call
 const WITHHELD_REASONS = [
@@ -7022,6 +7023,8 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
           ← Back to Landing Page
         </button>
       </div>
+
+      <LinkedCaseLetters callNo={call?.call_no} onNotify={(msg, type) => showNotification(type, msg)} />
 
       {/* Multiple Production Lines Section */}
       <div className="card production-lines-card" style={{ marginBottom: 'var(--space-24)' }}>

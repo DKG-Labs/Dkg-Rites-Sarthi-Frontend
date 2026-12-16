@@ -654,7 +654,11 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
           {/* Reference row */}
           <div className="border-x border-b border-black p-2.5 pb-4 leading-normal text-[10px]">
             <span className="font-semibold">संदर्भ / Reference: </span>
-            <span className="dynamic-text">{displayReference}</span>
+            {isEditing ? (
+              <EditableField isEditing type="textarea" disabled={isBusy} value={reference} onChange={(val) => onChange("reference", val)} className="dynamic-text leading-tight mt-0.5" maxLength={2000} />
+            ) : (
+              <span className="dynamic-text">{displayReference}</span>
+            )}
           </div>
 
           {/* Call date / inspection date / man-days */}

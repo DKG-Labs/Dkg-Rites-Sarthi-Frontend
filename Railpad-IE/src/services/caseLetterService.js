@@ -70,6 +70,20 @@ export const saveCaseLetter = async (formData) => {
 };
 
 /**
+ * Case letters of the Process calls this call was raised against
+ * -> [{ stage: 'RAW_MATERIAL' | 'PROCESS', callNo, icNumber, fileName, uploadedAt }]
+ */
+export const fetchLinkedCaseLetters = async (callNo) => {
+  if (!callNo) return [];
+  const res = await fetch(`${getBaseUrl()}/case-letter/linked/${encodeURIComponent(callNo)}`, {
+    headers: getAuthHeaders()
+  });
+  if (!res.ok) throw new Error(`Failed to fetch linked case letters: ${res.statusText}`);
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+};
+
+/**
  * View saved Case Letter PDF from Azure Blob Storage
  */
 export const viewSavedCaseLetterPdf = async (callNo) => {

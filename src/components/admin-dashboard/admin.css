@@ -51,18 +51,18 @@
     flex-grow: 0;
     background-color: var(--white);
     color: var(--text-dark);
-    padding: 20px 0;
-    box-shadow: var(--shadow-md);
+    padding: 16px 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     /* stays on screen and scrolls on its own, so every menu item (incl. Super Admin) is reachable */
+    /* pinned just below the fixed SARTHI header (70px, see .app-container padding-top) */
     position: sticky;
-    top: 0;
+    top: var(--admin-header-h, 70px);
     align-self: flex-start;
-    height: 100vh;
-    height: 100dvh;
+    height: calc(100vh - var(--admin-header-h, 70px));
+    height: calc(100dvh - var(--admin-header-h, 70px));
     /* room after the last item, so it can always be scrolled fully into view */
-    padding-bottom: 72px;
+    padding-bottom: 24px;
     border-right: 1px solid var(--border-color);
     box-sizing: border-box;
     z-index: 100;
@@ -72,8 +72,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 16px;
-    margin-bottom: 24px;
+    padding: 0 20px;
+    margin-bottom: 16px;
 }
 
 .admin-sidebar-close-btn {
@@ -1593,12 +1593,21 @@
 /* ── Admin sidebar: compact, consistent menu (scoped so global .nav-item / li rules can't stretch it) ── */
 .admin-sidebar .nav-menu { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 8px; height: auto; justify-content: flex-start; }
 .admin-sidebar .nav-item { display: block; padding: 0; margin: 0; height: auto; min-height: 0; flex: none; border: 0; background: none; font-size: inherit; }
-.admin-sidebar .nav-link { padding: 9px 12px; min-height: 0; height: auto; border-radius: 6px; font-size: 13.5px; gap: 10px; }
+/* rows 36px tall, one icon column, labels on one line */
+.admin-sidebar .nav-link { padding: 8px 12px; min-height: 36px; height: auto; line-height: 20px; border-radius: 8px; font-size: 14px;
+  font-weight: 500; gap: 10px; transition: background-color .15s ease, color .15s ease; }
+.admin-sidebar .nav-link.active { font-weight: 500; }
+.admin-sidebar .nav-link span { white-space: normal; }
 .admin-sidebar .nav-link .nav-ico { width: 18px; text-align: center; font-size: 14px; color: #64748b; flex: none; }
 .admin-sidebar .nav-link.active .nav-ico,
 .admin-sidebar .nav-link:hover .nav-ico { color: var(--secondary-color); }
-.admin-sidebar .nav-group-label { list-style: none; margin: 14px 12px 4px; padding-top: 12px; border-top: 1px solid var(--border-color);
-  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #94a3b8; }
+/* section label: sentence case, closer to its own items (8) than to the group above (24) */
+.admin-sidebar .nav-group-label { list-style: none; margin: 16px 12px 8px; padding-top: 16px; border-top: 1px solid var(--border-color);
+  font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: #64748b; }
+
+/* The app's .main-content clips sideways overflow, which makes it a scroll box and silently turns off
+   position: sticky on the admin sidebar. The admin screen clips its own overflow (.admin-container), so release it here. */
+.main-content:has(.admin-container) { overflow: visible; }
 .admin-sidebar .nav-link.danger.active { background-color: #fef2f2; color: #b91c1c; border-left-color: #dc2626; }
 .admin-sidebar .nav-link.danger.active .nav-ico { color: #dc2626; }
 

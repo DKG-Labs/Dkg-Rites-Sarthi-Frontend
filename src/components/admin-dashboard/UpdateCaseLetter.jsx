@@ -28,7 +28,8 @@ export default function UpdateCaseLetter({ onNotify }) {
   const loadCalls = useCallback(async (q, page, append, signal) => {
     setCallsLoading(true);
     try {
-      const d = await listTxnCalls({ q, page, size: 30, signal });
+      // only calls whose latest status is Send Call to IBS
+      const d = await listTxnCalls({ q, page, size: 30, ibsOnly: true, signal });
       setCalls(prev => ({ items: append ? [...prev.items, ...d.items] : d.items, total: d.total, page }));
     } catch (e) {
       if (e.name !== 'AbortError') notify(e.message, 'error');
@@ -129,7 +130,7 @@ export default function UpdateCaseLetter({ onNotify }) {
           <label htmlFor="ucl-call">Call No.</label>
           <Select
             id="ucl-call" showSearch allowClear filterOption={false} value={callNo}
-            placeholder="Search ER / EP / EF / SF / RPP / RPF call no."
+            placeholder="Search calls sent to IBS (ER / EP / EF / SF / RPP / RPF)"
             onSearch={setCallQ} onChange={(v) => setCallNo(v || null)} onPopupScroll={onCallsScroll}
             listHeight={300} style={{ width: '100%' }}
             notFoundContent={callsLoading ? <Spin size="small" /> : 'No call found'}

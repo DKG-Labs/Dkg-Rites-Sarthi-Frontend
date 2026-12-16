@@ -12,8 +12,9 @@ const handle = async (res) => {
 };
 
 /** Calls for the dropdown (ER/EP/EF, SF, RPP/RPF), latest activity first: { items, total, page, size } */
-export const listTxnCalls = async ({ q = '', page = 0, size = 30, signal } = {}) => {
+export const listTxnCalls = async ({ q = '', page = 0, size = 30, ibsOnly = false, signal } = {}) => {
   const p = new URLSearchParams({ page: String(page), size: String(size) });
+  if (ibsOnly) p.append('ibsOnly', 'true');
   if (q.trim()) p.append('q', q.trim());
   return handle(await fetch(`${BASE}/calls?${p}`, { headers: getAuthHeaders(), signal }));
 };

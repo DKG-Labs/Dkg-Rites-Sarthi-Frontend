@@ -15,6 +15,7 @@ import BulkAssignIeModal from './components/BulkAssignIeModal';
 import IeMonitoringFilters from './components/IeMonitoringFilters';
 import CallDetailsMonitoringModal from './components/CallDetailsMonitoringModal';
 import { isCallEligibleForCmAssign, getCallCategoryInfo, getCallRioInfo, fetchMyMappedIeCodes } from '../../services/cmAssignmentService';
+import { exportCallMonitoringListPdf } from '../../utils/cm/callMonitoringPdfExport';
 
 // Heavy tabs load on demand (smaller first load)
 const CMDiversionApprovalsTab = lazy(() => import('./tabs/CMDiversionApprovalsTab'));
@@ -2167,6 +2168,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
   const [singleAssignCall, setSingleAssignCall] = useState(null);
   const [bulkAssignModalOpen, setBulkAssignModalOpen] = useState(false);
   const pageHeaderCheckboxRef = useRef(null);
+  const [exportingCallListPdf, setExportingCallListPdf] = useState(false);
 
   // Approvals workflow modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -2664,6 +2666,51 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       triggerNotification(err.message || 'Failed to fetch Annexure document.', 'error');
     } finally {
       setDownloadingDocKey(null);
+    }
+  };
+
+  // Export the currently filtered & sorted Call Monitoring List as a landscape PDF
+  const handleExportCallMonitoringPdf = async () => {
+    if (exportingCallListPdf) return;
+    if (!sortedCalls || sortedCalls.length === 0) {
+      triggerNotification('No inspection calls available to export.', 'warning');
+      return;
+    }
+
+    const filterLabel = !activeCallFilter || activeCallFilter === 'all'
+      ? 'All Calls'
+      : activeCallFilter.toUpperCase().replace(/_/g, ' ');
+
+    const activeRios = isCommonListRole ? ieSelectedRios : selectedRegions;
+    const activeProducts = isCommonListRole ? ieSelectedProducts : selectedProducts;
+    const activeStages = isCommonListRole ? ieSelectedStages : selectedStages;
+    const activeCms = isCommonListRole ? ieSelectedCMs : selectedCMs;
+    const activeIes = isCommonListRole ? ieSelectedIEs : selectedIEs;
+
+    const filterParts = [];
+    if (startDate || endDate) filterParts.push(`Date: ${getDatesPreview()}`);
+    if (activeRios?.length) filterParts.push(`RIO: ${activeRios.join(', ')}`);
+    if (activeProducts?.length) filterParts.push(`Product: ${activeProducts.join(', ')}`);
+    if (activeStages?.length) filterParts.push(`Stage: ${activeStages.join(', ')}`);
+    if (activeCms?.length) filterParts.push(`CM: ${activeCms.join(', ')}`);
+    if (activeIes?.length) filterParts.push(`IE: ${activeIes.join(', ')}`);
+    if (searchQuery?.trim()) filterParts.push(`Search: "${searchQuery.trim()}"`);
+
+    setExportingCallListPdf(true);
+    try {
+      await exportCallMonitoringListPdf({
+        calls: sortedCalls,
+        totalLoadedCount: calls.length,
+        filterLabel,
+        roleLabel: rawRoleName || '',
+        filterSummary: filterParts.join('  |  '),
+        isOverdueFn: isOverdue,
+      });
+      triggerNotification(`Downloaded Call Monitoring List PDF (${sortedCalls.length} records).`, 'success');
+    } catch (err) {
+      triggerNotification(err?.message || 'Failed to export Call Monitoring List PDF.', 'error');
+    } finally {
+      setExportingCallListPdf(false);
     }
   };
 
@@ -4478,8 +4525,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                     </span>
                   </div>
 
-                  {/* Table Header Global Search Bar */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {/* Table Header Global Search Bar & Actions */}
+                  <div className="cm-list-toolbar-actions">
                     {selectedCallObjects.length === 0 && eligibleFilteredCalls.length > 0 && (
                       <button
                         type="button"
@@ -4491,7 +4538,17 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                         Select Page ({eligiblePageCalls.length})
                       </button>
                     )}
-                    <div style={{ position: 'relative', width: '340px' }}>
+                    <button
+                      type="button"
+                      className="cm-pdf-download-btn"
+                      onClick={handleExportCallMonitoringPdf}
+                      disabled={exportingCallListPdf || sortedCalls.length === 0}
+                      title={sortedCalls.length === 0 ? 'No inspection calls to export' : `Download Call Monitoring List (${sortedCalls.length}) as PDF`}
+                    >
+                      <i className={exportingCallListPdf ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-file-pdf'} />
+                      <span>{exportingCallListPdf ? 'Exporting PDF...' : 'Download PDF'}</span>
+                    </button>
+                    <div className="cm-list-search-box">
                       <i className="fa-solid fa-magnifying-glass" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#166534', fontSize: '13px', opacity: 0.7 }} />
                       <input
                         type="text"

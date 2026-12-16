@@ -645,12 +645,12 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
     }
     const isFinish = actionType === 'FINISH';
 
-    if (Object.keys(selectedBatches).length === 0) {
+    if (isFinish && Object.keys(selectedBatches).length === 0) {
       showNotification('Please select at least one batch to inspect.', 'warning');
       return;
     }
 
-    if (totals.hasInvalidQty) {
+    if (isFinish && totals.hasInvalidQty) {
       showNotification('Please enter a valid accepted quantity (greater than 0 and not exceeding available) for all selected batches.', 'error');
       return;
     }

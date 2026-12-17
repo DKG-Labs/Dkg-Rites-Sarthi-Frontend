@@ -84,11 +84,12 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.DUTY_SR_INSPECTION,
     PERMISSIONS.ISO_REPORTS
   ],
-  // R Analyst: reports only (records + ISO reports), no duty
+  // R Analyst: reports only (records + ISO reports + AI System accuracy dashboard), no duty
   RAIL_ANALYST: [
     PERMISSIONS.HOME,
     PERMISSIONS.RECORDS,
-    PERMISSIONS.ISO_REPORTS
+    PERMISSIONS.ISO_REPORTS,
+    PERMISSIONS.AI_SYSTEM
   ],
   MAIN_ADMIN: [
     PERMISSIONS.FULL_ACCESS

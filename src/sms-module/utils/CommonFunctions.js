@@ -92,7 +92,8 @@ export const apiCall = async (method, url, token, payload = null, signal = null)
     const errorMessage = error?.response?.data?.responseStatus?.message 
       || error?.message 
       || "Some error occurred.";
-    message.error(errorMessage);
+    // Same text = same key: parallel calls failing together (e.g. backend down) show one toast, not one per call
+    message.error({ content: errorMessage, key: `api-error:${errorMessage}` });
 
     // Rethrow the error for the calling function to handle
     throw error;

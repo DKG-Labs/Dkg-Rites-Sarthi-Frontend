@@ -65,9 +65,9 @@ const ROLE_PERMISSIONS = {
     'home', 'duty-sms', 'duty-rolling', 'duty-ndt', 'duty-vi', 'duty-welding',
     'duty-testing', 'duty-qct', 'duty-calibration', 'duty-sr-inspection', 'duty-sri', 'iso-reports'
   ],
-  // R Analyst: reports only (records + ISO reports), no duty
+  // R Analyst: reports only (records + ISO reports + AI System accuracy dashboard), no duty
   RAIL_ANALYST: [
-    'home', 'records', 'iso-reports'
+    'home', 'records', 'iso-reports', 'ai-system'
   ],
   MAIN_ADMIN: [
     'full-access'
@@ -580,9 +580,8 @@ const items = [
     icon: <RobotOutlined />,
     label: "AI System",
     activeTab: 4,
-    path: "/sms/",
+    path: "/sms/dashboard/aiSystem",
     permission: "ai-system",
-    underConstruction: true,
   },
   {
     key: "5",

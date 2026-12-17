@@ -1,5 +1,5 @@
 /* eslint-disable */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import FormContainer from "../../../../../../components/DKG_FormContainer";
 import SubHeader from "../../../../../../components/DKG_SubHeader";
 import GeneralInfo from "../../../../../../components/DKG_GeneralInfo";
@@ -117,7 +117,7 @@ const RollingControlSample = () => {
           // ]);
 
           setHeightRule([])
-          message.warning(`Value must be in the range of ${floor} - ${ceil}`)
+          rangeMsgRef.current[fieldName] = `Value must be in the range of ${floor} - ${ceil}`; // shown on leaving the field
           setWarningFields(prev => {
             const prevList = prev;
             if (!prevList?.includes(fieldName)) {
@@ -182,7 +182,7 @@ const RollingControlSample = () => {
           //   },
           // ]);
           setFlangeRule([]);
-          message.warning(`Value must be in the range of ${floor} - ${ceil}`)
+          rangeMsgRef.current[fieldName] = `Value must be in the range of ${floor} - ${ceil}`; // shown on leaving the field
           setWarningFields(prev => {
             const prevList = prev;
             if (!prevList?.includes(fieldName)) {
@@ -247,7 +247,7 @@ const RollingControlSample = () => {
           //   },
           // ]);
           setWeightRule([]);
-          message.warning(`Value must be in the range of ${floor} - ${ceil}`)
+          rangeMsgRef.current[fieldName] = `Value must be in the range of ${floor} - ${ceil}`; // shown on leaving the field
           setWarningFields(prev => {
             const prevList = prev;
             if (!prevList?.includes(fieldName)) {
@@ -313,7 +313,7 @@ const RollingControlSample = () => {
           // ]);
 
           setWebRule([]);
-          message.warning(`Value must be in the range of ${floor} - ${ceil}`)
+          rangeMsgRef.current[fieldName] = `Value must be in the range of ${floor} - ${ceil}`; // shown on leaving the field
           setWarningFields(prev => {
             const prevList = prev;
             if (!prevList?.includes(fieldName)) {
@@ -564,6 +564,15 @@ const RollingControlSample = () => {
     [token, railSection]
   );
 
+  // Out-of-range text per field, set while typing; the toast is shown only when the field loses focus
+  const rangeMsgRef = useRef({});
+  const showRangeWarning = (fieldName) => {
+    const msg = rangeMsgRef.current[fieldName];
+    if (msg && warningFields.includes(fieldName)) {
+      message.warning({ content: msg, key: `range-${fieldName}` });
+    }
+  };
+
   const handleTimingChange = (time, timeString) => {
     if (time) {
       // Directly use timeString because it's already in the correct format
@@ -662,38 +671,47 @@ const RollingControlSample = () => {
         <Divider className="mt-0 mb-4" />
 
         <div className="grid grid-cols-2 gap-x-2">
-          <FormInputItem
-            label="Height"
-            name="height"
-            rules={heightRule}
-            onChange={handleChange}
-            required
-            className={warningFields.includes('height') ? 'out-of-tolerance' : ''}
-          />
-          <FormInputItem
-            label="Flange"
-            name="flange"
-            rules={flangeRule}
-            onChange={handleChange}
-            required
-            className={warningFields.includes('flange') ? 'out-of-tolerance' : ''}
-          />
+          {/* range toast on leaving the field (wrapper catches the input's blur) */}
+          <div onBlur={() => showRangeWarning('height')}>
+            <FormInputItem
+              label="Height"
+              name="height"
+              rules={heightRule}
+              onChange={handleChange}
+              required
+              className={warningFields.includes('height') ? 'out-of-tolerance' : ''}
+            />
+          </div>
+          <div onBlur={() => showRangeWarning('flange')}>
+            <FormInputItem
+              label="Flange"
+              name="flange"
+              rules={flangeRule}
+              onChange={handleChange}
+              required
+              className={warningFields.includes('flange') ? 'out-of-tolerance' : ''}
+            />
+          </div>
 
-          <FormInputItem
-            label="Weight"
-            name="weight"
-            onChange={handleChange}
-            rules={weightRule}
-            className={warningFields.includes('weight') ? 'out-of-tolerance' : ''}
-          />
-          <FormInputItem
-            label="Web (mm)"
-            name="web"
-            rules={webRule}
-            onChange={handleChange}
-            required
-            className={warningFields.includes('web') ? 'out-of-tolerance' : ''}
-          />
+          <div onBlur={() => showRangeWarning('weight')}>
+            <FormInputItem
+              label="Weight"
+              name="weight"
+              onChange={handleChange}
+              rules={weightRule}
+              className={warningFields.includes('weight') ? 'out-of-tolerance' : ''}
+            />
+          </div>
+          <div onBlur={() => showRangeWarning('web')}>
+            <FormInputItem
+              label="Web (mm)"
+              name="web"
+              rules={webRule}
+              onChange={handleChange}
+              required
+              className={warningFields.includes('web') ? 'out-of-tolerance' : ''}
+            />
+          </div>
           <FormDropdownItem
             label="Head"
             name="head"

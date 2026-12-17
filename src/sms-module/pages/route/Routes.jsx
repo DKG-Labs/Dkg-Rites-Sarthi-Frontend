@@ -337,8 +337,8 @@ const RoutesComponent = () => {
               </Route>
             </Route>
 
-            {/* AI System - Available for MANAGER, LOCAL_ADMIN, MAIN_ADMIN */}
-            <Route element={<RoleBasedRoute requiredPermission="data-analysis" />}>
+            {/* AI System - MANAGER, LOCAL_ADMIN, MAIN_ADMIN (data-analysis) and RAIL_ANALYST (ai-system) */}
+            <Route element={<RoleBasedRoute requiredPermission={["data-analysis", "ai-system"]} />}>
               <Route path="dashboard/aiSystem" element={<AiSystem />} />
             </Route>
 

@@ -344,62 +344,76 @@ export async function exportDashboardScreenToPdf(elementOrId, metadata = {}) {
         minute: '2-digit',
     });
 
-    // Draw official SARTHI header
-    pdf.setFillColor(20, 83, 45); // Forest green #14532d
-    pdf.rect(marginX, 5, 3, 8, 'F');
-
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(11);
-    pdf.setTextColor(20, 83, 45);
-    pdf.text('SARTHI - Railway Board Dashboard', marginX + 5, 10);
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(8);
-    pdf.setTextColor(75, 107, 75);
-    
     let filterDetails = `Product: ${product} | Section: ${tabLabel}`;
     if (zone && zone !== 'all') filterDetails += ` | Zone: ${zone}`;
     if (rio && rio !== 'all') filterDetails += ` | RIO: ${rio}`;
     if (fromDate && toDate) filterDetails += ` | Period: ${fromDate} to ${toDate}`;
 
-    pdf.text(filterDetails, marginX + 5, 14.5);
+    // Official SARTHI header + footer, drawn on every page
+    const drawFrame = (pageNo, pageCount) => {
+        pdf.setFillColor(20, 83, 45); // Forest green #14532d
+        pdf.rect(marginX, 5, 3, 8, 'F');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(11);
+        pdf.setTextColor(20, 83, 45);
+        pdf.text('SARTHI - Railway Board Dashboard', marginX + 5, 10);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+        pdf.setTextColor(75, 107, 75);
+        pdf.text(filterDetails, marginX + 5, 14.5);
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(`Generated: ${dateFormatted}`, pageWidth - marginX, 10, { align: 'right' });
+        pdf.setDrawColor(34, 197, 94);
+        pdf.setLineWidth(0.4);
+        pdf.line(marginX, 16.5, pageWidth - marginX, 16.5);
 
-    // Right side timestamp
-    pdf.setFontSize(7.5);
-    pdf.setTextColor(100, 116, 139);
-    pdf.text(`Generated: ${dateFormatted}`, pageWidth - marginX, 10, { align: 'right' });
+        const footerY = pageHeight - 5;
+        pdf.setDrawColor(226, 232, 240);
+        pdf.setLineWidth(0.3);
+        pdf.line(marginX, pageHeight - 8, pageWidth - marginX, pageHeight - 8);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(6.5);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text('Confidential - For Official Use Only | System for Automated Review, Tracking & Holistic Inspection (SARTHI)', marginX, footerY);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(55, 65, 81);
+        pdf.text(`Page ${pageNo} of ${pageCount}`, pageWidth - marginX, footerY, { align: 'right' });
+    };
 
-    // Green divider line
-    pdf.setDrawColor(34, 197, 94);
-    pdf.setLineWidth(0.4);
-    pdf.line(marginX, 16.5, pageWidth - marginX, 16.5);
+    const topY = p1HeaderSpace + 1;
+    const widthScale = usableWidth / canvas.width; // mm per canvas px when the capture fills the page width
 
-    // Draw footer
-    const footerY = pageHeight - 5;
-    pdf.setDrawColor(226, 232, 240);
-    pdf.setLineWidth(0.3);
-    pdf.line(marginX, pageHeight - 8, pageWidth - marginX, pageHeight - 8);
-
-    pdf.setFont('helvetica', 'normal');
-    pdf.setFontSize(6.5);
-    pdf.setTextColor(100, 116, 139);
-    pdf.text('Confidential - For Official Use Only | System for Automated Review, Tracking & Holistic Inspection (SARTHI)', marginX, footerY);
-
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(7.5);
-    pdf.setTextColor(55, 65, 81);
-    pdf.text('Page 1 of 1', pageWidth - marginX, footerY, { align: 'right' });
-
-    // Fit strictly onto 1 page proportionally
-    const scaleFactor = Math.min(usableWidth / canvas.width, usableHeight / canvas.height);
-    const finalWidth = canvas.width * scaleFactor;
-    const finalHeight = canvas.height * scaleFactor;
-
-    const posX = marginX + (usableWidth - finalWidth) / 2;
-    const posY = p1HeaderSpace + 1 + (usableHeight - finalHeight) / 2;
-
-    const imgData = canvas.toDataURL('image/jpeg', 0.96);
-    pdf.addImage(imgData, 'JPEG', posX, posY, finalWidth, finalHeight, undefined, 'FAST');
+    if (canvas.height * widthScale <= usableHeight) {
+        // Fits on one page: same as before, centred
+        const scaleFactor = Math.min(widthScale, usableHeight / canvas.height);
+        const finalWidth = canvas.width * scaleFactor;
+        const finalHeight = canvas.height * scaleFactor;
+        drawFrame(1, 1);
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG',
+            marginX + (usableWidth - finalWidth) / 2, topY + (usableHeight - finalHeight) / 2,
+            finalWidth, finalHeight, undefined, 'FAST');
+    } else {
+        // Long screens (e.g. call lists): full page width, continued over as many pages as needed
+        const slicePx = Math.floor(usableHeight / widthScale);
+        const pageCount = Math.ceil(canvas.height / slicePx);
+        const slice = document.createElement('canvas');
+        slice.width = canvas.width;
+        const ctx = slice.getContext('2d');
+        for (let i = 0; i < pageCount; i++) {
+            const y = i * slicePx;
+            const h = Math.min(slicePx, canvas.height - y);
+            slice.height = h;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, slice.width, h);
+            ctx.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+            if (i > 0) pdf.addPage();
+            drawFrame(i + 1, pageCount);
+            pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', marginX, topY,
+                usableWidth, h * widthScale, undefined, 'FAST');
+        }
+    }
 
     // Filename generation
     const sanitizedTab = tabLabel.replace(/[^a-zA-Z0-9]/g, '_');

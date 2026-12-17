@@ -1009,7 +1009,9 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                 </button>
                             </div>
                         </div>
-                    ) : activeMainCard !== 'udm' && activeMainCard !== 'active-login' && (
+                    ) : activeMainCard !== 'udm' && activeMainCard !== 'active-login'
+                        // Call Monitoring has its own list PDF ("Download PDF" in the calls table): no screen-capture PDF here
+                        && !(activeMainCard === 'cm-module' && cmActiveTab === 'Call Monitoring') && (
                         <div className="sub-tabs" style={{ padding: '0 24px', marginTop: '16px', marginBottom: '4px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
                             <button
                                 onClick={handleDownloadDashboardPdf}

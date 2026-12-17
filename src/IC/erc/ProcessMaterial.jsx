@@ -177,6 +177,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
               uom: savedEdit.uom || initialData.uom,
               callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
               reference: savedEdit.reference || initialData.reference,
+              consigneeManufacturer: savedEdit.consigneeManufacturer || initialData.consigneeManufacturer,
               lots: restoredLots,
             };
           }
@@ -277,6 +278,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
           reference: dataToPass.reference,
+          consigneeManufacturer: dataToPass.consigneeManufacturer,
           lotDetails: JSON.stringify(dataToPass.lots || []),
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
@@ -504,6 +506,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           dateOfCall: dataToPass.callDate,
           manDays: dataToPass.manDays,
           reference: dataToPass.reference,
+          consigneeManufacturer: dataToPass.consigneeManufacturer,
           lotDetails: JSON.stringify(dataToPass.lots || []),
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
@@ -605,6 +608,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           specNo: savedEdit.specNo || initialData.specNo,
           callDate: initialData.callDate || savedEdit.callDate || savedEdit.dateOfCall,
           reference: savedEdit.reference || initialData.reference,
+          consigneeManufacturer: savedEdit.consigneeManufacturer || initialData.consigneeManufacturer,
           lots: restoredLots,
         };
       }

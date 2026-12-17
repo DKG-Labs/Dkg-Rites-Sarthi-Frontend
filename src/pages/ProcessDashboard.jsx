@@ -2897,6 +2897,8 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     if (call?.call_no) localStorage.setItem(sealingStorageKey, JSON.stringify(processSealing));
   }, [processSealing, sealingStorageKey, call?.call_no]);
   const isProcessingFinishRef = useRef(false);
+  // Latest executeFinishSelectedCallsWithResult (declared further down), called from the Finish handler
+  const finishWithResultRef = useRef(null);
   const isProcessingShiftRef = useRef(false);
 
   // Save Draft state
@@ -4115,8 +4117,10 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
         totalRej = rejectedQty.totalRejected;
       }
       if (totalRej === 0) return 'ACCEPTED';
+      // REJECTED only when the manufactured qty is known and nothing of it is accepted. A missing saved line
+      // result gives totalMfg = 0, which must not turn a call with rejections into REJECTED (EP-26120901).
       const netAccepted = Math.max(0, totalMfg - totalRej);
-      if (netAccepted === 0 && totalRej > 0) return 'REJECTED';
+      if (totalMfg > 0 && netAccepted === 0) return 'REJECTED';
       return 'ACCEPTED';
     } catch {
       return 'ACCEPTED';
@@ -6570,13 +6574,14 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
       return;
     }
 
-    console.log('🔍 [Finish] ✅ Validation passed, opening Call Result Dispatch modal...');
+    // ERC Process: no Call Result Dispatch dialog — finish straight away with the system-computed result
+    console.log('🔍 [Finish] ✅ Validation passed, finishing with system result...');
     setPendingCallsToFinish(callsToFinish);
     setShowFinishCallSelectionModal(false);
-    setShowCallResultModal(true);
     setIsSaving(false);
     isProcessingFinishRef.current = false;
-  }, [selectedCallsToFinish, validateAllLots, capturedImages, isSaving, call, availableCalls]);
+    finishWithResultRef.current?.(getCalculatedProcessSystemStatus(), '');
+  }, [selectedCallsToFinish, validateAllLots, capturedImages, isSaving, call, availableCalls, getCalculatedProcessSystemStatus]);
 
   /**
    * Execute finish inspection with selected call result and remarks
@@ -6883,6 +6888,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
       isProcessingFinishRef.current = false;
     }
   }, [pendingCallsToFinish, selectedCallsToFinish, getCalculatedProcessSystemStatus, executeFinishInspection, localProductionLines, call, availableCalls, callInitiationDataCache, manufacturedQtyByLine, selectedLotByLine, selectedLine, selectedLotForDisplay, shift, allCallOptions, rejectedQty.totalRejected, isSaving]);
+  finishWithResultRef.current = executeFinishSelectedCallsWithResult;
 
 
 

@@ -501,7 +501,7 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
               <div className="mt-1.5 font-semibold text-[10px] pt-1">
                 प्रेषिती (निर्मित उत्पाद निर्माता) / Consignee (Manufacturer of Finished Product)
               </div>
-              <EditableField isEditing={false} type="textarea" value={consigneeManufacturer} onChange={(val) => onChange("consigneeManufacturer", val)} className="break-words dynamic-text leading-tight mt-0.5" />
+              <EditableField isEditing={isEditing} disabled={isBusy} type="textarea" maxLength={1000} value={consigneeManufacturer} onChange={(val) => onChange("consigneeManufacturer", val)} className="break-words dynamic-text leading-tight mt-0.5" />
             </div>
             <div className="p-2 pb-3.5">
               <div className="font-semibold text-[10px] pt-1">

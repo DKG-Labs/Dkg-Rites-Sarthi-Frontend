@@ -63,8 +63,11 @@ const RoleBasedRoute = ({ requiredPermission, children }) => {
     return <Navigate to="/login" replace />;
   }
   
+  // requiredPermission: one permission, or a list where any one is enough
+  const required = Array.isArray(requiredPermission) ? requiredPermission : [requiredPermission];
+
   // Stage shown as "Under Development" (utils/enabledModules.js): no access by URL either, for any role
-  if (requiredPermission && isUnderDevelopment(requiredPermission)) {
+  if (requiredPermission && required.some(isUnderDevelopment)) {
     return <Navigate to="/sms/underConstruction" replace />;
   }
 
@@ -72,9 +75,9 @@ const RoleBasedRoute = ({ requiredPermission, children }) => {
   if (userType === 'MAIN_ADMIN') {
     return children ? children : <Outlet />;
   }
-  
+
   // Check if user has required permission using centralized function
-  if (!hasPermission(userType, requiredPermission)) {
+  if (!required.some(p => hasPermission(userType, p))) {
     message.error('You do not have permission to access this page.');
     return <Navigate to="/" replace />;
   }

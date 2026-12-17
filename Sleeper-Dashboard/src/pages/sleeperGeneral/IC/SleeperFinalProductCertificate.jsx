@@ -464,9 +464,8 @@ export default function SleeperFinalProductCertificate() {
           // }
           // =========================================================================
 
-          // Step 2: Save IC edit changes to DB
+          // Step 2: Save IC edit changes to DB – if refused (e.g. Book/Set not verified) stop before generating the IC
           setNotification({ open: true, message: "Saving IC details...", severity: "info" });
-          try {
             await saveFinalIcEditData({
               icNumber: targetIcNo,
               certificateId: null,
@@ -494,9 +493,6 @@ export default function SleeperFinalProductCertificate() {
               createdBy: user?.userId ? String(user.userId) : "Inspecting Engineer",
               updatedBy: user?.userId ? String(user.userId) : "Inspecting Engineer"
             });
-          } catch (saveErr) {
-            console.warn("⚠️ Failed to persist final IC edits:", saveErr);
-          }
 
           // Step 3: Trigger workflow transition API to IC_GENERATION / GENERATE_IC
           setNotification({ open: true, message: "Updating workflow status...", severity: "info" });
@@ -620,8 +616,9 @@ export default function SleeperFinalProductCertificate() {
         })
       });
       
-      const resData = await response.json().catch(() => ({ resultFlag: 1, message: "Valid" }));
-      if (resData.resultFlag === 1 || resData.status === 'SUCCESS' || resData.valid) {
+      // Unreadable reply or HTTP error = not verified
+      const resData = await response.json().catch(() => ({ resultFlag: 0, message: "Could not verify Book No. / Set No. Please try again." }));
+      if (response.ok && (resData.resultFlag === 1 || resData.status === 'SUCCESS' || resData.valid)) {
         setBookSetValidation({ isValid: true, message: null, isValidating: false });
         setNotification({ open: true, message: "Book No. and Set No. are valid.", severity: 'success' });
       } else {
@@ -629,8 +626,9 @@ export default function SleeperFinalProductCertificate() {
         setNotification({ open: true, message: resData.message || "Invalid Book/Set No.", severity: 'error' });
       }
     } catch (e) {
-      setBookSetValidation({ isValid: true, message: null, isValidating: false });
-      setNotification({ open: true, message: "Book No. and Set No. format verified.", severity: 'success' });
+      // Network / server error: not verified
+      setBookSetValidation({ isValid: false, message: "Could not verify Book No. / Set No.", isValidating: false });
+      setNotification({ open: true, message: "Could not verify Book No. / Set No. Please try again.", severity: 'error' });
     }
   };
 

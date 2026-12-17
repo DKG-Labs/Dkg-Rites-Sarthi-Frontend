@@ -1,6 +1,6 @@
 /* eslint-disable */
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import { Form, message, Divider, Button, Checkbox, Modal, Skeleton } from "antd";
+import { Form, message, Divider, Button, Checkbox, Modal, Skeleton, ConfigProvider } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import FormContainer from "../../../../../components/DKG_FormContainer";
@@ -88,6 +88,10 @@ const HeatDtl = () => {
 
   // State to track out-of-range fields for red highlighting
   const [outOfRangeFields, setOutOfRangeFields] = useState({});
+  // Shift 2+ days old → whole form read-only; stages filled by another IE → those stages read-only
+  const [shiftReadOnly, setShiftReadOnly] = useState(false);
+  const [lockedStages, setLockedStages] = useState({});
+  const isStageLocked = (n) => shiftReadOnly || !!lockedStages[n];
   const [editableStage, setEditableStage] = useState({
     heatProcurementStageCode: null,
     heatSurrenderStageCode: null,
@@ -810,6 +814,9 @@ const HeatDtl = () => {
 
       setFormData(loadedData);
       setDivertedHeat(data?.responseData?.isDiverted);
+      setShiftReadOnly(data?.responseData?.editable === false);
+      // Stages first filled by another IE (backend stageN_filled_by) are read-only
+      setLockedStages(Object.fromEntries((data?.responseData?.lockedStages || []).map((s) => [s, true])));
 
       // Validate tolerance fields for loaded data (pass diverted status directly)
       validateAllToleranceFields(loadedData, data?.responseData?.isDiverted);
@@ -1331,17 +1338,19 @@ const HeatDtl = () => {
   // Debounce refs for validation messages
   const validationTimeouts = useRef({});
 
-  // Debounced validation function to prevent message spam
-  const showValidationMessage = (fieldName, message, delay = 1000) => {
-    // Clear existing timeout for this field
-    if (validationTimeouts.current[fieldName]) {
-      clearTimeout(validationTimeouts.current[fieldName]);
-    }
+  // Out-of-range warning per field: queued while typing, shown only when the field loses focus
+  const pendingWarnings = useRef({});
+  const showValidationMessage = (fieldName, showWarning) => {
+    pendingWarnings.current[fieldName] = showWarning;
+  };
 
-    // Set new timeout
-    validationTimeouts.current[fieldName] = setTimeout(() => {
-      message();
-    }, delay);
+  // Form onBlur: the input id is its field name; show its warning only if the value is still out of range
+  const showPendingWarning = (e) => {
+    const fieldName = e?.target?.id;
+    const showWarning = fieldName && pendingWarnings.current[fieldName];
+    if (!showWarning) return;
+    delete pendingWarnings.current[fieldName];
+    if (outOfRangeFields[fieldName]) showWarning();
   };
 
   console.log("FormData: ", formData)
@@ -1391,6 +1400,8 @@ const HeatDtl = () => {
         initialValues={formData}
         form={form}
         onFinish={onFinish}
+        disabled={shiftReadOnly}
+        onBlur={showPendingWarning}
       // onValuesChange={handleBloomDtlChange}
       >
         <FormSearchItem
@@ -1504,6 +1515,7 @@ const HeatDtl = () => {
               <h2 className="font-bold text-base underline text-slate-800 m-0">Stage 1: Converter</h2>
               {renderStageBadge(stage1State)}
             </div>
+            <ConfigProvider componentDisabled={isStageLocked(1)}>
             <div className="grid md:grid-cols-2 gap-8">
               <FormInputItem
                 label="Turn Down Temp. (&deg;C)"
@@ -1524,6 +1536,7 @@ const HeatDtl = () => {
                 }
               />
             </div>
+            </ConfigProvider>
 
             {/* Stage 2: Degassing */}
             <Divider />
@@ -1531,6 +1544,7 @@ const HeatDtl = () => {
               <h3 className="font-bold text-base underline text-slate-800 m-0">Stage 2: Degassing</h3>
               {renderStageBadge(stage2State)}
             </div>
+            <ConfigProvider componentDisabled={isStageLocked(2)}>
             <div className="grid md:grid-cols-2 gap-x-4">
               <FormInputItem
                 label="Degassing Vacuum(m bar)"
@@ -1573,6 +1587,7 @@ const HeatDtl = () => {
                 }
               />
             </div>
+            </ConfigProvider>
 
             {/* Stage 3: Casting */}
             <Divider />
@@ -1580,6 +1595,7 @@ const HeatDtl = () => {
               <h3 className="font-bold text-base underline text-slate-800 m-0">Stage 3: Casting</h3>
               {renderStageBadge(stage3State)}
             </div>
+            <ConfigProvider componentDisabled={isStageLocked(3)}>
             <div className="grid md:grid-cols-2 gap-x-4">
               <FormInputItem
                 label="1st Casting Temp (&deg;C)"
@@ -1661,6 +1677,7 @@ const HeatDtl = () => {
             >
               Is measurement of hydrogen between 80-100m of Casting
             </Checkbox>
+            </ConfigProvider>
 
             {/* Stage 4: Chemical Analysis */}
             <Divider />
@@ -1668,6 +1685,7 @@ const HeatDtl = () => {
               <h3 className="font-bold text-base underline text-slate-800 m-0">Stage 4: Chemical Analysis</h3>
               {renderStageBadge(stage4State)}
             </div>
+            <ConfigProvider componentDisabled={isStageLocked(4)}>
             <div className="grid md:grid-cols-2 gap-x-4">
               <FormInputItem
                 label="Nitrogen (%)"
@@ -1700,6 +1718,7 @@ const HeatDtl = () => {
                 </div>
               )}
             </div>
+            </ConfigProvider>
 
             {/* Stage 5: Bloom Details */}
             <Divider />
@@ -1707,6 +1726,7 @@ const HeatDtl = () => {
               <h3 className="font-bold text-base underline text-slate-800 m-0">Stage 5: Bloom Details</h3>
               {renderStageBadge(stage5State)}
             </div>
+            <ConfigProvider componentDisabled={isStageLocked(5)}>
             <div className="overflow-x-auto -mx-2 sm:mx-0 pb-2">
               <div className="min-w-[480px] border grid grid-cols-5 divide-x divide-y divide-gray-300 rounded-lg overflow-hidden bg-white">
                 <div></div>
@@ -1794,6 +1814,7 @@ const HeatDtl = () => {
                 <FormInputItem className="no-border" name="totalCastWt" disabled />
               </div>
             </div>
+            </ConfigProvider>
 
             <Checkbox
               className="my-4"
@@ -1838,7 +1859,7 @@ const HeatDtl = () => {
               placeholder="Other Remark"
               onChange={(name, value) => handleChange(name, value, setFormData)}
             />
-            <Btn htmlType="submit" className="flex mx-auto" disabled={isSubmitting}>
+            <Btn htmlType="submit" className="flex mx-auto" disabled={isSubmitting || shiftReadOnly}>
               {isSubmitting ? "Saving..." : "Save"}
             </Btn>
           </>

@@ -474,8 +474,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Form, message, Modal, Pagination, Table, Button } from "antd";
+import { Form, message, Modal, Pagination, Table, Button, Skeleton } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+
+const READ_ONLY_TIP = "Shift is more than 1 day old – read-only";
 import { useSelector } from "react-redux";
 import SubHeader from "../../../../../components/DKG_SubHeader";
 import GeneralInfo from "../../../../../components/DKG_GeneralInfo";
@@ -537,7 +539,10 @@ const SmsHeatSummary = () => {
     tundishToMouldUsed: false,
   });
 
+  const [summaryLoading, setSummaryLoading] = useState(true);
+
   const populateTableData = useCallback(async () => {
+    setSummaryLoading(true);
     try {
       const { data } = await apiCall(
         "GET",
@@ -558,9 +563,18 @@ const SmsHeatSummary = () => {
         slagDetectorFunctioning: responseData?.slagDetectorFunctioning,
         tundishToMouldUsed: responseData?.tundishToMouldUsed,
         heatDtlList: responseData?.heatDtlList,
+        editable: responseData?.editable !== false,
       });
-    } catch (error) {}
+    } catch (error) {
+    } finally {
+      setSummaryLoading(false);
+    }
   }, [smsGeneralInfo.dutyId, token]);
+
+  // Shift 2+ days old (IST): backend marks it read-only
+  const shiftReadOnly = formData?.editable === false;
+  const deleteTip = (record) =>
+    shiftReadOnly ? READ_ONLY_TIP : record.filledByOtherIe ? "Filled by another IE – cannot delete" : "Delete Heat";
 
   const deleteHeat = async (heatNo) => {
     try {
@@ -690,13 +704,15 @@ const SmsHeatSummary = () => {
         <div className="flex items-center justify-center gap-1.5">
           <IconBtn
             icon={EditOutlined}
-            tooltipTitle="Edit Heat"
+            tooltipTitle={shiftReadOnly ? READ_ONLY_TIP : "Edit Heat"}
+            disabled={shiftReadOnly}
             onClick={() => navigate("/sms/sms/heatDtl", { state: { heatNo: record.heatNo } })}
           />
           <IconBtn
             danger
             icon={DeleteOutlined}
-            tooltipTitle="Delete Heat"
+            tooltipTitle={deleteTip(record)}
+            disabled={shiftReadOnly || record.filledByOtherIe}
             onClick={() => showDeleteConfirm(record.heatNo)}
           />
         </div>
@@ -891,24 +907,31 @@ const SmsHeatSummary = () => {
       <section>
         {/* Desktop / Tablet: Full Table View */}
         <div className="hidden sm:flex flex-col gap-3">
-          <Table
-            columns={columns}
-            dataSource={formData.heatDtlList}
-            bordered
-            size="middle"
-            pagination={{
-              current: currentTablePage,
-              pageSize: tablePageSize,
-              showSizeChanger: true,
-              pageSizeOptions: ["5", "10", "20"],
-              onChange: (page) => setCurrentTablePage(page),
-              onShowSizeChange: (current, size) => handlePageSizeChange(size),
-            }}
-          />
+          {summaryLoading ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-4">
+              <Skeleton active title={false} paragraph={{ rows: 6 }} />
+            </div>
+          ) : (
+            <Table
+              columns={columns}
+              dataSource={formData.heatDtlList}
+              bordered
+              size="middle"
+              pagination={{
+                current: currentTablePage,
+                pageSize: tablePageSize,
+                showSizeChanger: true,
+                pageSizeOptions: ["5", "10", "20"],
+                onChange: (page) => setCurrentTablePage(page),
+                onShowSizeChange: (current, size) => handlePageSizeChange(size),
+              }}
+            />
+          )}
           <div className="flex justify-start -mt-2 mb-2">
             <IconBtn
               icon={PlusOutlined}
               text="Add new heat"
+              disabled={shiftReadOnly || summaryLoading}
               onClick={() => setIsModalOpen(true)}
             />
           </div>
@@ -916,7 +939,13 @@ const SmsHeatSummary = () => {
 
         {/* Mobile: Clean Non-Scrollable Responsive Card View */}
         <div className="flex sm:hidden flex-col gap-3">
-          {paginatedHeats.length > 0 ? (
+          {summaryLoading ? (
+            [0, 1, 2].map((i) => (
+              <div key={i} className="bg-white border border-slate-200 rounded-xl p-3.5">
+                <Skeleton active title={false} paragraph={{ rows: 3 }} />
+              </div>
+            ))
+          ) : paginatedHeats.length > 0 ? (
             paginatedHeats.map((record, index) => {
               const globalIndex = (currentTablePage - 1) * tablePageSize + index;
               const prevRecord = globalIndex > 0 ? formData.heatDtlList[globalIndex - 1] : null;
@@ -964,14 +993,16 @@ const SmsHeatSummary = () => {
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <IconBtn
                         icon={EditOutlined}
-                        tooltipTitle="Edit Heat"
+                        tooltipTitle={shiftReadOnly ? READ_ONLY_TIP : "Edit Heat"}
+                        disabled={shiftReadOnly}
                         style={{ width: '32px', height: '32px' }}
                         onClick={() => navigate("/sms/sms/heatDtl", { state: { heatNo: record.heatNo } })}
                       />
                       <IconBtn
                         danger
                         icon={DeleteOutlined}
-                        tooltipTitle="Delete Heat"
+                        tooltipTitle={deleteTip(record)}
+                        disabled={shiftReadOnly || record.filledByOtherIe}
                         style={{ width: '32px', height: '32px' }}
                         onClick={() => showDeleteConfirm(record.heatNo)}
                       />
@@ -1021,6 +1052,7 @@ const SmsHeatSummary = () => {
             <IconBtn
               icon={PlusOutlined}
               text="Add new heat"
+              disabled={shiftReadOnly || summaryLoading}
               onClick={() => setIsModalOpen(true)}
             />
             <Pagination
@@ -1091,7 +1123,7 @@ const SmsHeatSummary = () => {
           </div>
 
           <div className="text-center mt-2">
-            <Btn htmlType="submit">Save</Btn>
+            <Btn htmlType="submit" disabled={shiftReadOnly || summaryLoading}>Save</Btn>
           </div>
         </Form>
       </section>

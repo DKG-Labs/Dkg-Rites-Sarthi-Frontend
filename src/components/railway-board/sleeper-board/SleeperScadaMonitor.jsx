@@ -587,7 +587,7 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
                             <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                                 <tr>
                                     {columns.map(col => (
-                                        <th key={col} style={{ background: '#f8fafc', color: '#64748b', padding: '16px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'left', fontWeight: '800', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 10 }}>
+                                        <th key={col} style={{ background: '#166534', color: '#ffffff', padding: '16px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'left', fontWeight: '800', borderBottom: '1px solid #14532d', position: 'sticky', top: 0, zIndex: 10 }}>
                                             {COLUMN_LABELS[col] || COLUMN_LABELS[col.toLowerCase()] || col}
                                         </th>
                                     ))}

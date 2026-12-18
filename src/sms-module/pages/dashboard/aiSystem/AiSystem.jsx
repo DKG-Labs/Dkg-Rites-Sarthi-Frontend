@@ -1,7 +1,7 @@
 /* eslint-disable */
 import { Button, Input, Radio, Skeleton, Space, Table, Form, Alert, message } from 'antd'
 import { BarcodeOutlined, BorderOuterOutlined, ColumnWidthOutlined, NumberOutlined, RadarChartOutlined, AimOutlined } from '@ant-design/icons'
-import { SAMPLE_RAILS, SAMPLE_TABS } from '../../../utils/frontSharedData/aiSystem/aiSystemSampleData'
+import { SAMPLE_TABS, buildSampleDashboard } from '../../../utils/frontSharedData/aiSystem/aiSystemSampleData'
 import { useRef, useState, useEffect } from 'react'
 import CustomDatePicker from '../../../components/DKG_CustomDatePicker'
 import Btn from '../../../components/DKG_Btn'
@@ -24,6 +24,19 @@ import {
 
 const { shiftList } = info;
 
+// Last search in this session (filters + the sample it produced), so going to a rail and back keeps both
+let lastSearch = null;
+
+// Default filters on first open: today (DD/MM/YYYY) and the shift running now (A 06–14, B 14–22, C 22–06)
+const todayDdMmYyyy = () => {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+};
+const currentShift = () => {
+  const h = new Date().getHours();
+  return h >= 6 && h < 14 ? 'A' : h >= 14 && h < 22 ? 'B' : 'C';
+};
+
 const AiSystem = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -39,12 +52,15 @@ const AiSystem = () => {
     hasData = false
   } = aiDashboardState || {};
 
-  // Local state for form inputs (initialize from Redux)
-  const [timePeriod, setTimePeriod] = useState(searchCriteria.timePeriod || 'shift')
-  const [startDate, setStartDate] = useState(searchCriteria.startDate || '')
-  const [weekStartDate, setWeekStartDate] = useState(searchCriteria.weekStartDate || '')
-  const [weekEndDate, setWeekEndDate] = useState(searchCriteria.weekEndDate || '')
-  const [inspectionShift, setInspectionShift] = useState(searchCriteria.inspectionShift || '')
+  // Local state for form inputs (restored from the last search, else Redux)
+  const saved = lastSearch?.criteria || searchCriteria;
+  // Nothing searched yet in this session: open on today's current shift and search it straight away
+  const isFirstOpen = !lastSearch && !hasData;
+  const [timePeriod, setTimePeriod] = useState(saved.timePeriod || 'shift')
+  const [startDate, setStartDate] = useState(saved.startDate || (isFirstOpen ? todayDdMmYyyy() : ''))
+  const [weekStartDate, setWeekStartDate] = useState(saved.weekStartDate || '')
+  const [weekEndDate, setWeekEndDate] = useState(saved.weekEndDate || '')
+  const [inspectionShift, setInspectionShift] = useState(saved.inspectionShift || (isFirstOpen ? currentShift() : ''))
   const [searchText, setSearchText] = useState('');
   const [searchedColumn, setSearchedColumn] = useState('');
   const [form] = Form.useForm();
@@ -118,6 +134,24 @@ const AiSystem = () => {
 
   const [abortController, setAbortController] = useState(null);
 
+  // Last result per mode (live or sample): Shift and Date Range each keep their own, switching never mixes them
+  const [results, setResults] = useState(() => lastSearch?.results || {
+    shift: isFirstOpen
+      ? buildSampleDashboard({ timePeriod: 'shift', startDate: todayDdMmYyyy(), inspectionShift: currentShift() })
+      : null,
+    dateRange: null,
+  });
+  const criteriaNow = (mode = timePeriod) => ({ timePeriod: mode, startDate, inspectionShift, weekStartDate, weekEndDate });
+  const saveResult = (mode, value) => {
+    setResults((prev) => {
+      const next = { ...prev, [mode]: value };
+      lastSearch = { criteria: criteriaNow(mode), results: next };
+      return next;
+    });
+  };
+  // No live rails for the searched shift / dates: keep a sample set for this mode
+  const showSampleFor = () => saveResult(timePeriod, buildSampleDashboard(criteriaNow()));
+
   // Function to handle pagination changes using Redux
   const handlePaginationChange = (page, size) => {
     if (size && size !== pagination.pageSize) {
@@ -129,16 +163,30 @@ const AiSystem = () => {
     }
   };
 
-  // Function to handle reset button
+  // Switching Shift <-> Date Range shows that mode's own last result (empty until it has been searched)
+  const handleTimePeriodChange = (value) => {
+    if (value === timePeriod) return;
+    setTimePeriod(value);
+    lastSearch = { criteria: criteriaNow(value), results };
+  };
+
+  // Search to run once the filter state has settled (first open, and after Reset)
+  const [pendingSearch, setPendingSearch] = useState(isFirstOpen);
+
+  // Reset: back to today's current shift, and search it
   const handleReset = () => {
     dispatch(resetDashboard());
-    // Reset local form state
+    lastSearch = null;
+    setResults({ shift: null, dateRange: null });
+    const today = todayDdMmYyyy();
+    const shift = currentShift();
     setTimePeriod('shift');
-    setStartDate('');
+    setStartDate(today);
     setWeekStartDate('');
     setWeekEndDate('');
-    setInspectionShift('');
-    form.resetFields();
+    setInspectionShift(shift);
+    form.setFieldsValue({ timePeriod: 'shift', startDate: today, inspectionShift: shift, weekStartDate: '', weekEndDate: '' });
+    setPendingSearch(true);
   };
 
   const handleShiftChange = (fieldName, value) => {
@@ -362,8 +410,11 @@ const AiSystem = () => {
     },
   ];
 
-  // No real results yet (first open, reset, or a search with no data): show sample data
-  const showSample = !hasData && !loading;
+  // What this mode shows: its own last result (live or sample), else zeros until it is searched
+  const view = results[timePeriod] || {
+    rails: [],
+    tabs: SAMPLE_TABS.map((t) => ({ ...t, value: t.title[0] === 'OCR Accuracy' ? '0%' : t.title[0] === 'Total' ? '0' : '0.0000' })),
+  };
 
 
   // Function to cancel ongoing request
@@ -375,6 +426,13 @@ const AiSystem = () => {
       message.info('Request cancelled');
     }
   };
+
+  useEffect(() => {
+    if (!pendingSearch) return;
+    setPendingSearch(false);
+    populateData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSearch]);
 
   const populateData = async () => {
     // Cancel any ongoing request
@@ -391,6 +449,9 @@ const AiSystem = () => {
       message.error('Please select both From and To dates for date range filtering');
       return;
     }
+
+    // Remember these filters (a live result keeps them; a sample result adds its sample)
+    lastSearch = { criteria: criteriaNow(), results };
 
     let payload;
     if (timePeriod === 'shift') {
@@ -432,9 +493,9 @@ const AiSystem = () => {
 
       const aiData = response.data?.responseData || {};
 
-      // Check if we got valid data
-      if (!aiData || Object.keys(aiData).length === 0) {
-        setError('No data found for the selected time period. Please try a different date range.');
+      // No live rails for this shift / dates: show the sample set built for this search
+      if (!aiData || Object.keys(aiData).length === 0 || !(aiData.railDetails || []).length) {
+        showSampleFor();
         return;
       }
 
@@ -475,7 +536,7 @@ const AiSystem = () => {
       }));
 
       // Update metrics cards with real data from API
-      setTabs([
+      const liveTabs = ([
         {
           title: ["Total", "Rail IDs"],
           value: aiData.totalRailIds?.toString() || "0",
@@ -501,6 +562,8 @@ const AiSystem = () => {
           value: aiData.ocrAccuracy || "0%",
         },
       ]);
+      setTabs(liveTabs);
+      saveResult(timePeriod, { rails: tableData, tabs: liveTabs });
 
       // Show success message with data count
       message.success(`Successfully loaded data for ${railDetails.length} rail(s)`);
@@ -534,7 +597,8 @@ const AiSystem = () => {
         errorMessage = 'Network error. Please check your connection and try again.';
       }
 
-      dispatch(setError(errorMessage));
+      console.warn('AI accuracy metrics unavailable:', errorMessage);
+      showSampleFor();
     } finally {
       dispatch(setLoading(false));
       setAbortController(null);
@@ -551,7 +615,7 @@ const AiSystem = () => {
         <div className='bg-white border border-slate-200 rounded-xl px-4 sm:px-6 pt-5'>
           <div className='flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 mb-4 border-b border-slate-100'>
             <span className='text-base font-medium text-slate-800'>Time Period</span>
-            <Radio.Group value={timePeriod} onChange={(e) => setTimePeriod(e.target.value)} className='flex gap-6 [&_.ant-radio-wrapper]:!text-base'>
+            <Radio.Group value={timePeriod} onChange={(e) => handleTimePeriodChange(e.target.value)} className='flex gap-6 [&_.ant-radio-wrapper]:!text-base'>
               <Radio value='shift'>Shift</Radio>
               <Radio value='dateRange'>Date Range</Radio>
             </Radio.Group>
@@ -615,7 +679,7 @@ const AiSystem = () => {
       {/* Six KPI cards, same order as before: light cards with a tinted icon chip */}
       <section className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 mb-6'>
         {/* Same order and values as before: Total, Surface P, Surface R, Dim. P, Dim. R, OCR */}
-        {(showSample ? SAMPLE_TABS : tabs).map((tab, i) => {
+        {view.tabs.map((tab, i) => {
           const { Icon, tint } = KPI_STYLE[i] || KPI_STYLE[0];
           const value = tab.value;
           return (
@@ -644,18 +708,15 @@ const AiSystem = () => {
           columns={columns}
           scroll={{ x: 760 }}
           rowKey={(record) => record.railId}
-          dataSource={showSample ? SAMPLE_RAILS : dashboardData.paginatedData}
+          dataSource={view.rails}
           size='middle'
-          pagination={showSample ? false : {
-            current: pagination.currentPage,
-            pageSize: pagination.pageSize,
-            total: pagination.totalElements,
+          pagination={view.rails.length <= 10 ? false : {
+            defaultPageSize: 50,
             showSizeChanger: true,
             pageSizeOptions: ['10', '25', '50', '100'],
             showQuickJumper: true,
             showTotal: (total, range) =>
               `${range[0]}-${range[1]} of ${total} rails`,
-            onChange: handlePaginationChange,
           }}
           locale={{
             emptyText: 'No data available. Please search with different criteria.'

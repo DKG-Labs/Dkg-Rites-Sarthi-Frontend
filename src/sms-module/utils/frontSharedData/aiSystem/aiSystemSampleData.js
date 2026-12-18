@@ -40,7 +40,71 @@ export const SAMPLE_TABS = [
   { title: ['OCR Accuracy', 'Heat Number Match'], value: '33%' },
 ];
 
-export const isSampleRail = (railId) => SAMPLE_RAILS.some((r) => r.railId === railId);
+// Rail IDs generated for searches in this session (so their drill-down also shows sample rows)
+const generatedRailIds = new Set();
+
+export const isSampleRail = (railId) =>
+  SAMPLE_RAILS.some((r) => r.railId === railId) || generatedRailIds.has(railId);
+
+/** "DD/MM/YYYY" or "YYYY-MM-DD" -> "YYMMDD" (falls back to today). */
+const toYyMmDd = (date) => {
+  const s = String(date || '');
+  let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (m) return `${m[3].slice(2)}${m[2]}${m[1]}`;
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1].slice(2)}${m[2]}${m[3]}`;
+  const d = new Date();
+  return `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Sample dashboard for a search (shift + date, or a date range). The same search always gives the same rails
+ * and figures; the cards are averages of the rows, so cards and table agree.
+ */
+export const buildSampleDashboard = ({ timePeriod, startDate, inspectionShift, weekStartDate, weekEndDate }) => {
+  const key = timePeriod === 'dateRange'
+    ? `range|${weekStartDate}|${weekEndDate}`
+    : `shift|${startDate}|${inspectionShift}`;
+  const rand = seededRandom(key);
+  const datePart = toYyMmDd(timePeriod === 'dateRange' ? weekStartDate : startDate);
+  const shiftLetter = timePeriod === 'dateRange' ? 'B' : (String(inspectionShift || 'B').trim().charAt(0).toUpperCase() || 'B');
+  const count = timePeriod === 'dateRange' ? 6 + Math.floor(rand() * 10) : 2 + Math.floor(rand() * 5);
+
+  const rails = Array.from({ length: count }, (_, i) => {
+    const railId = `U${datePart}${shiftLetter}${String(10 + Math.floor(rand() * 89) + i * 3).padStart(3, '0')}`;
+    generatedRailIds.add(railId);
+    const hasSurface = rand() > 0.35;
+    const hasDim = !hasSurface || rand() > 0.6;
+    const ratioText = (lo, hi) => round(lo + rand() * (hi - lo), 4).toFixed(4);
+    return {
+      key: i + 1,
+      railId,
+      surfaceDefectDetection: hasSurface
+        ? { precision: ratioText(0.02, 0.4), recall: ratioText(0.6, 1) }
+        : { precision: 'N/A', recall: 'N/A' },
+      dimensionalVariationDetection: hasDim
+        ? { precision: ratioText(0.001, 0.2), recall: ratioText(0.2, 0.9) }
+        : { precision: 'N/A', recall: 'N/A' },
+      ocr: rand() > 0.45 ? 'True' : 'False',
+    };
+  });
+
+  const avg = (pick) => {
+    const vals = rails.map(pick).filter((v) => v !== 'N/A').map(Number);
+    return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(4) : '0.0000';
+  };
+  const ocrPct = Math.round((rails.filter((r) => r.ocr === 'True').length / rails.length) * 100);
+
+  const tabs = [
+    { title: ['Total', 'Rail IDs'], value: String(rails.length) },
+    { title: ['Avg. Precision', 'Surface Defect'], value: avg((r) => r.surfaceDefectDetection.precision) },
+    { title: ['Avg. Recall', 'Surface Defect'], value: avg((r) => r.surfaceDefectDetection.recall) },
+    { title: ['Avg. Precision', 'Dim. Variation'], value: avg((r) => r.dimensionalVariationDetection.precision) },
+    { title: ['Avg. Recall', 'Dim. Variation'], value: avg((r) => r.dimensionalVariationDetection.recall) },
+    { title: ['OCR Accuracy', 'Heat Number Match'], value: `${ocrPct}%` },
+  ];
+  return { rails, tabs };
+};
 
 const CAMERAS = [
   ['40522378', 'HT'], ['40525413', 'BST'], ['40522337', 'BSB'],

@@ -1,5 +1,7 @@
 /* eslint-disable */
-import { Button, Input, Radio, Space, Table, Form, Spin, Alert, message } from 'antd'
+import { Button, Input, Radio, Skeleton, Space, Table, Form, Alert, message } from 'antd'
+import { BarcodeOutlined, BorderOuterOutlined, ColumnWidthOutlined, NumberOutlined, RadarChartOutlined, AimOutlined } from '@ant-design/icons'
+import { SAMPLE_RAILS, SAMPLE_TABS } from '../../../utils/frontSharedData/aiSystem/aiSystemSampleData'
 import { useRef, useState, useEffect } from 'react'
 import CustomDatePicker from '../../../components/DKG_CustomDatePicker'
 import Btn from '../../../components/DKG_Btn'
@@ -269,15 +271,42 @@ const AiSystem = () => {
       ),
   });
 
+  // Values as the API returns them (0–1 ratios, "N/A" when not measured); numeric sort with N/A last
+  const ratio = (v) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const pct = (v) => (v === null || v === undefined || v === '' ? 'N/A' : v);
+  const sortRatio = (path) => (a, b) => (ratio(path(a)) ?? -1) - (ratio(path(b)) ?? -1);
+
+  const MatchDot = ({ match }) => (
+    <span className='inline-flex items-center gap-2'>
+      <span className={`h-2 w-2 rounded-full ${match ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+      <span className={match ? 'text-emerald-700' : 'text-rose-700'}>{match ? 'True' : 'False'}</span>
+    </span>
+  );
+
+  const figure = 'tabular-nums text-slate-800';
+
+  // KPI cards (light): icon + soft tint per metric, same order as the cards
+  const KPI_STYLE = [
+    { Icon: NumberOutlined, tint: 'bg-teal-50 text-teal-700' },
+    { Icon: AimOutlined, tint: 'bg-indigo-50 text-indigo-600' },
+    { Icon: RadarChartOutlined, tint: 'bg-sky-50 text-sky-600' },
+    { Icon: ColumnWidthOutlined, tint: 'bg-amber-50 text-amber-600' },
+    { Icon: BorderOuterOutlined, tint: 'bg-rose-50 text-rose-600' },
+    { Icon: BarcodeOutlined, tint: 'bg-emerald-50 text-emerald-600' },
+  ];
+
   const columns = [
     {
       title: 'Rail ID',
       dataIndex: 'railId',
       key: 'railId',
-      align: 'center',
       ...getColumnSearchProps('railId'),
+      sorter: (a, b) => String(a.railId).localeCompare(String(b.railId)),
       render: (railId) => (
-        <a onClick={() => navigate(`/sms/railDetails/${railId}`)}>{railId}</a>
+        <a className='text-teal-700 hover:text-teal-900' onClick={() => navigate(`/sms/railDetails/${railId}`)}>{railId}</a>
       )
     },
     {
@@ -288,13 +317,17 @@ const AiSystem = () => {
           title: 'Precision',
           dataIndex: ['surfaceDefectDetection', 'precision'],
           key: 'surfacePrecision',
-          align: 'center',
+          align: 'right',
+          sorter: sortRatio((r) => r.surfaceDefectDetection?.precision),
+          render: (v) => <span className={figure}>{pct(v)}</span>,
         },
         {
           title: 'Recall',
           dataIndex: ['surfaceDefectDetection', 'recall'],
           key: 'surfaceRecall',
-          align: 'center',
+          align: 'right',
+          sorter: sortRatio((r) => r.surfaceDefectDetection?.recall),
+          render: (v) => <span className={figure}>{pct(v)}</span>,
         },
       ],
     },
@@ -306,13 +339,17 @@ const AiSystem = () => {
           title: 'Precision',
           dataIndex: ['dimensionalVariationDetection', 'precision'],
           key: 'dimensionalPrecision',
-          align: 'center',
+          align: 'right',
+          sorter: sortRatio((r) => r.dimensionalVariationDetection?.precision),
+          render: (v) => <span className={figure}>{pct(v)}</span>,
         },
         {
           title: 'Recall',
           dataIndex: ['dimensionalVariationDetection', 'recall'],
           key: 'dimensionalRecall',
-          align: 'center',
+          align: 'right',
+          sorter: sortRatio((r) => r.dimensionalVariationDetection?.recall),
+          render: (v) => <span className={figure}>{pct(v)}</span>,
         },
       ],
     },
@@ -320,42 +357,14 @@ const AiSystem = () => {
       title: 'OCR Accuracy',
       dataIndex: 'ocr',
       key: 'ocr',
-      align: 'center',
-      render: (value) => (
-        <span style={{
-          color: value === 'True' ? '#52c41a' : '#ff4d4f',
-          fontWeight: 'bold'
-        }}>
-          {value}
-        </span>
-      ),
+      sorter: (a, b) => String(a.ocr).localeCompare(String(b.ocr)),
+      render: (value) => <MatchDot match={value === 'True'} />,
     },
   ];
 
-  const tabColorList = [
-    "#004B4D", // Deep Teal
-    "#2E1A47", // Midnight Purple
-    "#2B3A70", // Slate Blue
-    "#3B3C36", // Dark Olive Green
-    "#4A0C0C", // Crimson Red
-    "#1E1A78", // Indigo Night
-    "#003B5C", // Deep Sea Blue
-    "#4A5A3D"  // Moss Green
-  ];
+  // No real results yet (first open, reset, or a search with no data): show sample data
+  const showSample = !hasData && !loading;
 
-
-
-  const renderTabs = () => {
-    return tabs.map((tab, index) => (
-      <div key={index} className='p-4 border shadow-lg rounded-lg' 
-        style={{ backgroundColor: tabColorList[index] }}
-      >
-        <div className='!text-4xl font-bold text-white text-center'>{tab.value}</div> <br />
-        <div className='text-white text-center'>{tab.title[0]}</div>
-        <div className='text-white text-center !text-2xl'>{tab.title[1]}</div>
-      </div>
-    ));
-  };
 
   // Function to cancel ongoing request
   const cancelRequest = () => {
@@ -534,21 +543,21 @@ const AiSystem = () => {
   
   return (
     <>
-      <Form initialValues={{ timePeriod, startDate, weekStartDate, weekEndDate, inspectionShift }} form={form} layout='vertical' onFinish={populateData}>
-        <h1 className='font-semibold mb-4 md:!text-2xl -mt-2 text-center'>AI System Accuracy Dashboard</h1> 
+      <Form initialValues={{ timePeriod, startDate, weekStartDate, weekEndDate, inspectionShift }} form={form} layout='vertical' onFinish={populateData}
+        className='mb-6'>
+        <h1 className='m-0 mb-5 text-2xl font-semibold text-slate-900 text-center'>AI System Accuracy Dashboard</h1>
 
-        <div>
-          <h2 className='font-medium md:!text-xl underline'>
-            Time Period
-          </h2>
+        {/* Filter card: time period on top, fields + actions on one aligned row */}
+        <div className='bg-white border border-slate-200 rounded-xl px-4 sm:px-6 pt-5'>
+          <div className='flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 mb-4 border-b border-slate-100'>
+            <span className='text-base font-medium text-slate-800'>Time Period</span>
+            <Radio.Group value={timePeriod} onChange={(e) => setTimePeriod(e.target.value)} className='flex gap-6 [&_.ant-radio-wrapper]:!text-base'>
+              <Radio value='shift'>Shift</Radio>
+              <Radio value='dateRange'>Date Range</Radio>
+            </Radio.Group>
+          </div>
 
-          <Radio.Group value={timePeriod} onChange={(e) => setTimePeriod(e.target.value)} className='grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-8 mb-4'>
-            <Radio value='shift'>Shift</Radio>
-            <Radio value='dateRange'>Date Range</Radio>
-          </Radio.Group>
-        </div>
-
-        <div className='grid grid-cols-1 sm:grid-cols-3 gap-6'>
+        <div className='grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-x-6 md:items-end'>
           {
             timePeriod === 'shift' &&
             <>
@@ -567,11 +576,12 @@ const AiSystem = () => {
 
 
 
-          <div className='mt-0 sm:mt-8 flex gap-2'>
-            <Btn htmlType='submit' loading={loading} disabled={loading}>
+          {/* bottom padding = field bottom margin + half the height difference, so buttons sit level with the inputs */}
+          <div className='flex gap-3 pb-5 md:pb-7'>
+            <Btn htmlType='submit' loading={loading} disabled={loading} className='min-w-[104px]'>
               {loading ? 'Loading...' : 'Search'}
             </Btn>
-            <Button onClick={handleReset} disabled={loading}>
+            <Button onClick={handleReset} disabled={loading} className='min-w-[88px]'>
               Reset
             </Button>
             {loading && (
@@ -580,6 +590,7 @@ const AiSystem = () => {
               </Button>
             )}
           </div>
+        </div>
         </div>
       </Form>
 
@@ -601,23 +612,41 @@ const AiSystem = () => {
         />
       )}
 
-      {/* Loading State for Metrics Cards */}
-      <Spin spinning={loading} tip="Loading AI accuracy metrics...">
-        <section className='grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-8 md:gap-x-8 mb-8'>
-          {renderTabs()}
-        </section>
-      </Spin>
+      {/* Six KPI cards, same order as before: light cards with a tinted icon chip */}
+      <section className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 mb-6'>
+        {/* Same order and values as before: Total, Surface P, Surface R, Dim. P, Dim. R, OCR */}
+        {(showSample ? SAMPLE_TABS : tabs).map((tab, i) => {
+          const { Icon, tint } = KPI_STYLE[i] || KPI_STYLE[0];
+          const value = tab.value;
+          return (
+            <div key={i} className='bg-white border border-slate-200 rounded-xl p-5 flex items-center gap-4'>
+              <span className={`h-11 w-11 shrink-0 rounded-lg flex items-center justify-center text-lg ${tint}`}>
+                <Icon />
+              </span>
+              <div className='min-w-0'>
+                <div className='text-sm text-slate-500 mb-1'>{tab.title[0]} · {tab.title[1]}</div>
+                {loading ? (
+                  <Skeleton.Input active size='small' style={{ width: 96 }} />
+                ) : (
+                  <div className='text-2xl font-semibold text-slate-900 tabular-nums leading-tight'>{value}</div>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </section>
 
-      {/* Loading State for Table */}
-      <Spin spinning={loading} tip="Processing data...">
+      <div className='bg-white border border-slate-200 rounded-xl p-2 sm:p-4'>
+        {loading ? (
+          <div className='p-2'><Skeleton active title={false} paragraph={{ rows: 6 }} /></div>
+        ) : (
         <Table
           columns={columns}
-          scroll={{ x: true }}
+          scroll={{ x: 760 }}
           rowKey={(record) => record.railId}
-          dataSource={dashboardData.paginatedData}
-          bordered
-          loading={loading}
-          pagination={{
+          dataSource={showSample ? SAMPLE_RAILS : dashboardData.paginatedData}
+          size='middle'
+          pagination={showSample ? false : {
             current: pagination.currentPage,
             pageSize: pagination.pageSize,
             total: pagination.totalElements,
@@ -629,10 +658,11 @@ const AiSystem = () => {
             onChange: handlePaginationChange,
           }}
           locale={{
-            emptyText: loading ? 'Loading...' : 'No data available. Please search with different criteria.'
+            emptyText: 'No data available. Please search with different criteria.'
           }}
         />
-      </Spin>
+        )}
+      </div>
     </>
   )
 }

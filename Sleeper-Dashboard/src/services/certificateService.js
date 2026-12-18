@@ -5,7 +5,7 @@ import { API_BASE_URL } from './api';
 const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 const CERTIFICATE_STORAGE_URL = isLocal
   ? 'https://api.ritesqasarthi.com/sarthi-backend/api/certificate-storage'
-  : `${API_BASE_URL.replace('/api', '')}/api/certificate-storage`;
+  : `${API_BASE_URL.replace(/\/api\/?$/, '')}/api/certificate-storage`;
 
 const getAuthHeaders = () => ({
   'Content-Type': 'application/json',
@@ -140,7 +140,7 @@ export const checkSignedCertificateExists = async (icNumber) => {
  */
 export const saveFinalIcEditData = async (payload) => {
   try {
-    const url = `${API_BASE_URL.replace('/api', '')}/api/sleeper-final-ic-edit`;
+    const url = `${API_BASE_URL.replace(/\/api\/?$/, '')}/api/sleeper-final-ic-edit`;
     const response = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -161,7 +161,7 @@ export const saveFinalIcEditData = async (payload) => {
 export const getFinalIcEditData = async (icNumber) => {
   try {
     const encodedIcNumber = encodeURIComponent(icNumber);
-    const url = `${API_BASE_URL.replace('/api', '')}/api/sleeper-final-ic-edit?icNumber=${encodedIcNumber}`;
+    const url = `${API_BASE_URL.replace(/\/api\/?$/, '')}/api/sleeper-final-ic-edit?icNumber=${encodedIcNumber}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()
@@ -181,7 +181,7 @@ export const getFinalIcEditData = async (icNumber) => {
  */
 export const saveFinalIcSaveChanges = async (payload) => {
   try {
-    const url = `${API_BASE_URL.replace('/api', '')}/api/sleeper-final-ic-save-changes`;
+    const url = `${API_BASE_URL.replace(/\/api\/?$/, '')}/api/sleeper-final-ic-save-changes`;
     const response = await fetch(url, {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -202,7 +202,7 @@ export const saveFinalIcSaveChanges = async (payload) => {
 export const getFinalIcSaveChanges = async (icNumber) => {
   try {
     const encodedIcNumber = encodeURIComponent(icNumber);
-    const url = `${API_BASE_URL.replace('/api', '')}/api/sleeper-final-ic-save-changes?icNumber=${encodedIcNumber}`;
+    const url = `${API_BASE_URL.replace(/\/api\/?$/, '')}/api/sleeper-final-ic-save-changes?icNumber=${encodedIcNumber}`;
     const response = await fetch(url, {
       method: 'GET',
       headers: getAuthHeaders()

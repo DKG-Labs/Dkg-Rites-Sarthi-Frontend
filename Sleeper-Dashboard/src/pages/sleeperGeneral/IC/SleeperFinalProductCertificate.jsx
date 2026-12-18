@@ -471,6 +471,7 @@ export default function SleeperFinalProductCertificate() {
               certificateId: null,
               bookNo: currentData.bookNo,
               setNo: currentData.setNo,
+              icType: currentData.icType === 'new' ? 'new' : 'old',
               offeredInstallmentNo: currentData.offeredInstNo,
               passedInstallmentNo: currentData.passedInstNo,
               consignee: currentData.consignee,
@@ -509,6 +510,7 @@ export default function SleeperFinalProductCertificate() {
             action: 'IC_GENERATION',
             bookNo: currentData.bookNo || '',
             setNo: currentData.setNo || '',
+            icType: currentData.icType === 'new' ? 'new' : 'old',
             remarks: 'Digital signature applied and IC generated',
             actionBy: effectiveUserId
           };
@@ -581,7 +583,7 @@ export default function SleeperFinalProductCertificate() {
       return updated;
     });
 
-    if (fieldName === 'bookNo' || fieldName === 'setNo') {
+    if (fieldName === 'bookNo' || fieldName === 'setNo' || fieldName === 'icType') {
       setBookSetValidation({ isValid: null, message: null, isValidating: false });
     }
   };
@@ -601,7 +603,7 @@ export default function SleeperFinalProductCertificate() {
     try {
       const user = getStoredUser();
       const empNo = user?.employeeCode || "UNKNOWN";
-      const response = await fetch(`${API_BASE_URL.replace('/api', '')}/api/ibs-validation/validate-book-set`, {
+      const response = await fetch(`${API_BASE_URL.replace(/\/api\/?$/, '')}/api/ibs-validation/validate-book-set`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -643,7 +645,7 @@ export default function SleeperFinalProductCertificate() {
       return;
     }
 
-    if (!bookSetValidation?.isValid) {
+    if (data.icType === 'new' && !bookSetValidation?.isValid) {
       setNotification({ open: true, message: "Please Verify the Book No. and Set No. before saving changes.", severity: 'warning' });
       return;
     }
@@ -655,6 +657,7 @@ export default function SleeperFinalProductCertificate() {
         icNumber: primaryIcNo,
         certificateId: null,
         bookNo: data.bookNo,
+        icType: data.icType === 'new' ? 'new' : 'old',
         setNo: data.setNo,
         offeredInstallmentNo: data.offeredInstNo,
         passedInstallmentNo: data.passedInstNo,
@@ -812,7 +815,7 @@ export default function SleeperFinalProductCertificate() {
       return;
     }
 
-    if (!bookSetValidation?.isValid) {
+    if (data.icType === 'new' && !bookSetValidation?.isValid) {
       setNotification({ open: true, message: "Please Verify the Book No. and Set No. before signing.", severity: 'warning' });
       return;
     }

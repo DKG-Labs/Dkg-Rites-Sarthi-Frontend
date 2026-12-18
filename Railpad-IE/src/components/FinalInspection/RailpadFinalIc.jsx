@@ -13,12 +13,12 @@ const EditableField = ({
   isEditing = false,
   isViewOnly = false,
   isBusy = false,
-  bookSetValidation = null,
+  isUnlocked = false,
   allowedFields = [],
   onFieldChange = () => {}
 }) => {
   const isBookOrSet = fieldName === "bookNo" || fieldName === "setNo";
-  const canEdit = isEditing && allowedFields.includes(fieldName) && (isBookOrSet || bookSetValidation?.isValid === true);
+  const canEdit = isEditing && allowedFields.includes(fieldName) && (isBookOrSet || isUnlocked);
   
   if (canEdit) {
     if (type === "textarea") {
@@ -125,11 +125,16 @@ const RailpadFinalIc = ({ data = {}, isEditing = false, isBusy = false, isViewOn
     "placeOfInspection", "certificateDate", "inspectingEngineer"
   ];
 
+  // Old IC: unlocked once Book No + 3-digit Set No are filled; New IC: only after IBS verification
+  const isNewIc = data?.icType === 'new';
+  const isOldIcValid = Boolean(String(bookNo || '').trim() && /^\d{3}$/.test(setNo));
+  const isUnlocked = isNewIc ? bookSetValidation?.isValid === true : isOldIcValid;
+
   const fieldProps = {
     isEditing,
     isViewOnly,
     isBusy,
-    bookSetValidation,
+    isUnlocked,
     allowedFields,
     onFieldChange
   };
@@ -195,6 +200,16 @@ const RailpadFinalIc = ({ data = {}, isEditing = false, isBusy = false, isViewOn
       {/* Book & Set Number Container */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginTop: '12px', marginBottom: '14px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          {isEditing && (
+            <div className="no-print" style={{ display: 'flex', gap: '16px', marginBottom: '6px', fontSize: '12px', fontWeight: 'bold', fontFamily: 'sans-serif' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                <input type="radio" name="icTypeRpFinal" value="old" checked={!isNewIc} onChange={() => onFieldChange("icType", "old")} /> Old IC
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                <input type="radio" name="icTypeRpFinal" value="new" checked={isNewIc} onChange={() => onFieldChange("icType", "new")} /> New IC
+              </label>
+            </div>
+          )}
           <div style={{ display: 'flex', border: '1px solid black', width: '180px', background: 'white' }}>
             <div style={{ flex: 1, borderRight: '1px solid black', display: 'flex', flexDirection: 'column' }}>
               <div style={{
@@ -227,7 +242,7 @@ const RailpadFinalIc = ({ data = {}, isEditing = false, isBusy = false, isViewOn
               </div>
             </div>
           </div>
-          {isEditing && (
+          {isEditing && isNewIc && (
             <div style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
               <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                 <button

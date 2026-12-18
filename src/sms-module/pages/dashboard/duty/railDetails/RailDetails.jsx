@@ -2,12 +2,12 @@
 import React, { useEffect, useState } from 'react'
 import { useParams } from "react-router-dom";
 import { Spin, Alert } from "antd";
+import { isSampleRail, sampleDimensionalRows, sampleSurfaceRows } from '../../../../utils/frontSharedData/aiSystem/aiSystemSampleData';
 import SubHeader from '../../../../components/DKG_SubHeader';
 import { apiCall } from "../../../../utils/CommonFunctions";
 import { useSelector } from "react-redux";
 import TableComponent from '../../../../components/DKG_Table';
 import Btn from '../../../../components/DKG_Btn';
-import QuickAccess from '../../../../components/DKG_QuickAccess';
 
 const cameraNameMap = {
   "40522378": "HT",
@@ -117,7 +117,16 @@ const RailDetails = () => {
 
     // const summarizedData = summarizeFailData(dataSource);
 
+    // Rail from the AI dashboard's sample data: show sample rows, no API call
+    const sampleRail = isSampleRail(railId);
+
     useEffect(() => {
+      if (sampleRail) {
+        setDataSource(sampleDimensionalRows(railId));
+        setDataSourceSec(sampleSurfaceRows(railId));
+        setLoading(false);
+        return;
+      }
       const fetchRailDetails = async () => {
         try {
           setLoading(true);
@@ -300,7 +309,6 @@ const RailDetails = () => {
 
   return (
     <div className="flex flex-col gap-4 md:gap-2 bg-white p-4 w-full min-h-screen">
-      <QuickAccess />
       <SubHeader title="Dimensional Summary" link="/" />
       <TableComponent dataSource={dataSource} columns={columns} bordered/>
 

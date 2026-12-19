@@ -1255,7 +1255,9 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
             if (formattedLots.length > 0) {
               const savedLotId = localStorage.getItem(`railpad_selected_lot_${currentCallId}`);
               const lotExists = formattedLots.some(l => l.id === savedLotId);
-              const targetLot = lotExists ? savedLotId : formattedLots[0].id;
+              // Skip lots saved without a lot number (id null): they cannot be loaded
+              const firstNamedLot = formattedLots.find(l => l.id);
+              const targetLot = lotExists ? savedLotId : (firstNamedLot ? firstNamedLot.id : null);
               setSelectedLot(targetLot);
               shouldKeepLoading = true;
               loadLotData(targetLot, formattedLots);
@@ -1303,7 +1305,7 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
   };
 
   const loadLotData = async (lotId, lotsOverride = null) => {
-    if (!lotId) return;
+    if (!lotId) { setLoading(false); return; } // no lot number: stop the skeleton instead of spinning forever
     if (loadingLotIdRef.current === lotId) {
       console.log(`Already loading data for lot ${lotId}, skipping duplicate call.`);
       return;

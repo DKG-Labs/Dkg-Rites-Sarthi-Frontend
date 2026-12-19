@@ -6882,7 +6882,8 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
     localStorage.setItem(`railpad_status_${currentCallId}_${selectedLot}`, activeLotOverallStatus);
   }, [selectedLot, currentCallId, activeLotOverallStatus, loadedLot]);
 
-  const filteredLots = lots.filter(lot => lot.id.toLowerCase().includes(searchTerm.toLowerCase()));
+  // A lot saved without a lot number has id null: treat it as '' so the page still renders
+  const filteredLots = lots.filter(lot => String(lot?.id ?? '').toLowerCase().includes(String(searchTerm ?? '').toLowerCase()));
 
   const tabs = [
     { id: 'visual', label: 'Visual & Dimensional' },

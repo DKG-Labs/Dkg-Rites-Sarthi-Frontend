@@ -1067,6 +1067,12 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
   const activeUserId = getStoredUser()?.userId || localStorage.getItem('userId') || '';
   const userPrefix = activeUserId ? `${activeUserId}_` : '';
 
+  // Call + shift whose data the state currently holds. Persist effects write only while it matches the live
+  // call/shift: on a call/shift change (or the real shift arriving after a refresh) they used to run first with the
+  // OLD state and overwrite the new call/shift's saved data before the reload effect could read it.
+  const loadedScopeRef = useRef(`${call?.call_no || ''}_${shift}`);
+  const isLoadedScope = () => loadedScopeRef.current === `${call?.call_no || ''}_${shift}`;
+
   // State for additional initiated calls (added through "Add New Call Number" modal)
   // Persisted in localStorage & sessionStorage - scoped to user, call number, and shift
   const [additionalInitiatedCalls, setAdditionalInitiatedCalls] = useState(() => {
@@ -1395,7 +1401,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist production lines to localStorage & sessionStorage whenever they change - scoped to user, call number, and shift
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no && localProductionLines && localProductionLines.length > 0) {
       localStorage.setItem(`processProductionLinesData_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(localProductionLines));
       sessionStorage.setItem(`processProductionLinesData_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(localProductionLines));
@@ -1405,7 +1411,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist additional initiated calls to localStorage & sessionStorage - scoped to user, call number, and shift
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no && additionalInitiatedCalls) {
       localStorage.setItem(`additionalInitiatedCalls_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(additionalInitiatedCalls));
       sessionStorage.setItem(`additionalInitiatedCalls_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(additionalInitiatedCalls));
@@ -1415,7 +1421,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist call initiation data cache to localStorage & sessionStorage whenever it changes
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (callInitiationDataCache && Object.keys(callInitiationDataCache).length > 0) {
       const callNoForScoping = call?.call_no;
       const cacheKey = callNoForScoping ? `processCallInitiationDataCache_${userPrefix}${callNoForScoping}_${shift}` : `processCallInitiationDataCache_${userPrefix}`;
@@ -2760,7 +2766,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist selected line tab - scoped to user and call number
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no) {
       localStorage.setItem(`processSelectedLineTab_${userPrefix}${call.call_no}_${shift}`, selectedLine);
       sessionStorage.setItem(`processSelectedLineTab_${userPrefix}${call.call_no}_${shift}`, selectedLine);
@@ -2769,7 +2775,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
   }, [selectedLine, call?.call_no, shift, userPrefix]);
 
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no && Object.keys(selectedLotByLine).length > 0) {
       localStorage.setItem(`processSelectedLotByLine_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(selectedLotByLine));
       sessionStorage.setItem(`processSelectedLotByLine_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(selectedLotByLine));
@@ -2779,7 +2785,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist manufactured quantities to storage whenever they change - scoped to user, call number and shift
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no && Object.keys(manufacturedQtyByLine).length > 0) {
       localStorage.setItem(`processManufacturedQtyByLine_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(manufacturedQtyByLine));
       sessionStorage.setItem(`processManufacturedQtyByLine_${userPrefix}${call.call_no}_${shift}`, JSON.stringify(manufacturedQtyByLine));
@@ -3013,7 +3019,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // Persist final inspection remarks - scoped to user and call number
   useEffect(() => {
-    if (isSessionEnded()) return;
+    if (isSessionEnded() || !isLoadedScope()) return;
     if (call?.call_no) {
       localStorage.setItem(`processFinalInspectionRemarks_${userPrefix}${call.call_no}_${shift}`, finalInspectionRemarks);
       sessionStorage.setItem(`processFinalInspectionRemarks_${userPrefix}${call.call_no}_${shift}`, finalInspectionRemarks);
@@ -3029,8 +3035,11 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
 
   // NEW: Shift synchronization hook - reload shift-scoped state when shift changes
   useEffect(() => {
-    // Skip if no call number or this is the initial mount (to avoid redundant reload)
-    if (!call?.call_no || !hasFetchedRef.current) return;
+    // Reload only when the call/shift differs from the one the state was loaded for (initial mount: initialisers did it).
+    // Previously skipped until the first fetch, so a shift arriving right after a refresh was never reloaded.
+    if (!call?.call_no) return;
+    const scope = `${call.call_no}_${shift}`;
+    if (loadedScopeRef.current === scope) return;
 
     console.log(`🔄 [Shift Sync] Shift changed to ${shift}, reloading shift-scoped state...`);
 
@@ -3126,6 +3135,9 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     } else {
       setManufacturedQtyByLine({});
     }
+
+    // State now belongs to this call/shift: persist effects may write again
+    loadedScopeRef.current = scope;
   }, [shift, call?.call_no, userPrefix]);
 
 

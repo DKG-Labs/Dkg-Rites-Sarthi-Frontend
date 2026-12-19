@@ -30,6 +30,9 @@ export const RawMaterialDashboardWrapper = () => {
 
   return (
     <RawMaterialDashboard
+      // New instance per call: its saved values are read once on mount, so a call that arrives after a refresh
+      // (or a switch to another call) must not reuse the old/empty state and auto-save it over the call's data
+      key={selectedCall?.call_no || 'no-call'}
       call={selectedCall}
       onBack={handleBack}
       onNavigateToSubModule={handleNavigateToSubModule}

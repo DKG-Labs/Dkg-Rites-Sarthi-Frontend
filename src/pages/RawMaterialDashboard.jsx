@@ -602,24 +602,30 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
   }, [fetchedHeatData]);
 
   // Determine product model/type from Type of ERC field or product name parsing
+  // Unknown until the PO data has loaded: never guess MK-III before that (ER-26111802 saved 0.91 for an MK-V call
+  // because the screen started as MK-III, was paused before the PO loaded, and resume kept the guessed 0.91).
   const productModel = useMemo(() => {
-    return normalizeErcType(poData.erc_type) ||
-      normalizeErcType(poData.product_name || poData.po_description) ||
-      normalizeErcType(poData.model) ||
-      'MK-III';
-  }, [poData]);
+    if (!fetchedPoData) return null;
+    // normalizeErcType() returns 'MK-III' for blank input, so only feed it fields that have a value
+    const firstFilled = [poData.erc_type, poData.product_name || poData.po_description, poData.model]
+      .find(v => v && String(v).trim());
+    return normalizeErcType(firstFilled) || 'MK-III';
+  }, [poData, fetchedPoData]);
 
-  const defaultDivisor = useMemo(() => getErcDivisor(productModel), [productModel]);
-  const [divisor, setDivisor] = useState(() => getErcDivisor('MK-III'));
-  const [divisorInput, setDivisorInput] = useState(() => String(getErcDivisor('MK-III')));
+  const defaultDivisor = useMemo(() => (productModel ? getErcDivisor(productModel) : null), [productModel]);
+  const [divisor, setDivisor] = useState(null);
+  const [divisorInput, setDivisorInput] = useState('');
 
-  // Keep divisor in sync with productModel on fresh load (not on resume — resume sets it explicitly)
+  // Divisor follows the ERC type. A divisor restored on resume is kept only if it is not below the type's
+  // factor (the input box never allows less), so a stale guessed 0.91 can no longer survive a resume.
   const divisorSetFromResume = useRef(false);
   useEffect(() => {
-    if (!divisorSetFromResume.current) {
-      setDivisor(defaultDivisor);
-      setDivisorInput(String(defaultDivisor));
-    }
+    if (!defaultDivisor) return;
+    setDivisor(prev => {
+      const next = divisorSetFromResume.current && prev && prev >= defaultDivisor ? prev : defaultDivisor;
+      setDivisorInput(String(next));
+      return next;
+    });
   }, [defaultDivisor]);
 
   /**
@@ -942,8 +948,10 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
           if (pausedData.preInspectionData.divisor) {
             divisorSetFromResume.current = true;
             const restoredDivisor = parseFloat(pausedData.preInspectionData.divisor);
-            setDivisor(restoredDivisor);
-            setDivisorInput(String(restoredDivisor));
+            // ERC type already known: a saved divisor below its factor is a stale guess, use the type's factor
+            const safeDivisor = defaultDivisor && !(restoredDivisor >= defaultDivisor) ? defaultDivisor : restoredDivisor;
+            setDivisor(safeDivisor);
+            setDivisorInput(String(safeDivisor));
           }
         }
 
@@ -1021,6 +1029,7 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
    * MK-III: (Heat Weight * 1000) / 0.91
    */
   const numberOfERC = useMemo(() => {
+    if (!divisor) return 0; // ERC type not loaded yet
     return consolidatedHeats.reduce(
       (sum, heat) => sum + Math.floor(((parseFloat(heat.weight) || 0) * 1000) / divisor), 0);
   }, [consolidatedHeats, divisor]);
@@ -1657,6 +1666,17 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
    */
   const handleFinishInspection = useCallback(async (dispatchData = {}) => {
     const inspectionCallNo = call?.call_no;
+    // Accepted ERC counts depend on the ERC type factor: never finish before it is known
+    if (!divisor || !productModel) {
+      setResultModalConfig({
+        actionType: 'error',
+        callNumber: inspectionCallNo || '',
+        message: 'Type of ERC not loaded',
+        additionalInfo: 'PO details (Type of ERC) are still loading, so accepted ERC quantities cannot be calculated yet. Please wait a moment or reload the page and try again.'
+      });
+      setShowResultModal(true);
+      return;
+    }
     const rioMismatch = getCaseRioMismatch(call);
     if (rioMismatch) {
       setResultModalConfig({
@@ -2637,7 +2657,7 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
         const acceptedQtyMt = weight - totalRejectedWeight;
 
         // Calculate Wt. Accepted (Numbers) depending on productModel
-        const wtAcceptedNumbers = (acceptedQtyMt * 1000) / divisor;
+        const wtAcceptedNumbers = divisor ? (acceptedQtyMt * 1000) / divisor : 0;
 
         let overallStatus = 'PENDING';
         if (acceptedQtyMt === weight) {
@@ -3083,7 +3103,7 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
         const acceptedQtyMt = weight - totalRejectedWeight;
 
         // Calculate Wt. Accepted (Numbers) depending on productModel
-        const wtAcceptedNumbers = (acceptedQtyMt * 1000) / divisor;
+        const wtAcceptedNumbers = divisor ? (acceptedQtyMt * 1000) / divisor : 0;
 
         let overallStatus = 'PENDING';
         if (acceptedQtyMt === weight) {
@@ -3503,7 +3523,9 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
               type="number"
               className="rm-form-input"
               step="0.001"
-              min={defaultDivisor}
+              min={defaultDivisor || undefined}
+              disabled={!defaultDivisor}
+              placeholder={defaultDivisor ? '' : 'Loading Type of ERC…'}
               style={{ borderColor: '#e2e8f0', borderRadius: '10px' }}
               value={divisorInput}
               onChange={e => setDivisorInput(e.target.value)}
@@ -4057,7 +4079,7 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
                           }
 
                           const acceptedQtyTons = Math.max(0, offeredTons - totalRejectedWeight);
-                          const wtAcceptedNumbers = (acceptedQtyTons * 1000) / divisor;
+                          const wtAcceptedNumbers = divisor ? (acceptedQtyTons * 1000) / divisor : 0;
                           return Math.floor(wtAcceptedNumbers);
                         })()}
                       </strong>

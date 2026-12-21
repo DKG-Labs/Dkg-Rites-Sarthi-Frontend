@@ -583,7 +583,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
       }
       return updated;
     });
-    if (fieldName === 'bookNo' || fieldName === 'setNo' || fieldName === 'icType') {
+    if (fieldName === 'bookNo' || fieldName === 'setNo') {
       setBookSetValidation({ isValid: null, message: null, isValidating: false });
     }
   };
@@ -642,7 +642,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
       return;
     }
 
-    if (data.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       setNotification({ open: true, message: "Please Verify the Book No. and Set No. before saving changes.", severity: 'warning' });
       return;
     }
@@ -730,7 +730,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
           return;
       }
       
-      if (data.icType === 'new' && !bookSetValidation?.isValid) {
+      if (!bookSetValidation?.isValid) {
           console.warn("⚠️ Validation failed: Book No or Set No has not been verified.");
           setNotification({ open: true, message: "Please Verify the Book No. and Set No. before signing.", severity: 'warning' });
           setIsESigning(false);

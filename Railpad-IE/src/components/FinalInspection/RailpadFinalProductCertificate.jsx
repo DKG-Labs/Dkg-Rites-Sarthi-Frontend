@@ -587,7 +587,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
   const handleFieldChange = (fieldName, value) => {
     if (fieldName === 'dateOfCall' || fieldName === 'callDate') return;
     setData(prev => ({ ...prev, [fieldName]: value }));
-    if (fieldName === 'bookNo' || fieldName === 'setNo' || fieldName === 'icType') {
+    if (fieldName === 'bookNo' || fieldName === 'setNo') {
       setBookSetValidation({ isValid: null, message: null, isValidating: false });
     }
   };
@@ -611,7 +611,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
       return;
     }
 
-    if (data?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       showToast("Please Verify the Book No. and Set No. before saving changes.", "warning");
       return;
     }
@@ -825,7 +825,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
       return;
     }
 
-    if (data?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       showToast("Please Verify the Book No. and Set No. before saving.", "warning");
       return;
     }
@@ -957,7 +957,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
       return;
     }
 
-    if (data?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       setManualUploadError("Please verify Book No. and Set No. before finalizing.");
       return;
     }
@@ -1058,7 +1058,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
       return;
     }
 
-    if (data?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       showToast("Please Verify the Book No. and Set No. before signing.", "warning");
       return;
     }

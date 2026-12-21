@@ -23,11 +23,11 @@ const EditableField = ({
   isEditing = false,
   isBusy = false,
   isBookSetEntered = false,
-  isUnlocked = false,
+  bookSetValidation = null,
   onFieldChange = () => {}
 }) => {
   const isBookOrSet = fieldName === "bookNo" || fieldName === "setNo";
-  const canEdit = isEditing && allowedFields.includes(fieldName) && (isBookOrSet || isUnlocked);
+  const canEdit = isEditing && allowedFields.includes(fieldName) && (isBookOrSet || bookSetValidation?.isValid === true);
 
   if (canEdit) {
     if (type === "textarea") {
@@ -157,15 +157,11 @@ const SleeperFinalIc = ({
 
   const isBookSetEntered = Boolean(bookNo && bookNo.trim().length > 0 && setNo && /^\d{3}$/.test(setNo.trim()));
 
-  // Old IC: unlocked once Book No + 3-digit Set No are filled; New IC: only after IBS verification
-  const isNewIc = data?.icType === 'new';
-  const isUnlocked = isNewIc ? bookSetValidation?.isValid === true : isBookSetEntered;
-
   const fieldProps = {
     isEditing,
     isBusy,
     isBookSetEntered,
-    isUnlocked,
+    bookSetValidation,
     onFieldChange
   };
 
@@ -175,7 +171,7 @@ const SleeperFinalIc = ({
     .replace(/[\r\n]+/g, ' ')
     .trim();
 
-  const isFormLocked = isEditing && !isUnlocked;
+  const isFormLocked = isEditing && !bookSetValidation?.isValid;
 
   const tableStyle = {
     width: '100%',
@@ -234,16 +230,6 @@ const SleeperFinalIc = ({
       {/* Book & Set Number Centered Container */}
       <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '12px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          {isEditing && (
-            <div className="no-print" style={{ display: 'flex', gap: '16px', marginBottom: '6px', fontSize: '12px', fontWeight: 'bold' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                <input type="radio" name="icTypeSleeperFinal" value="old" checked={!isNewIc} onChange={() => onFieldChange("icType", "old")} /> Old IC
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                <input type="radio" name="icTypeSleeperFinal" value="new" checked={isNewIc} onChange={() => onFieldChange("icType", "new")} /> New IC
-              </label>
-            </div>
-          )}
           <div style={{ display: 'flex', border: '2px solid black', width: '180px', background: 'white' }}>
             <div style={{ flex: 1, borderRight: '2px solid black', display: 'flex', flexDirection: 'column' }}>
               <div style={{
@@ -279,7 +265,7 @@ const SleeperFinalIc = ({
             </div>
           </div>
 
-          {isEditing && isNewIc && (
+          {isEditing && (
             <div className="no-print" style={{ marginTop: '4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
               <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                 <button

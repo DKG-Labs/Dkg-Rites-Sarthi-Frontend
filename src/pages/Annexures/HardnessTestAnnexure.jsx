@@ -101,11 +101,4 @@ const HardnessTestAnnexure = ({ data, selectedCall }) => {
 };
 
 
-
-     
-      <AnnexureFooter />
-    </AnnexureLayout>
-  );
-};
-
 export default HardnessTestAnnexure;

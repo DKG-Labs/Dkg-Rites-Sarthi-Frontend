@@ -219,7 +219,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
   const handleDataChange = (field, value) => {
     if (field === 'callDate' || field === 'dateOfCall') return;
     setEditableData((prev) => ({ ...prev, [field]: value }));
-    if (field === 'bookNo' || field === 'setNo' || field === 'icType') {
+    if (field === 'bookNo' || field === 'setNo') {
       setBookSetValidation({ isValid: null, message: null, isValidating: false });
     }
   };
@@ -305,7 +305,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
       return;
     }
 
-    if (dataToPass?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       setNotification({ open: true, message: "Please Verify the Book No. and Set No. before saving changes.", severity: 'warning' });
       return;
     }
@@ -391,7 +391,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
       return;
     }
 
-    if (dataToPass?.icType === 'new' && !bookSetValidation?.isValid) {
+    if (!bookSetValidation?.isValid) {
       setNotification({ open: true, message: "Please Verify the Book No. and Set No. before uploading signed IC.", severity: 'warning' });
       return;
     }

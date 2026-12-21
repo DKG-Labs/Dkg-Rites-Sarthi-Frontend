@@ -4,6 +4,7 @@ import StatusBadge from './StatusBadge';
 import Notification from './Notification';
 import HeatLotDetailsSection from './HeatLotDetailsSection';
 import { getProductTypeDisplayName, formatDate } from '../utils/helpers';
+import { matchesGlobalSearch } from '../utils/globalSearch';
 import CallsFilterSection from './common/CallsFilterSection';
 import { getDetailedStatus } from '../utils/statusMapper';
 import { viewSignedCertificate } from '../services/certificateService';
@@ -193,12 +194,8 @@ const CompletedCallsTab = ({ setSelectedCall, setCurrentPage, onCallSentToIbs })
     }
 
     if (globalSearchTerm) {
-      const lowerSearch = globalSearchTerm.toLowerCase();
-      result = result.filter(call =>
-        (call.call_no && call.call_no.toLowerCase().includes(lowerSearch)) ||
-        (call.po_no && call.po_no.toLowerCase().includes(lowerSearch)) ||
-        (call.vendor_name && call.vendor_name.toLowerCase().includes(lowerSearch))
-      );
+      // Global search: Call No., IC No., Case No., PO, vendor, status ... any field of the call
+      result = result.filter(call => matchesGlobalSearch(call, globalSearchTerm));
     }
 
     return result;
@@ -528,6 +525,7 @@ const CompletedCallsTab = ({ setSelectedCall, setCurrentPage, onCallSentToIbs })
         summaryLabel="completed calls"
         globalSearchTerm={globalSearchTerm}
         setGlobalSearchTerm={setGlobalSearchTerm}
+        searchPlaceholder="Search anything: Call No., IC No., Case No., PO, Vendor..."
       />
 
       {/* Loading State */}

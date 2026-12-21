@@ -4,6 +4,7 @@ import StatusBadge from './StatusBadge';
 import Notification from './Notification';
 import { getProductTypeDisplayName, formatDate, getCallDateFromCallNo } from '../utils/helpers';
 import { createStageValidationHandler } from '../utils/stageValidation';
+import { matchesGlobalSearch } from '../utils/globalSearch';
 import { getAllSchedules } from '../services/scheduleService';
 import { isCallPaused, isCallInitiated } from '../services/callStatusService';
 import { getAvailableActions, shouldShowScheduleDate, API_STATUS, getDetailedStatus } from '../utils/statusMapper';
@@ -315,12 +316,8 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
     }
 
     if (globalSearchTerm) {
-      const lowerSearch = globalSearchTerm.toLowerCase();
-      result = result.filter(call =>
-        (call.call_no && call.call_no.toLowerCase().includes(lowerSearch)) ||
-        (call.po_no && call.po_no.toLowerCase().includes(lowerSearch)) ||
-        (call.vendor_name && call.vendor_name.toLowerCase().includes(lowerSearch))
-      );
+      // Global search: Call No., IC No., Case No., PO, vendor, status ... any field of the call
+      result = result.filter(call => matchesGlobalSearch(call, globalSearchTerm));
     }
 
     return result;
@@ -651,7 +648,7 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
             <div style={{ position: 'relative', flex: 1, maxWidth: '400px' }}>
               <input
                 type="text"
-                placeholder="Search by Call No., PO No., Vendor..."
+                placeholder="Search anything: Call No., IC No., Case No., PO, Vendor..."
                 value={globalSearchTerm || ''}
                 onChange={(e) => setGlobalSearchTerm(e.target.value)}
                 style={{

@@ -139,7 +139,8 @@ const CallsFilterSection = ({
   handleMultiSelectToggle,
   summaryLabel = 'results',
   globalSearchTerm,
-  setGlobalSearchTerm
+  setGlobalSearchTerm,
+  searchPlaceholder = 'Search by Call No., PO No., Vendor...'
 }) => {
   const categories = ['Product Type', 'Vendor', 'Stage', 'Call Number', 'PO Number'];
   if (filters?.statuses) categories.push('Status');
@@ -407,7 +408,7 @@ const CallsFilterSection = ({
               <div style={{ position: 'relative', flex: 1, maxWidth: '400px' }}>
                 <input
                   type="text"
-                  placeholder="Search by Call No., PO No., Vendor..."
+                  placeholder={searchPlaceholder}
                   value={globalSearchTerm || ''}
                   onChange={(e) => setGlobalSearchTerm(e.target.value)}
                   style={{

@@ -192,7 +192,10 @@ const SleeperSummary = ({
 
     // IC Issued for Sleeper
     const icIssuedFromData = extractNumber(actualSummary.sleeperIcIssued ?? (icIssuedData?.total ?? icIssuedData?.finalCount ?? 0));
-    const icIssuedTotal = sleeperIcIssued > 0 ? sleeperIcIssued : icIssuedFromData;
+    // With a vendor / zone filter the filtered count is the answer, even when it is 0
+    // (the unfiltered total must not be shown for a vendor with no ICs).
+    const icIssuedTotal = (filterApplied || filterData) ? sleeperIcIssued
+        : (sleeperIcIssued > 0 ? sleeperIcIssued : icIssuedFromData);
 
     return (
         <div className="sleeper-summary-container rps-glass fade-in">

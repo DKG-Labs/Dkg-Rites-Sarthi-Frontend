@@ -10,6 +10,7 @@ import Pagination from '../../components/Pagination';
 import { formatDate, downloadCrisPoDocument, extractVendorName } from '../../utils/helpers';
 import { downloadSignedCertificateFile, downloadAnnexureDocument } from '../../services/certificateService';
 import { fetchCallLetterDetails } from '../../call-desk-module/src/services/callLetterApi';
+import { downloadOrNotifyCaseLetter } from '../../services/caseLetterService';
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import BulkAssignIeModal from './components/BulkAssignIeModal';
 import IeMonitoringFilters from './components/IeMonitoringFilters';
@@ -2656,6 +2657,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
     }
   };
 
+  // eslint-disable-next-line no-unused-vars -- kept; annexure card replaced by Case Letter
   const handleDownloadAnnexureDoc = async (annex, { openInTab = false } = {}) => {
     if (!annex?.id) return;
     const key = `anx:${annex.id}:${openInTab ? 'view' : 'dl'}`;
@@ -6378,7 +6380,6 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                   available: Boolean(callDocsModal.call?.hasIc),
                   icNumber: callDocsModal.call?.icNumber,
                 };
-                const annexures = Array.isArray(docData.annexures) ? docData.annexures : [];
 
                 return (
                   <>
@@ -6456,52 +6457,31 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       )}
                     </div>
 
-                    {/* 3. Uploaded Annexures */}
-                    <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '12px' }}>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '8px' }}>
-                        IC Annexures ({annexures.length})
-                      </div>
-                      {annexures.length === 0 ? (
-                        <div style={{ fontSize: '11.5px', color: '#64748b' }}>No active annexure documents found in database for this call.</div>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {annexures.map((anx) => (
-                            <div
-                              key={anx.id}
-                              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '8px', background: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}
-                            >
-                              <div style={{ minWidth: 0 }}>
-                                <div style={{ fontSize: '12px', fontWeight: 600, color: '#0f172a', wordBreak: 'break-word' }}>
-                                  {anx.fileName || `Annexure #${anx.id}`}
-                                </div>
-                                <div style={{ fontSize: '11px', color: '#64748b' }}>
-                                  {[anx.moduleType, anx.uploadedBy, anx.uploadedAt ? String(anx.uploadedAt).slice(0, 10) : ''].filter(Boolean).join(' • ')}
-                                </div>
-                              </div>
-                              <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                                <button
-                                  type="button"
-                                  className="btn btn--outline"
-                                  disabled={downloadingDocKey === `anx:${anx.id}:view`}
-                                  onClick={() => handleDownloadAnnexureDoc(anx, { openInTab: true })}
-                                  style={{ padding: '5px 10px', fontSize: '11px', cursor: 'pointer' }}
-                                >
-                                  View
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn--primary"
-                                  disabled={downloadingDocKey === `anx:${anx.id}:dl`}
-                                  onClick={() => handleDownloadAnnexureDoc(anx, { openInTab: false })}
-                                  style={{ padding: '5px 10px', fontSize: '11px', cursor: 'pointer' }}
-                                >
-                                  Download
-                                </button>
-                              </div>
-                            </div>
-                          ))}
+                    {/* 3. Case Letter (saved by IE, same source as Vendor download) */}
+                    <div style={{ border: '1px solid #cbd5e1', borderRadius: '8px', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                      <div>
+                        <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>Case Letter</div>
+                        <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                          {callDocsModal.call?.callNumber ? `Call No: ${callDocsModal.call.callNumber}` : 'Call number unavailable'}
                         </div>
-                      )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn--primary"
+                        disabled={!callDocsModal.call?.callNumber || downloadingDocKey === `cl:${callDocsModal.call?.callNumber}`}
+                        onClick={() => {
+                          const cn = callDocsModal.call?.callNumber;
+                          downloadOrNotifyCaseLetter(cn, {
+                            onStart: () => setDownloadingDocKey(`cl:${cn}`),
+                            onSuccess: () => setDownloadingDocKey(null),
+                            onNotFound: (msg) => { setDownloadingDocKey(null); triggerNotification(msg, 'error'); },
+                            onError: () => { setDownloadingDocKey(null); triggerNotification('Failed to download case letter', 'error'); },
+                          });
+                        }}
+                        style={{ padding: '6px 12px', fontSize: '11.5px', opacity: callDocsModal.call?.callNumber ? 1 : 0.5, cursor: callDocsModal.call?.callNumber ? 'pointer' : 'not-allowed' }}
+                      >
+                        {downloadingDocKey === `cl:${callDocsModal.call?.callNumber}` ? 'Downloading...' : 'Download Case Letter'}
+                      </button>
                     </div>
                   </>
                 );

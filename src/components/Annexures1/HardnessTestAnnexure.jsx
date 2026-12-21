@@ -1,5 +1,4 @@
-import React, { useRef } from "react";
-import { useReactToPrint } from "react-to-print";
+import React from "react";
 import AnnexureLayout from "../../components/annexures/AnnexureLayout";
 import AnnexureHeader from "../../components/annexures/AnnexureHeader";
 import AnnexureTable from "../../components/annexures/AnnexureTable";

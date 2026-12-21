@@ -185,7 +185,7 @@ export default function RejectionBasket({ dutyPlantId, readOnly = false, ieType 
   }, [typeFilter, pageSize, selectedPlant, selectedProduct]);
 
   // Rejection & Scrap counts
-  const rawRows = ledger?.rows || [];
+  const rawRows = useMemo(() => ledger?.rows || [], [ledger]);
   const rejectionCount = rawRows.filter(r => r.rowType === 'REJECTION' && (r.rejectedQty ?? 0) > 0).length;
   const scrapCount = rawRows.filter(r => r.rowType === 'SCRAP').length;
   const allCount = rawRows.filter(r => !(r.rowType === 'REJECTION' && (r.rejectedQty ?? 0) === 0)).length;
@@ -294,7 +294,9 @@ export default function RejectionBasket({ dutyPlantId, readOnly = false, ieType 
     else exportExcel(`Railpad_Disposal_${fileStamp}`, title, cols, filteredRows);
   };
 
+  // eslint-disable-next-line no-unused-vars
   const canScrap = !readOnly && Boolean(ledger?.canScrap ?? selectedPlantObj?.canScrap);
+  // eslint-disable-next-line no-unused-vars
   const pendingScrapQty = ledger?.pendingScrapQty ?? 0;
 
   return (

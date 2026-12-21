@@ -51,6 +51,7 @@ const toeLoadSampleData = [
     result: "Accepted",
   }
 ];
+// eslint-disable-next-line no-unused-vars
 const cumulativeDefectives = toeLoadSampleData.reduce(
   (sum, row) => sum + Number(row.defectives || 0),
   0

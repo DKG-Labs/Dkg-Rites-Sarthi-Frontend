@@ -1,6 +1,6 @@
 import { API_BASE_URL, getAuthHeaders, handleResponse } from './apiConfig';
 
-// mode: 'ACTIVE' (within 500 m of the mapped plant), 'PASSIVE' (further, or not measurable) or 'ALL'
+// mode: 'ACTIVE' (within 1500 m of the mapped plant), 'PASSIVE' (further, or not measurable) or 'ALL'
 export const getActiveLogins = ({ page = 0, size = 10, search = '', mode = 'ACTIVE' } = {}) => {
     const params = new URLSearchParams({ page, size, mode });
     if (search) params.set('search', search);

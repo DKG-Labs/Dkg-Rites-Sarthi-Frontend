@@ -145,7 +145,7 @@ const MainDashboard = () => {
 
     const [showDutyForm, setShowDutyForm] = useState(false);
     const [showAnnexure, setShowAnnexure] = useState(false);
-    // PASSIVE IEs (logged in > 500 m from their plant) cannot start duty
+    // PASSIVE IEs (logged in > 1500 m from their plant) cannot start duty
     const loginMode = useLoginMode(showDutyForm);
     const [companyNames, setCompanyNames] = useState([]);
     const [availableUnitNames, setAvailableUnitNames] = useState([]);
@@ -578,7 +578,7 @@ const MainDashboard = () => {
                                         type="submit"
                                         className="btn-submit"
                                         disabled={loginMode.loading || loginMode.isPassive}
-                                        title={loginMode.isPassive ? 'PASSIVE login: start duty from within 500 m of your plant' : undefined}
+                                        title={loginMode.isPassive ? 'PASSIVE login: start duty from within 1500 m of your plant' : undefined}
                                         style={loginMode.loading || loginMode.isPassive ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                                     >
                                         {loginMode.loading ? 'Checking location…' : 'Begin Logging'}

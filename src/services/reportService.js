@@ -1382,8 +1382,24 @@ const reportService = {
     getRailPadProcessQuality: (params) => fetchRailPadProcessQuality('', params),
     getRailPadProcessQualityMonthWise: (params) => fetchRailPadProcessQuality('/month-wise', params),
     getRailPadProcessQualityPoDetails: (params) => fetchRailPadProcessQuality('/po-details', params),
-    getRailPadProcessQualityOpenCalls: (params) => fetchRailPadProcessQuality('/open-calls', params)
+    getRailPadProcessQualityOpenCalls: (params) => fetchRailPadProcessQuality('/open-calls', params),
+
+    // Railway Board → Sleeper → Process Inspection Quality (plant rows, popups, monthly trend)
+    getSleeperProcessQuality: (params) => fetchSleeperProcessQuality('', params),
+    getSleeperProcessQualityMonthWise: (params) => fetchSleeperProcessQuality('/month-wise', params),
+    getSleeperProcessQualityMonthlyTrend: (params) => fetchSleeperProcessQuality('/monthly-trend', params),
+    getSleeperProcessQualityPoDetails: (params) => fetchSleeperProcessQuality('/po-details', params),
+    getSleeperProcessQualityOpenCalls: (params) => fetchSleeperProcessQuality('/open-calls', params)
 };
+
+async function fetchSleeperProcessQuality(path, params = {}) {
+    const url = new URL(`${API_BASE_URL}/api/sleeper-dashboard/process-quality${path}`);
+    Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') url.searchParams.append(k, v);
+    });
+    const response = await fetch(url.toString(), { headers: getAuthHeaders() });
+    return handleResponse(response);
+}
 
 async function fetchRailPadProcessQuality(path, params = {}) {
     const url = new URL(`${API_BASE_URL}/api/rail-dashboard/process-quality${path}`);

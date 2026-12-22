@@ -292,7 +292,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
 
   // Handle schedule button click (first time scheduling)
   // ── PASSIVE login block ──
-  // An IE logged in more than 500 m from their mapped unit (or whose location can't be verified)
+  // An IE logged in more than 1500 m from their mapped unit (or whose location can't be verified)
   // cannot start, reschedule or cancel calls. Same rule as the Railway Board Active/Passive pages.
   // Only Process IEs are checked; Main IEs are never blocked.
   const [loginMode, setLoginMode] = useState({ loading: isProcessIE && !isLocalDev, isPassive: false, info: null, error: null });
@@ -317,7 +317,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
 
   const passiveLoginMessage = (mode) => {
     const info = mode.info;
-    const radius = info?.activeRadiusMeters ?? 500;
+    const radius = info?.activeRadiusMeters ?? 1500;
     if (mode.error) return mode.error;
     if (info?.distanceMeters != null) {
       return `PASSIVE login: you are ${info.distanceMeters} m from your mapped unit${info.plantName ? ` (${info.plantName})` : ''}. Calls can be started, rescheduled or cancelled only within ${radius} m of the unit.`;

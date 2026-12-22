@@ -29,7 +29,7 @@ const PendingCallDetailsModal = ({
   const [tcPdfLoading, setTcPdfLoading] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
 
-  // PASSIVE IEs (logged in > 500 m from their mapped unit, or location not verifiable) cannot
+  // PASSIVE IEs (logged in > 1500 m from their mapped unit, or location not verifiable) cannot
   // start, reschedule or cancel a call. Same rule as the Railway Board Active/Passive Login pages.
   // Only Process IEs are checked; Main IEs are never blocked.
   // Local development (npm start / localhost): the PASSIVE login check is skipped
@@ -52,7 +52,7 @@ const PendingCallDetailsModal = ({
   const blockCallActions = loginMode.loading || loginMode.isPassive;
   const passiveMessage = () => {
     const info = loginMode.info;
-    const radius = info?.activeRadiusMeters ?? 500;
+    const radius = info?.activeRadiusMeters ?? 1500;
     if (loginMode.error) return loginMode.error;
     if (info?.distanceMeters != null) {
       return `You are logged in ${info.distanceMeters} m from your mapped unit${info.plantName ? ` (${info.plantName})` : ''}. Start, Reschedule and Cancel are available only within ${radius} m of the unit.`;

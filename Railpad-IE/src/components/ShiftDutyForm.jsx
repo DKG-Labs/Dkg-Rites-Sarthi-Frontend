@@ -15,7 +15,7 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
   const [isLoadingUnits, setIsLoadingUnits] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // PASSIVE IEs (logged in > 500 m from their mapped plant, or location not verifiable) cannot start duty.
+  // PASSIVE IEs (logged in > 1500 m from their mapped plant, or location not verifiable) cannot start duty.
   // Same rule as the Railway Board Active/Passive Login pages: GET /active-logins/me
   // Only Process IEs are checked; Main IEs are never blocked.
   // Local development (vite dev server / localhost): the PASSIVE check is skipped
@@ -38,7 +38,7 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
 
   const passiveMessage = () => {
     const info = loginMode.info;
-    const radius = info?.activeRadiusMeters ?? 500;
+    const radius = info?.activeRadiusMeters ?? 1500;
     if (loginMode.error) return loginMode.error;
     if (info?.distanceMeters != null) {
       return `You are logged in ${info.distanceMeters} m from your mapped plant${info.plantName ? ` (${info.plantName})` : ''}. Duty can only be started within ${radius} m of the plant.`;
@@ -317,7 +317,7 @@ const ShiftDutyForm = ({ onSubmit, onCancel, hideCompanyAndUnit = false, initial
               type="submit"
               className="btn-submit-premium"
               disabled={isSubmitting || loginMode.loading || loginMode.isPassive}
-              title={loginMode.isPassive ? 'PASSIVE login: start duty from within 500 m of your plant' : undefined}
+              title={loginMode.isPassive ? 'PASSIVE login: start duty from within 1500 m of your plant' : undefined}
               style={loginMode.loading || loginMode.isPassive ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
             >
               {loginMode.loading ? 'Checking location…' : isSubmitting ? 'Verifying...' : 'Begin Logging'}

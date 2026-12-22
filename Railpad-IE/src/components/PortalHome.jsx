@@ -917,6 +917,24 @@ const PortalHome = ({
                 </div>
               </div>
 
+              {/* Card 7: RB View (Main IE only) — opens the main-app Railway Board view; its APIs run only when opened */}
+              {hasMainAccess && (
+              <div
+                className="ph-card"
+                onClick={() => window.open('/railway-board', '_blank', 'noopener')}
+              >
+                <div className="ph-card-text">
+                  <div className="ph-card-title-row">
+                    <span className="ph-card-title">RB View</span>
+                  </div>
+                  <span className="ph-card-sub">Open the Railway Board view</span>
+                </div>
+                <div className="ph-card-icon-wrap">
+                  <div className="ph-card-icon ph-card-icon--purple" style={{ fontSize: '18px' }}>🚆</div>
+                </div>
+              </div>
+              )}
+
             </div>
           </div>
 

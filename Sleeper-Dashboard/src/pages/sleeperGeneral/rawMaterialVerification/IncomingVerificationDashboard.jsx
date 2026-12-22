@@ -240,7 +240,7 @@ const MODULE_TABLE_FIELDS = {
         { label: "Manufacturer", key: "manufacturer" },
         { label: "Batch No", key: "invoiceNumber" },
         { label: "Specification", key: "ritesIcNumber" },
-        { label: "Test Date", key: "testDate" }
+        { label: "Receipt Date", key: "dateOfReceipt" }
     ],
 
     // 🔟 Dowel
@@ -650,7 +650,7 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
 
     const loadSingleModule = useCallback(async (tab, forceRefresh) => {
         const modId = singleModuleId;
-        const cacheKey = `${modId}-${tab}-${page}-${pageSize}`;
+        const cacheKey = `${modId}-${dutyUnit || ''}-${tab}-${page}-${pageSize}`;
         const applyResult = ({ items, total }) => {
             if (tab === 'pending') setTotalPending(total); else setTotalVerified(total);
             setEnrichedByModule(prev => ({

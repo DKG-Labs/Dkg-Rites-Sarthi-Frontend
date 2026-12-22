@@ -1,7 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { getMonthlyUploadFile } from '../../services/ercMonthlyReportService';
 import { fmtSize } from './MonthlyReportUploadModal';
+
+/*
+ * Files already downloaded in this browser tab, by product + version id. A version's file never changes
+ * (a new upload is a new version), so a repeat download is served from memory instead of Azure.
+ * Small cap (files are ≤ 5 MB); cleared on page reload.
+ */
+const fileCache = new Map();
+const CACHE_MAX = 5;
 
 const fmtIst = (v) => (v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–');
 
@@ -13,32 +21,29 @@ const saveBlob = (blob, name) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-/** Uploaded report of the month: preview (PDF), download, version history, delete (RITES Admin). */
+/**
+ * Uploaded report of the month: file details, download, version history, delete (RITES Admin).
+ * No inline preview: the file is fetched from Azure only when the user clicks Download.
+ */
 const UploadedReportView = ({ product, data, notify, onDelete }) => {
   const { active, history, canUpload } = data;
-  const [previewUrl, setPreviewUrl] = useState(null);
-  const [previewing, setPreviewing] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const isPdf = active?.fileType === 'PDF';
 
-  useEffect(() => {
-    if (!active || !isPdf) { setPreviewUrl(null); return undefined; }
-    let url = null;
-    let alive = true;
-    setPreviewing(true);
-    getMonthlyUploadFile(product, active.id)
-      .then((blob) => { if (alive) { url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); setPreviewUrl(url); } })
-      .catch(() => { if (alive) setPreviewUrl(null); })
-      .finally(() => { if (alive) setPreviewing(false); });
-    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
-  }, [product, active, isPdf]);
-
   const download = async (row) => {
+    if (busyId !== null) return; // one download at a time: repeat clicks are ignored
     setBusyId(row.id);
     try {
-      saveBlob(await getMonthlyUploadFile(product, row.id, true), row.fileName);
+      const key = `${product}:${row.id}`;
+      let blob = fileCache.get(key);
+      if (!blob) {
+        blob = await getMonthlyUploadFile(product, row.id, true);
+        fileCache.set(key, blob);
+        if (fileCache.size > CACHE_MAX) fileCache.delete(fileCache.keys().next().value); // drop the oldest
+      }
+      saveBlob(blob, row.fileName);
       notify('File downloaded');
     } catch (e) {
       notify(e.message || 'Download failed. Please try again.', 'error');
@@ -72,20 +77,11 @@ const UploadedReportView = ({ product, data, notify, onDelete }) => {
           {active.remarks && <span className="emr-remarks">{active.remarks}</span>}
         </div>
         <div className="emr-actions">
-          {previewUrl && <a className="emr-btn emr-open-pdf" href={previewUrl} target="_blank" rel="noreferrer"><i className="fa-solid fa-up-right-from-square" /> Open</a>}
-          <button type="button" className="emr-btn emr-btn-primary" disabled={busyId === active.id} onClick={() => download(active)}>
-            <i className="fa-solid fa-download" /> Download
+          <button type="button" className="emr-btn emr-btn-primary" disabled={busyId !== null} onClick={() => download(active)}>
+            <i className={`fa-solid ${busyId === active.id ? 'fa-spinner fa-spin' : 'fa-download'}`} /> {busyId === active.id ? 'Downloading…' : 'Download'}
           </button>
         </div>
       </div>
-
-      {isPdf ? (
-        previewing ? <div className="emr-skeleton emr-preview-skel" />
-          : previewUrl ? <iframe className="emr-preview" title={`Uploaded report ${active.fileName}`} src={previewUrl} />
-            : <div className="emr-empty"><i className="fa-regular fa-file" /> Preview not available – use Download</div>
-      ) : (
-        <div className="emr-empty"><i className="fa-regular fa-file-powerpoint" /> PowerPoint files can't be previewed here – use Download</div>
-      )}
 
       <div className="emr-history">
         <h4>Version history</h4>
@@ -108,7 +104,7 @@ const UploadedReportView = ({ product, data, notify, onDelete }) => {
                   <td className="emr-row-actions">
                     {!h.deleted && (
                       <>
-                        <button type="button" className="emr-icon-btn" aria-label={`Download version ${h.versionNo}`} disabled={busyId === h.id} onClick={() => download(h)}><i className="fa-solid fa-download" /></button>
+                        <button type="button" className="emr-icon-btn" aria-label={`Download version ${h.versionNo}`} disabled={busyId !== null} onClick={() => download(h)}><i className="fa-solid fa-download" /></button>
                         {canUpload && <button type="button" className="emr-icon-btn emr-icon-danger" aria-label={`Delete version ${h.versionNo}`} onClick={() => setToDelete(h)}><i className="fa-solid fa-trash-can" /></button>}
                       </>
                     )}

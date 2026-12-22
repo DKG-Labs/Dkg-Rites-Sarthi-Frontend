@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import reportService from '../../../services/reportService';
+import FormulaTip from '../../common/FormulaTip';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import './SleeperSummary.css';
@@ -404,11 +405,11 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
     const grpTh = { textAlign: 'center', borderLeft: '2px solid rgba(255,255,255,0.5)' };
     const grpSep = { borderLeft: '2px solid #e2e8f0' };
     const windowCols = (prefix) => [
-        { key: `${prefix}Inspected`, label: 'Inspected' },
-        { key: `${prefix}Acceptance`, label: 'Acceptance' },
-        { key: `${prefix}ProcessRejection`, label: 'Rejection (Process)' },
-        { key: `${prefix}FinalRejection`, label: 'Rejection (Final)' },
-        { key: `${prefix}RejectionPercentage`, label: 'Rejection %' },
+        { key: `${prefix}Inspected`, label: 'Inspected', tip: 'Σ inspected qty of final ICs issued in the window' },
+        { key: `${prefix}Acceptance`, label: 'Acceptance', tip: 'Σ accepted qty of final ICs issued in the window' },
+        { key: `${prefix}ProcessRejection`, label: 'Rejection (Process)', tip: 'Σ process (demoulding) rejections in the window' },
+        { key: `${prefix}FinalRejection`, label: 'Rejection (Final)', tip: 'Σ rejected qty of final ICs issued in the window' },
+        { key: `${prefix}RejectionPercentage`, label: 'Rejection %', tip: '(Rejection (Process) + Rejection (Final)) ÷ Inspected × 100' },
     ];
     const fyCols = windowCols('fy');
     const monthCols = windowCols('month');
@@ -540,6 +541,7 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                     </div>
                 </div>
 
+                <FormulaTip />
                 <div className="table-responsive prof-card sleeper-mau-scroll">
                     {loading ? (
                         <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: '600' }}>
@@ -561,6 +563,7 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                                         <th
                                             key={c.key}
                                             onClick={() => handleSort(c.key)}
+                                            data-tip={`${c.tip} (${i < 5 ? 'FY: 1 April → period end' : 'selected period'})`}
                                             style={{ cursor: 'pointer', ...(i % 5 === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : {}) }}
                                             className="text-right"
                                         >

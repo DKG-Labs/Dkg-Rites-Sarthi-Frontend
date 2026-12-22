@@ -300,6 +300,13 @@
 .prof-table.sleeper-mau-table thead th {
     background: #1e3a8a;
 }
+/* Keep header text white on hover (the global thead th:hover green is unreadable on navy) */
+.prof-table.sleeper-mau-table thead th:hover {
+    color: #ffffff !important;
+}
+.prof-table.sleeper-mau-table thead th[data-tip] {
+    cursor: help !important;
+}
 .prof-table.sleeper-mau-table tr.mau-subtotal-row td {
     background: #fde4d8 !important;
     font-weight: 800;

@@ -117,6 +117,14 @@ const DASHBOARD_CARDS = [
         desc: () => 'Live SCADA feed of your mapped plants — line and stage wise.',
         target: 'SCADA Monitor',
     },
+    {
+        // Main IE only: opens the main-app Railway Board view (its APIs run only when opened)
+        id: 'rb-view',
+        iconClass: 'card-icon card-icon--primary',
+        icon: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3" width="16" height="14" rx="2" /><path d="M4 11h16" /><path d="M8 21l2-4" /><path d="M16 21l-2-4" /></svg>,
+        title: () => 'RB View',
+        desc: () => 'Open the Railway Board view.',
+    },
 ];
 
 const MainDashboard = () => {
@@ -382,6 +390,8 @@ const MainDashboard = () => {
         } else if (card.id === 'production-verification') {
             // Navigate to General portal which has the Production Verification card
             navigateTo('Sleeper process IE-General');
+        } else if (card.id === 'rb-view') {
+            window.open('/railway-board', '_blank', 'noopener');
         } else if (card.id === 'annexure-daily-report') {
             setShowAnnexure(true);
         } else if (card.target) {
@@ -415,6 +425,7 @@ const MainDashboard = () => {
             <div className="ie-sub-nav-grid">
                 {DASHBOARD_CARDS.filter(card => {
                     const userRole = localStorage.getItem('roleName');
+                    if (card.id === 'rb-view' && String(userRole || '').toLowerCase().includes('process')) return false;
                     if (userRole === 'Sleeper Process IE' && (card.id === 'list-of-calls-pending' || card.id === 'issuance-of-ic' || card.id === 'completed-calls' || card.id === 'closed-calls')) {
                         return false;
                     }

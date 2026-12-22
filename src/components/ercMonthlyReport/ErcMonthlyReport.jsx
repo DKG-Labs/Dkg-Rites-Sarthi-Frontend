@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LabelList } from 'recharts';
 import Pagination from '../Pagination';
 import Notification from '../Notification';
+import FormulaTip from '../common/FormulaTip';
+import { cachedMonthly } from './monthlyReportCache';
 import { getPlantWise, getDefectWise, getUploadedMonths } from '../../services/ercMonthlyReportService';
 import SearchSelect from '../railpad-rejection-basket/SearchSelect';
 import useMonthlyUpload from './useMonthlyUpload';
@@ -10,7 +12,6 @@ import UploadedReportView from './UploadedReportView';
 import {
   PLANT_COLUMNS, DEFECT_COLUMNS, fmtCell, fmtNum, fmtPct, plantTotals, topProducers, lowestRejection,
 } from './ercMonthlyReportColumns';
-import { exportMonthlyExcel, exportMonthlyPdf } from './ercMonthlyReportExport';
 import './ErcMonthlyReport.css';
 
 /*
@@ -48,7 +49,7 @@ const useSorted = (rows, columns, initialKey) => {
   return { sorted, sort, toggle };
 };
 
-const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) => {
+export const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) => {
   const { sorted, sort, toggle } = useSorted(rows, columns, 'manufacturer');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
@@ -59,6 +60,7 @@ const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) =
 
   return (
     <div className="emr-table-card">
+      <FormulaTip />
       <div className="emr-table-scroll">
         <table className="emr-table">
           <thead>
@@ -72,9 +74,11 @@ const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) =
             <tr>
               <th className="emr-sno">S.No.</th>
               {columns.map(c => (
-                <th key={c.key} onClick={() => toggle(c.key)} className={`${c.fmt ? 'emr-num' : ''} emr-col-${c.key}`}>
-                  <span>{c.label}</span>
-                  <i className={`fa-solid ${sort.key === c.key ? (sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} emr-sort`} />
+                <th key={c.key} onClick={() => toggle(c.key)} data-tip={c.tip || (c.defect ? `Σ rejected qty with reason "${c.label}" in the month` : undefined)} className={`${c.fmt ? 'emr-num' : ''} ${c.defect ? 'emr-defect-col' : ''} emr-col-${c.key}`}>
+                  <div className="emr-th">
+                    <span>{c.label}</span>
+                    <i className={`fa-solid ${sort.key === c.key ? (sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} emr-sort`} />
+                  </div>
                 </th>
               ))}
             </tr>
@@ -89,7 +93,7 @@ const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) =
               <tr key={`${r.poiCode || r.vendorCode || r.manufacturer}-${i}`}>
                 <td className="emr-sno">{start + i + 1}</td>
                 {columns.map(c => (
-                  <td key={c.key} className={`${c.fmt ? 'emr-num' : 'emr-name'} emr-col-${c.key} ${c.defect && c.value(r) > 0 ? 'emr-defect-hit' : ''}`}>
+                  <td key={c.key} className={`${c.fmt ? 'emr-num' : 'emr-name'} emr-col-${c.key} ${c.defect ? 'emr-defect-col' : ''} ${c.defect && c.value(r) > 0 ? 'emr-defect-hit' : ''}`}>
                     {fmtCell(c, r)}
                   </td>
                 ))}
@@ -103,7 +107,7 @@ const ReportTable = ({ columns, rows, total, loading, emptyText, groupHeads }) =
             <tfoot>
               <tr>
                 <td />
-                {columns.map(c => <td key={c.key} className={`${c.fmt ? 'emr-num' : 'emr-name'} emr-col-${c.key}`}>{fmtCell(c, total)}</td>)}
+                {columns.map(c => <td key={c.key} className={`${c.fmt ? 'emr-num' : 'emr-name'} emr-col-${c.key} ${c.defect ? 'emr-defect-col' : ''}`}>{fmtCell(c, total)}</td>)}
               </tr>
             </tfoot>
           )}
@@ -144,7 +148,7 @@ const UnitTick = ({ x, y, payload }) => {
   );
 };
 
-const TopChart = ({ title, data, color, unit, loading }) => (
+export const TopChart = ({ title, data, color, unit, loading }) => (
   <div className="emr-chart-card">
     <h4 className="emr-chart-title">{title}</h4>
     {loading ? <div className="emr-skeleton emr-chart-skel" /> : data.length === 0 ? (
@@ -232,6 +236,13 @@ const MonthSwitcher = ({ month, onChange }) => {
 
 /* ---------- report ---------- */
 /** readOnly: view / download only (Admin, Super Admin, CM screens) – no upload or delete even for a RITES Admin user. */
+/** Railway Board / Zonal Railway when the month has no uploaded report (shared by ERC / Sleeper / Rail Pad). */
+export const UploadedOnlyEmpty = ({ loading, monthLabel }) => (
+  loading
+    ? <div className="emr-skeleton emr-switch-skel" />
+    : <div className="emr-empty"><i className="fa-regular fa-folder-open" /> No report uploaded for {monthLabel}</div>
+);
+
 const ErcMonthlyReport = ({ readOnly = false }) => {
   const [month, setMonth] = useState(currentMonthKey);
   const [view, setView] = useState('uploaded');
@@ -244,16 +255,21 @@ const ErcMonthlyReport = ({ readOnly = false }) => {
   const [toast, setToast] = useState(null);
   const notify = (message, type = 'success') => setToast({ message, type, id: Date.now() });
 
+  // Railway Board / Zonal Railway see only the uploaded report: the system report is never loaded for them
+  const systemAllowed = uploads.data.canViewSystem === true;
   useEffect(() => {
-    if (!month) return undefined;
+    if (!month || !systemAllowed) return undefined;
     let alive = true;
     setLoading(true);
-    Promise.all([getPlantWise(month), getDefectWise(month)])
+    Promise.all([
+      cachedMonthly('ERC', month, 'plants', () => getPlantWise(month)),
+      cachedMonthly('ERC', month, 'defects', () => getDefectWise(month)),
+    ])
       .then(([p, d]) => { if (alive) { setPlants(p); setDefects({ rows: d.rows || [], total: d.total }); } })
       .catch(() => { if (alive) { setPlants([]); setDefects({ rows: [], total: null }); notify('Could not load the monthly report. Please try again.', 'error'); } })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [month]);
+  }, [month, systemAllowed]);
 
   const totals = useMemo(() => plantTotals(plants), [plants]);
   const producers = useMemo(() => topProducers(plants), [plants]);
@@ -264,6 +280,8 @@ const ErcMonthlyReport = ({ readOnly = false }) => {
   const doExport = async (kind) => {
     setExporting(true);
     try {
+      // ExcelJS / jsPDF are loaded only when a download is asked for (smaller first load)
+      const { exportMonthlyExcel, exportMonthlyPdf } = await import('./ercMonthlyReportExport');
       if (kind === 'excel') await exportMonthlyExcel(data);
       else exportMonthlyPdf(data);
       notify(`${kind === 'excel' ? 'Excel' : 'PDF'} downloaded`);
@@ -284,7 +302,8 @@ const ErcMonthlyReport = ({ readOnly = false }) => {
   const disabled = loading || exporting;
   const canUpload = uploads.data.canUpload && !readOnly;
   const { active } = uploads.data;
-  const showUploaded = !!active && view === 'uploaded';
+  const uploadedOnly = uploads.data.canViewSystem === false;
+  const showUploaded = !!active && (uploadedOnly || view === 'uploaded');
   const doUpload = async (file, remarks) => {
     await uploads.upload(file, remarks);
     setUploadOpen(false);
@@ -303,13 +322,13 @@ const ErcMonthlyReport = ({ readOnly = false }) => {
         </div>
         <div className="emr-actions">
           <MonthSwitcher month={month} onChange={(key) => { setView('uploaded'); setMonth(key); }} />
-          {!showUploaded && <button type="button" className="emr-btn" disabled={disabled} onClick={() => doExport('excel')}><i className="fa-solid fa-file-excel" /> Excel</button>}
-          {!showUploaded && <button type="button" className="emr-btn emr-btn-primary" disabled={disabled} onClick={() => doExport('pdf')}><i className="fa-solid fa-file-pdf" /> Download PDF</button>}
+          {systemAllowed && !showUploaded && <button type="button" className="emr-btn" disabled={disabled} onClick={() => doExport('excel')}><i className="fa-solid fa-file-excel" /> Excel</button>}
+          {systemAllowed && !showUploaded && <button type="button" className="emr-btn emr-btn-primary" disabled={disabled} onClick={() => doExport('pdf')}><i className="fa-solid fa-file-pdf" /> Download PDF</button>}
           {canUpload && <button type="button" className="emr-btn" disabled={uploads.loading} onClick={() => setUploadOpen(true)}><i className="fa-solid fa-upload" /> Upload</button>}
         </div>
       </div>
 
-      {active && (
+      {active && systemAllowed && (
         <div className="emr-switch" role="tablist" aria-label="Report source">
           <button type="button" role="tab" aria-selected={view === 'uploaded'} className={view === 'uploaded' ? 'on' : ''} onClick={() => setView('uploaded')}>Uploaded report</button>
           <button type="button" role="tab" aria-selected={view === 'system'} className={view === 'system' ? 'on' : ''} onClick={() => setView('system')}>System report</button>
@@ -320,6 +339,8 @@ const ErcMonthlyReport = ({ readOnly = false }) => {
 
       {showUploaded ? (
         <UploadedReportView product={PRODUCT} data={{ ...uploads.data, canUpload }} notify={notify} onDelete={uploads.remove} />
+      ) : !systemAllowed ? (
+        <UploadedOnlyEmpty loading={uploads.loading || uploads.data.canViewSystem === null} monthLabel={monthLabel} />
       ) : (
       <>
 

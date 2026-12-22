@@ -101,8 +101,9 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
 
     // The IC count and its list are reported for ERC and Rail Pad
     const titleUpper = (title || '').toUpperCase();
-    const showIcCol = titleUpper.includes('ERC') || titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD');
-    const icProduct = titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD') ? 'Rail Pad' : 'ERC';
+    const showIcCol = titleUpper.includes('ERC') || titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD') || titleUpper.includes('SLEEPER');
+    const icProduct = titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD') ? 'Rail Pad'
+        : titleUpper.includes('SLEEPER') ? 'Sleeper' : 'ERC';
 
     if (!isOpen) return null;
 

@@ -16,7 +16,8 @@ import './PerformanceMatrixTheme.css';
 import FeedbackSection from './FeedbackSection';
 import UdmRejectionDashboard from './UdmRejectionDashboard';
 import SleeperSummary from './sleeper-board/SleeperSummary';
-import SleeperQuality from './sleeper-board/SleeperQuality';
+import SleeperProcessQuality from './sleeper-board/processQuality/SleeperProcessQuality';
+import ErcSupplierCharts from './erc-board/ErcSupplierCharts';
 import SleeperLifecycle from './sleeper-board/SleeperLifecycle';
 import SleeperMauReport from './sleeper-board/SleeperMauReport';
 import { computeAcceptedQty } from '../ProcessDefectSummaryCard';
@@ -27,6 +28,7 @@ import SleeperPerformance from './sleeper-board/SleeperPerformance';
 import SleeperQualityReport from './sleeper-board/SleeperQualityReport';
 import SleeperDefectBreakupReport from './sleeper-board/SleeperDefectBreakupReport';
 import SleeperProcessMauReport from './sleeper-board/SleeperProcessMauReport';
+import RailPadProcessMauReport from './railpad-board/RailPadProcessMauReport';
 import RailPadSummary from './railpad-board/RailPadSummary';
 import CountUp from '../common/CountUp';
 import LakhsValue from '../common/LakhsValue';
@@ -1473,13 +1475,7 @@ const ProfessionalCardSection = ({
 
                         case 'quality':
                             if (isSleeper) {
-                                return <SleeperQuality
-                                    fromDate={fromDate}
-                                    toDate={toDate}
-                                    setFromDate={setFromDate}
-                                    setToDate={setToDate}
-                                    refreshTick={refreshTick}
-                                />;
+                                return <SleeperProcessQuality refreshTick={refreshTick} />;
                             }
                             if (isRailPad) {
                                 return <RailPadProcessQuality
@@ -1865,7 +1861,9 @@ const ProfessionalCardSection = ({
                                             </div>
                                         </div>
                                     </div>
-                                    </>
+                                            <ErcSupplierCharts fromDate={fromDate} toDate={toDate}
+                                                manufacturers={chartFilterManufacturers || []} refreshTick={refreshTick} />
+                                        </>
                                     )}
                                 </div>
                             );
@@ -2007,6 +2005,7 @@ const ProfessionalCardSection = ({
                                                     case 'swp': return <RailPadSwpReport refreshTick={refreshTick} />;
                                                     case 'vwpqr': return <RailPadVwpqrReport refreshTick={refreshTick} />;
                                                     case 'qrp': return <RailPadQualityReport refreshTick={refreshTick} fromDate={fromDate} toDate={toDate} />;
+                                                    case 'mau_process': return <RailPadProcessMauReport fromDate={fromDate} toDate={toDate} />;
                                                     case 'ic_annexures': return <DownloadIcAnnexures selectedProduct="Rail Pad" fromDate={fromDate} toDate={toDate} />;
                                                     default: return <RailPadMprReport mprData={mprData} loading={mprLoading} />;
                                                 }

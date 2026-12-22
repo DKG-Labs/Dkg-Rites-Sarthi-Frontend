@@ -1138,7 +1138,9 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
     };
 
     return (
-        <form onSubmit={handleSubmit} className="user-form-professional" autoComplete="off">
+        <form onSubmit={handleSubmit} className="user-form-professional" autoComplete="off" aria-busy={isSubmitting}>
+            {/* While saving every field and button is locked (no edits, no repeat clicks) */}
+            <fieldset disabled={isSubmitting} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             {/* Hidden dummy inputs to prevent browser from autofilling "Admin" into the role search field */}
             <input type="text" name="prevent_autofill_user" style={{ position: 'absolute', opacity: 0, height: 0, width: 0, pointerEvents: 'none' }} tabIndex="-1" autoComplete="off" />
             <input type="password" name="prevent_autofill_pass" style={{ position: 'absolute', opacity: 0, height: 0, width: 0, pointerEvents: 'none' }} tabIndex="-1" autoComplete="off" />
@@ -2593,6 +2595,7 @@ export const UserForm = ({ user, roles = [], rolesLoading = false, existingUsers
                     )}
                 </button>
             </div>
+            </fieldset>
         </form>
     );
 };

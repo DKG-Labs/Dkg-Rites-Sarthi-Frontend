@@ -21,8 +21,7 @@ import ProcessDefectSummaryCard from '../ProcessDefectSummaryCard';
 import ManageIcDatesForm from './ManageIcDatesForm';
 import CancelTransaction from './CancelTransaction';
 import ChangeOfferedQty from './ChangeOfferedQty';
-import ErcMonthlyReport from '../ercMonthlyReport/ErcMonthlyReport';
-import SleeperMonthlyReport from '../railway-board/sleeper-board/SleeperMonthlyReport';
+import MonthlyReportByProduct from '../ercMonthlyReport/MonthlyReportByProduct';
 
 import TemporaryDpChange from './TemporaryDpChange';
 import EditVendorInventory from './EditVendorInventory';
@@ -30,20 +29,8 @@ import UpdateCaseLetter from './UpdateCaseLetter';
 import AdminCallMonitor from './AdminCallMonitor';
 import { USER_REGIONS } from './utils/mockData';
 
-/** Admin → Monthly Report: ERC / Sleeper switch, both view / download only. */
-const AdminMonthlyReport = () => {
-    const [product, setProduct] = React.useState('ERC');
-    return (
-        <div>
-            <div className="emr-switch" role="tablist" aria-label="Product" style={{ marginBottom: '12px' }}>
-                {['ERC', 'Sleeper'].map(p => (
-                    <button key={p} type="button" role="tab" aria-selected={product === p} className={product === p ? 'on' : ''} onClick={() => setProduct(p)}>{p}</button>
-                ))}
-            </div>
-            {product === 'ERC' ? <ErcMonthlyReport readOnly /> : <SleeperMonthlyReport readOnly />}
-        </div>
-    );
-};
+/** Admin → Monthly Report: ERC / Sleeper / Rail Pad switch, view / download only. */
+const AdminMonthlyReport = () => <MonthlyReportByProduct readOnly />;
 
 // Loaded only when the Mapping section is opened
 const MappingManagement = React.lazy(() => import('./mapping/MappingManagement'));
@@ -239,8 +226,10 @@ export const AdminDashboard = () => {
     };
 
     const handleSaveUser = async (formData) => {
+        if (isSubmittingUser) return; // ignore repeat clicks while a save is running
         setIsSubmittingUser(true);
         setFormError(null);
+        const started = Date.now();
         try {
             const currentUser = getStoredUser();
             const dataToSubmit = {
@@ -296,6 +285,9 @@ export const AdminDashboard = () => {
             // No snackbar here as well — it showed the same message twice.
             setFormError(userFriendlyMsg);
         } finally {
+            // Keep "Saving..." visible briefly even when the server answers at once, so the click is noticed
+            const wait = 600 - (Date.now() - started);
+            if (wait > 0) await new Promise(r => setTimeout(r, wait));
             setIsSubmittingUser(false);
         }
     };
@@ -981,7 +973,7 @@ export const AdminDashboard = () => {
             <Modal
                 isOpen={modalOpen}
                 title={modalTitle}
-                onClose={() => setModalOpen(false)}
+                onClose={() => { if (!isSubmittingUser) setModalOpen(false); }}
             >
                 {modalContent === 'user-form' && (
                     <UserForm

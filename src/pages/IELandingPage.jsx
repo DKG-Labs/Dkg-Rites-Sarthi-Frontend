@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { formatDate } from '../utils/helpers';
 import { MOCK_INSPECTION_CALLS } from '../data/mockData';
 import Tabs from '../components/Tabs';
@@ -10,6 +10,7 @@ import BillingStageTab from '../components/BillingStageTab';
 import PerformanceDashboard from '../components/PerformanceDashboard';
 import Modal from '../components/Modal';
 import Notification from '../components/Notification';
+import '../pages/RailwayBoardDashboardProfessional.css';
 import { scheduleInspection, rescheduleInspection, getScheduleByCallNo, validateScheduleLimit, MAX_CALLS_PER_DAY } from '../services/scheduleService';
 import { raiseBill, updateBillingStatus, approvePayment, BILLING_STATUS } from '../services/billingService';
 import { getStoredUser, getAuthHeaders } from '../services/authService';
@@ -24,6 +25,7 @@ import ProcessDefectSummaryCard from '../components/ProcessDefectSummaryCard';
 import ProcessIeFeedbackModule from './ProcessIeFeedbackModule/ProcessIeFeedbackModule';
 import RejectionScrappingCard from '../components/rejection-scrapping/RejectionScrappingCard';
 import { useInspection } from '../context/InspectionContext';
+const RailwayBoardDashboard = lazy(() => import('./RailwayBoardDashboard')); // Main IE "RB View" — loaded only when opened
 
 const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelectedCall, setContextSelectedCalls, setCurrentPage, initialTab = 'pending', setInspectionShift, setInspectionDate, setProcessShift }) => {
   const { completedCallsCache, setCompletedCallsCache } = useInspection();
@@ -48,6 +50,10 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
     return savedTab || initialTab;
   });
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  // Main IE "RB View": nav state reported by the embedded Railway Board dashboard
+  const [rbNav, setRbNav] = useState({ items: [], activeTab: null, activeReport: null });
+  const [rbNavRequest, setRbNavRequest] = useState(null);
+  const [rbReportsOpen, setRbReportsOpen] = useState(false);
   const [selectedCallLocal, setSelectedCallLocal] = useState(null);
   const [selectedCalls, setSelectedCalls] = useState([]);
   // Key to signal children to reset selection (increments when schedules/refresh happen)
@@ -276,6 +282,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
     { id: 'rejection-scrapping', label: 'Rejection & Disposal', description: 'Dispose rejected pieces' },
     ...(showDefectSummary ? [{ id: 'defect-summary', label: 'Process Defect Summary', description: 'Call-wise defect data' }] : []),
     { id: 'feedback-discrepancy', label: 'Process Inspection Feedback module', description: 'Manage discrepancies' },
+    ...(!isProcessIE ? [{ id: 'rb-view', label: 'RB View', description: 'Railway Board view' }] : []),
   ];
 
 
@@ -292,7 +299,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
 
   // Handle schedule button click (first time scheduling)
   // ── PASSIVE login block ──
-  // An IE logged in more than 500 m from their mapped unit (or whose location can't be verified)
+  // An IE logged in more than 1500 m from their mapped unit (or whose location can't be verified)
   // cannot start, reschedule or cancel calls. Same rule as the Railway Board Active/Passive pages.
   // Only Process IEs are checked; Main IEs are never blocked.
   const [loginMode, setLoginMode] = useState({ loading: isProcessIE && !isLocalDev, isPassive: false, info: null, error: null });
@@ -317,7 +324,7 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
 
   const passiveLoginMessage = (mode) => {
     const info = mode.info;
-    const radius = info?.activeRadiusMeters ?? 500;
+    const radius = info?.activeRadiusMeters ?? 1500;
     if (mode.error) return mode.error;
     if (info?.distanceMeters != null) {
       return `PASSIVE login: you are ${info.distanceMeters} m from your mapped unit${info.plantName ? ` (${info.plantName})` : ''}. Calls can be started, rescheduled or cancelled only within ${radius} m of the unit.`;
@@ -1143,6 +1150,45 @@ const IELandingPage = ({ onStartInspection, onStartMultipleInspections, setSelec
         const ieType = isProcessIE ? 'PROCESS_IE' : 'MAIN_IE';
         return <RejectionScrappingCard ieUserId={ieUserId} ieType={ieType} />;
       })()}
+
+      {/* RB View (Main IE) — mounted only while this tab is open, so its APIs run only then */}
+      {activeTab === 'rb-view' && !isProcessIE && (
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', marginTop: '12px' }}>
+          {/* RB View menu — same sections as SBU Head "RB View" */}
+          <div style={{ width: '250px', flexShrink: 0, background: '#ecfdf3', borderRadius: '10px', padding: '8px', position: 'sticky', top: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', fontWeight: 700, color: '#fff', background: '#166534', borderRadius: '8px', marginBottom: '6px' }}>
+              <i className="fa-solid fa-train"></i><span>RB View</span>
+            </div>
+            {rbNav.items.map((item) => {
+              const itemActive = rbNav.activeTab === item.tab;
+              return (
+                <div key={item.tab}>
+                  <div onClick={() => { setRbNavRequest({ tab: item.tab, seq: Date.now() }); if (item.children) setRbReportsOpen(itemActive ? !rbReportsOpen : true); }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', margin: '2px 0', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: itemActive ? '#fff' : '#14532d', background: itemActive ? '#15803d' : 'transparent' }}>
+                    <i className={`fa-solid ${item.icon}`} style={{ width: '14px', textAlign: 'center', fontSize: '11px' }}></i>
+                    <span style={{ flex: 1, lineHeight: 1.2 }}>{item.label}</span>
+                    {item.children && <i className={`fa-solid fa-xs ${rbReportsOpen ? 'fa-chevron-up' : 'fa-chevron-down'}`} style={{ opacity: 0.6 }}></i>}
+                  </div>
+                  {item.children && rbReportsOpen && item.children.map((ch) => {
+                    const chActive = ch.tab ? rbNav.activeTab === ch.tab : (rbNav.activeTab === 'reports' && rbNav.activeReport === ch.report);
+                    return (
+                      <div key={ch.tab || ch.report} onClick={() => setRbNavRequest({ ...(ch.tab ? { tab: ch.tab } : { report: ch.report }), seq: Date.now() })}
+                        style={{ padding: '6px 8px 6px 34px', fontSize: '12px', lineHeight: 1.2, cursor: 'pointer', borderRadius: '6px', color: chActive ? '#15803d' : '#14532d', fontWeight: chActive ? 700 : 500 }}>
+                        {ch.label}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+          <Suspense fallback={<div style={{ padding: '24px' }}>Loading Railway Board view...</div>}>
+            <RailwayBoardDashboard embedded navRequest={rbNavRequest} onNavStateChange={setRbNav} />
+          </Suspense>
+          </div>
+        </div>
+      )}
 
       {/* 6. Performance */}
       {activeTab === 'performance' && (

@@ -16,7 +16,8 @@ import './PerformanceMatrixTheme.css';
 import FeedbackSection from './FeedbackSection';
 import UdmRejectionDashboard from './UdmRejectionDashboard';
 import SleeperSummary from './sleeper-board/SleeperSummary';
-import SleeperQuality from './sleeper-board/SleeperQuality';
+import SleeperProcessQuality from './sleeper-board/processQuality/SleeperProcessQuality';
+import ErcSupplierCharts from './erc-board/ErcSupplierCharts';
 import SleeperLifecycle from './sleeper-board/SleeperLifecycle';
 import SleeperMauReport from './sleeper-board/SleeperMauReport';
 import { computeAcceptedQty } from '../ProcessDefectSummaryCard';
@@ -1474,13 +1475,7 @@ const ProfessionalCardSection = ({
 
                         case 'quality':
                             if (isSleeper) {
-                                return <SleeperQuality
-                                    fromDate={fromDate}
-                                    toDate={toDate}
-                                    setFromDate={setFromDate}
-                                    setToDate={setToDate}
-                                    refreshTick={refreshTick}
-                                />;
+                                return <SleeperProcessQuality refreshTick={refreshTick} />;
                             }
                             if (isRailPad) {
                                 return <RailPadProcessQuality
@@ -1866,6 +1861,8 @@ const ProfessionalCardSection = ({
                                                     </div>
                                                 </div>
                                             </div>
+                                            <ErcSupplierCharts fromDate={fromDate} toDate={toDate}
+                                                manufacturers={chartFilterManufacturers || []} refreshTick={refreshTick} />
                                         </>
                                     )}
                                 </div>

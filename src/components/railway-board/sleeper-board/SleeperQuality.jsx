@@ -8,23 +8,29 @@ import './SleeperSummary.css'; // Reusing some base styles
 
 let cachedSleeperQuality_Defect = null;
 let cachedSleeperQuality_Pareto = null;
-let lastRefreshTick_SleeperQuality = -1;
+let cachedSleeperQuality_Key = null; // dates + refresh tick the cache was loaded for
 
-const SleeperQuality = ({ qualityData, refreshTick }) => {
-    const [fromDate, setFromDate] = useState(() => {
+/** startDate / endDate (optional): dates given by the parent; its own date bar is then hidden. */
+const SleeperQuality = ({ qualityData, refreshTick, startDate, endDate }) => {
+    const external = Boolean(startDate && endDate);
+    const [ownFromDate, setFromDate] = useState(() => {
         const d = new Date();
         d.setMonth(d.getMonth() - 2);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
     });
-    const [toDate, setToDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const [ownToDate, setToDate] = useState(() => new Date().toISOString().split('T')[0]);
+    const fromDate = external ? startDate : ownFromDate;
+    const toDate = external ? endDate : ownToDate;
     const [defectData, setDefectData] = useState([]);
     const [paretoApiData, setParetoApiData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [paretoLoading, setParetoLoading] = useState(false);
 
     useEffect(() => {
+        const cacheKey = `${fromDate}|${toDate}|${refreshTick}`;
+        const cacheHit = cachedSleeperQuality_Key === cacheKey;
         const fetchDefectData = async () => {
-            if (cachedSleeperQuality_Defect && lastRefreshTick_SleeperQuality === refreshTick) {
+            if (cachedSleeperQuality_Defect && cacheHit) {
                 setDefectData(cachedSleeperQuality_Defect);
                 return;
             }
@@ -43,7 +49,7 @@ const SleeperQuality = ({ qualityData, refreshTick }) => {
         };
 
         const fetchParetoData = async () => {
-            if (cachedSleeperQuality_Pareto && lastRefreshTick_SleeperQuality === refreshTick) {
+            if (cachedSleeperQuality_Pareto && cacheHit) {
                 setParetoApiData(cachedSleeperQuality_Pareto);
                 return;
             }
@@ -61,10 +67,7 @@ const SleeperQuality = ({ qualityData, refreshTick }) => {
             }
         };
 
-        // If refreshTick changed, ensure we update lastRefreshTick
-        if (lastRefreshTick_SleeperQuality !== refreshTick) {
-            lastRefreshTick_SleeperQuality = refreshTick;
-        }
+        cachedSleeperQuality_Key = cacheKey;
 
         fetchDefectData();
         fetchParetoData();
@@ -124,8 +127,8 @@ const SleeperQuality = ({ qualityData, refreshTick }) => {
 
     return (
         <div className="sleeper-summary-container fade-in">
-            {/* Date Range Section */}
-            <div className="date-range-bar mb" style={{
+            {/* Date Range Section (hidden when the parent gives the dates) */}
+            {!external && <div className="date-range-bar mb" style={{
                 background: '#fff',
                 padding: '12px 24px',
                 borderRadius: '12px',
@@ -220,7 +223,7 @@ const SleeperQuality = ({ qualityData, refreshTick }) => {
                         Refresh
                     </button>
                 </div>
-            </div>
+            </div>}
             <div className="g2-charts mb">
                 {/* Defect Distribution Pie Chart */}
                 <div className="prof-card">

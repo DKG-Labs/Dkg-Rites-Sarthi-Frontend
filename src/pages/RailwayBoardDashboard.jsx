@@ -81,6 +81,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
 
     // CM Module state
     const [isCmDropdownOpen, setIsCmDropdownOpen] = useState(false);
+    const [isRbViewOpen, setIsRbViewOpen] = useState(false); // RITES Management: RB View submenu inside Controlling Manager
     const [cmActiveTab, setCmActiveTab] = useState('Dashboard');
     const [cmReportsMenuOpen, setCmReportsMenuOpen] = useState(false);
     const [cmCallMenuOpen, setCmCallMenuOpen] = useState(false);
@@ -865,6 +866,32 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                                                 <div className={`report-link ${activeMainCard === 'cm-module' && cmActiveTab === 'Call Monitoring' && cmActiveCallFilter === 'ic_pending' ? 'active' : ''}`} onClick={() => { setActiveMainCard('cm-module'); setCmActiveTab('Call Monitoring'); setCmActiveCallFilter('ic_pending'); }} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}><i className="fa-solid fa-file-invoice" style={{ marginRight: '6px' }}></i>IC Issuance Pending</div>
                                                 <div className={`report-link ${activeMainCard === 'cm-module' && cmActiveTab === 'Call Monitoring' && cmActiveCallFilter === 'completed' ? 'active' : ''}`} onClick={() => { setActiveMainCard('cm-module'); setCmActiveTab('Call Monitoring'); setCmActiveCallFilter('completed'); }} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}><i className="fa-solid fa-circle-check" style={{ marginRight: '6px' }}></i>Completed Calls</div>
                                                 <div className={`report-link ${activeMainCard === 'cm-module' && cmActiveTab === 'Call Monitoring' && cmActiveCallFilter === 'overdue' ? 'active' : ''}`} onClick={() => { setActiveMainCard('cm-module'); setCmActiveTab('Call Monitoring'); setCmActiveCallFilter('overdue'); }} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}><i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '6px' }}></i>Overdue Calls</div>
+                                            </div>
+                                        )}
+
+                                        {/* RB View — all Railway Board sections (same menu as SBU Head RB View) */}
+                                        <div className={`report-link ${activeMainCard !== 'cm-module' && isRbViewOpen ? 'active' : ''}`}
+                                            onClick={() => { setIsRbViewOpen(!isRbViewOpen); setCmCallMenuOpen(false); setCmIeMenuOpen(false); setCmReportsMenuOpen(false); }}
+                                            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '15px' }}>
+                                            <div><i className="fa-solid fa-train" style={{ marginRight: '8px' }}></i>RB View</div>
+                                            <i className={`fa-solid fa-chevron-${isRbViewOpen ? 'up' : 'down'}`} style={{ fontSize: '10px', opacity: 0.6 }}></i>
+                                        </div>
+                                        {isRbViewOpen && (
+                                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                {rbNavItems.map((item) => (
+                                                    <React.Fragment key={item.tab}>
+                                                        <div className={`report-link ${activeMainCard === item.tab ? 'active' : ''}`} onClick={() => handleSwitchTab(item.tab)}
+                                                            style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                            <div><i className={`fa-solid ${item.icon}`} style={{ marginRight: '6px' }}></i>{item.label}</div>
+                                                            {item.children && <i className={`fa-solid fa-chevron-${reportSubmenuOpen ? 'up' : 'down'}`} style={{ fontSize: '10px', opacity: 0.6 }}></i>}
+                                                        </div>
+                                                        {item.children && reportSubmenuOpen && item.children.map((ch) => ch.tab ? (
+                                                            <div key={ch.tab} className={`report-link ${activeMainCard === ch.tab ? 'active' : ''}`} onClick={() => handleSwitchTab(ch.tab)} style={{ padding: '5px 8px', paddingLeft: '46px', fontSize: '13px' }}>{ch.label}</div>
+                                                        ) : (
+                                                            <div key={ch.report} className={`report-link ${activeReport === ch.report && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink(ch.report)} style={{ padding: '5px 8px', paddingLeft: '46px', fontSize: '13px' }}>{ch.label}</div>
+                                                        ))}
+                                                    </React.Fragment>
+                                                ))}
                                             </div>
                                         )}
 

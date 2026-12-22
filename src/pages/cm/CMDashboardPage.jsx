@@ -1629,7 +1629,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       String(c?.cmName || '').split(',').map((s) => s.trim()).filter(Boolean).some((cm) => selCmKeys.has(cmKey(cm))));
 
     const ieMap = new Map();
-    const onlyMapped = isCmOnlyRole && mappedIeCodes instanceof Set;
+    // Only my mapped IEs while just my own CM is selected; picking other CMs shows their IEs too
+    const myCmKey = cmKey(String(localStorage.getItem('employeeCode') || '').trim());
+    const onlyMapped = isCmOnlyRole && mappedIeCodes instanceof Set && ieSelectedCMs.every((cm) => cmKey(cm) === myCmKey);
     afterCm.forEach((list) => list.forEach((c) => String(c?.ieName || '').split(',').forEach((entry) => {
       const parsed = parsePersonEntry(entry);
       if (!parsed || ieMap.has(parsed.key)) return;
@@ -3118,8 +3120,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
               )}
             </div>
 
-            {/* RB View (SBU Head only) — replaces Vendor Quality Monitoring; shows the complete Railway Board view */}
-            {isSbuHead && (
+            {/* RB View (SBU Head & CM) — shows the complete Railway Board view; loads only when opened */}
+            {(isSbuHead || isCmOnlyRole) && (
               <div className="cm-menu-group">
                 <div
                   className={`cm-menu-item ${activeTab === 'RB View' ? 'active' : ''}`}
@@ -5141,7 +5143,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
           )}
 
           {/* RB View (SBU Head) — reuses the full Railway Board dashboard so anything new added there appears here automatically */}
-          {activeTab === 'RB View' && isSbuHead && (
+          {activeTab === 'RB View' && (isSbuHead || isCmOnlyRole) && (
             <div className="cm-rb-view">
               <Suspense fallback={<div style={{ padding: '24px' }}>Loading Railway Board view...</div>}>
                 <RailwayBoardDashboard embedded navRequest={rbNavRequest} onNavStateChange={setRbNav} />

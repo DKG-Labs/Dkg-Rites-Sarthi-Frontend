@@ -322,9 +322,17 @@ export const extractVendorName = (vendor) => {
   }
 
   // 3. Cut off at explicit facility / location labels like WORKS:, FACTORY:, PLANT:, REGD OFFICE:, ADDRESS:
-  const labelMatch = str.match(/\b(WORKS|FACTORY|PLANT|REGD\.?\s*OFFICE|OFFICE|ADDRESS|UNIT\s*[-–:]|UNIT\s*NO)\s*[:–-]/i);
+  // WORKS / FACTORY / PLANT are a label only with a colon ("WORKS: ..."): with a dash they are part of the
+  // company name ("B G SLEEPER WORKS-HANUMANGARH" must stay "B G SLEEPER WORKS").
+  const labelMatch = str.match(/\b(?:(?:WORKS|FACTORY|PLANT)\s*:|(?:REGD\.?\s*OFFICE|OFFICE|ADDRESS|UNIT\s*[-–:]|UNIT\s*NO)\s*[:–-])/i);
   if (labelMatch && labelMatch.index > 3) {
     str = str.substring(0, labelMatch.index).trim();
+  }
+
+  // "B G SLEEPER WORKS-HANUMANGARH" -> "B G SLEEPER WORKS": a dash right after WORKS / FACTORY / PLANT starts the place name
+  const placeAfter = str.match(/^(.*?\b(?:WORKS|FACTORY|PLANT))\s*[-–]\s*\S/i);
+  if (placeAfter && placeAfter[1].trim().length > 3) {
+    str = placeAfter[1].trim();
   }
 
   // 4. If string contains company legal entity suffixes followed by punctuation/spaces and address

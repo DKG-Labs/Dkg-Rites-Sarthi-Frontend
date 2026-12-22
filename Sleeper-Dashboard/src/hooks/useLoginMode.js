@@ -3,7 +3,7 @@ import { apiService } from '../services/api';
 
 /**
  * The logged-in IE's login mode (same rule as the Railway Board Active/Passive Login pages):
- * ACTIVE = logged in within 500 m of a mapped plant, PASSIVE = further away or not measurable.
+ * ACTIVE = logged in within 1500 m of a mapped plant, PASSIVE = further away or not measurable.
  * A PASSIVE IE cannot start shift duty.
  *
  * Returns { loading, error, isPassive, info }.
@@ -35,7 +35,7 @@ const useLoginMode = (enabledProp = true) => {
 
 /** Human-readable reason shown to a PASSIVE IE. */
 export const passiveMessage = (info) => {
-    const radius = info?.activeRadiusMeters ?? 500;
+    const radius = info?.activeRadiusMeters ?? 1500;
     if (info?.distanceMeters != null) {
         return `You are logged in ${info.distanceMeters} m from your mapped plant${info.plantName ? ` (${info.plantName})` : ''}. Duty can only be started within ${radius} m of the plant.`;
     }

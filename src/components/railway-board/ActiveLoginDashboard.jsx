@@ -56,7 +56,7 @@ const typeBadge = t => {
     return <span style={{ background: bg, color: col, padding: '2px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 700 }}>{t}</span>;
 };
 
-// ACTIVE = logged in within 500 m of the mapped plant; PASSIVE = further away, or not measurable
+// ACTIVE = logged in within 1500 m of the mapped plant; PASSIVE = further away, or not measurable
 const MODE_BADGE = {
     ACTIVE: { background: '#dcfce7', color: '#166534' },
     PASSIVE: { background: '#fee2e2', color: '#b91c1c' },
@@ -353,8 +353,8 @@ export default function ActiveLoginDashboard({ mode = 'ACTIVE' }) {
                     {label} Login ({total})
                     <span style={{ display: 'block', fontSize: '12px', fontWeight: 400, color: '#6b7280', marginTop: '4px' }}>
                         {isPassive
-                            ? 'Logged in more than 500 m from the mapped plant, or the distance could not be measured'
-                            : 'Logged in within 500 m of the mapped plant'}
+                            ? 'Logged in more than 1500 m from the mapped plant, or the distance could not be measured'
+                            : 'Logged in within 1500 m of the mapped plant'}
                     </span>
                 </h2>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>

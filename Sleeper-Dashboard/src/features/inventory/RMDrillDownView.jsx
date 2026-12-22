@@ -52,8 +52,8 @@ const RMDrillDownView = ({ rmCategory, onBack }) => {
                         hideHeader={true}
                     />
                 )}
-                {activeTab === 'consumption' && <RMConsumptionVerification rmCategory={rmCategory} />}
-                {activeTab === 'register' && <RMInventoryRegister rmCategory={rmCategory} />}
+                {activeTab === 'consumption' && <RMConsumptionVerification key={rmCategory.id} rmCategory={rmCategory} />}
+                {activeTab === 'register' && <RMInventoryRegister key={rmCategory.id} rmCategory={rmCategory} />}
             </div>
         </div>
     );

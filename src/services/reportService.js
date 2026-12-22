@@ -1381,6 +1381,8 @@ const reportService = {
     // Railway Board → Rail Pad → Process Inspection Quality (plant + UOM rows, popups)
     getRailPadProcessQuality: (params) => fetchRailPadProcessQuality('', params),
     getRailPadProcessQualityMonthWise: (params) => fetchRailPadProcessQuality('/month-wise', params),
+    // Reports → Monthly Analysis of Process Inspection (Nos; FY + period; qty under process)
+    getRailPadProcessMonthlyAnalysis: (params) => fetchRailPadProcessQuality('/monthly-analysis', params),
     getRailPadProcessQualityPoDetails: (params) => fetchRailPadProcessQuality('/po-details', params),
     getRailPadProcessQualityOpenCalls: (params) => fetchRailPadProcessQuality('/open-calls', params)
 };

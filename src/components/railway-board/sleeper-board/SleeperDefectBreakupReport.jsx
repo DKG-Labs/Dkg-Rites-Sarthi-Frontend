@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import reportService from '../../../services/reportService';
+import FormulaTip from '../../common/FormulaTip';
 import './SleeperSummary.css';
 
 /**
@@ -9,7 +10,7 @@ import './SleeperSummary.css';
  * rejected sleepers are broken up by reason. Plants are grouped by zone with a zone total, then a grand total.
  */
 
-const DEFECT_COLS = [
+export const DEFECT_COLS = [
     { key: 'dimensionToeGauge', label: 'Dimension/ Toe Gauge' },
     { key: 'endDamageCrack', label: 'End damage/ crack' },
     { key: 'honeycombSurface', label: 'Honey combing/ Surface defect' },
@@ -180,6 +181,7 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
                 </div>
             </div>
 
+            <FormulaTip />
             <div className="table-responsive prof-card sleeper-mau-scroll">
                 {loading ? (
                     <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: '600' }}>Fetching defect breakup...</div>
@@ -196,12 +198,12 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
                                 <th colSpan={DEFECT_COLS.length} style={grpTh}>REASON OF REJECTION</th>
                             </tr>
                             <tr>
-                                <th className="text-right" style={{ borderLeft: '2px solid rgba(255,255,255,0.5)' }}>INSPECTED (NOS.)</th>
-                                <th className="text-right">ACCEPTANCE (NOS.)</th>
-                                <th className="text-right">REJECTION (NOS.)</th>
-                                <th className="text-right">% REJECTION</th>
+                                <th className="text-right" data-tip="Σ inspected qty of final ICs closed in the period" style={{ borderLeft: '2px solid rgba(255,255,255,0.5)' }}>INSPECTED (NOS.)</th>
+                                <th className="text-right" data-tip="Σ accepted qty of final ICs closed in the period">ACCEPTANCE (NOS.)</th>
+                                <th className="text-right" data-tip="Σ rejected qty of final ICs closed in the period">REJECTION (NOS.)</th>
+                                <th className="text-right" data-tip="Rejection ÷ Inspected × 100">% REJECTION</th>
                                 {DEFECT_COLS.map((c, i) => (
-                                    <th key={c.key} className="text-center" style={{ whiteSpace: 'normal', minWidth: '78px', ...(i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : {}) }}>
+                                    <th key={c.key} data-tip={`Σ rejected sleepers with reason "${c.label}" in ICs closed in the period`} className="text-center" style={{ whiteSpace: 'normal', minWidth: '78px', ...(i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : {}) }}>
                                         {c.label.toUpperCase()}
                                     </th>
                                 ))}

@@ -27,6 +27,7 @@ import SleeperPerformance from './sleeper-board/SleeperPerformance';
 import SleeperQualityReport from './sleeper-board/SleeperQualityReport';
 import SleeperDefectBreakupReport from './sleeper-board/SleeperDefectBreakupReport';
 import SleeperProcessMauReport from './sleeper-board/SleeperProcessMauReport';
+import RailPadProcessMauReport from './railpad-board/RailPadProcessMauReport';
 import RailPadSummary from './railpad-board/RailPadSummary';
 import CountUp from '../common/CountUp';
 import LakhsValue from '../common/LakhsValue';
@@ -2007,6 +2008,7 @@ const ProfessionalCardSection = ({
                                                     case 'swp': return <RailPadSwpReport refreshTick={refreshTick} />;
                                                     case 'vwpqr': return <RailPadVwpqrReport refreshTick={refreshTick} />;
                                                     case 'qrp': return <RailPadQualityReport refreshTick={refreshTick} fromDate={fromDate} toDate={toDate} />;
+                                                    case 'mau_process': return <RailPadProcessMauReport fromDate={fromDate} toDate={toDate} />;
                                                     case 'ic_annexures': return <DownloadIcAnnexures selectedProduct="Rail Pad" fromDate={fromDate} toDate={toDate} />;
                                                     default: return <RailPadMprReport mprData={mprData} loading={mprLoading} />;
                                                 }

@@ -5,26 +5,27 @@
 
 const pct = (rej, insp) => (insp > 0 ? (rej * 100) / insp : 0);
 
+// tip = formula shown when hovering the column header
 export const PLANT_COLUMNS = [
   { key: 'manufacturer', label: 'Name of ERC Plant / Unit', value: r => r.manufacturer || '-' },
   { key: 'rio', label: 'RIO', value: r => r.rio || '-' },
-  { key: 'fyInspected', label: 'FY Inspected (Nos.)', group: 'fy', fmt: 'num', value: r => r.fyInspected || 0 },
-  { key: 'fyAccepted', label: 'FY Accepted (Nos.)', group: 'fy', fmt: 'num', value: r => r.fyAccepted || 0 },
-  { key: 'fyRejected', label: 'FY Rejected (Nos.)', group: 'fy', fmt: 'num', value: r => r.fyRejected || 0 },
-  { key: 'fyRejectionPct', label: 'FY % Rejection', group: 'fy', fmt: 'pct', value: r => pct(r.fyRejected || 0, r.fyInspected || 0) },
-  { key: 'processInspected', label: 'Month Inspected (Nos.)', group: 'month', fmt: 'num', value: r => r.processInspected || 0 },
-  { key: 'processAccepted', label: 'Month Accepted (Nos.)', group: 'month', fmt: 'num', value: r => r.processAccepted || 0 },
-  { key: 'processRejectedQty', label: 'Month Rejected (Nos.)', group: 'month', fmt: 'num', value: r => r.processRejectedQty || 0 },
-  { key: 'processRejectionPct', label: 'Month % Rejection', group: 'month', fmt: 'pct', value: r => pct(r.processRejectedQty || 0, r.processInspected || 0) },
-  { key: 'qtyUnderProcess', label: 'Qty under Process (Nos.)', fmt: 'num', value: r => r.qtyUnderProcess || 0 },
+  { key: 'fyInspected', label: 'FY Inspected (Nos.)', tip: 'FY Accepted + FY Rejected (process ICs from 1 April to month end)', group: 'fy', fmt: 'num', value: r => r.fyInspected || 0 },
+  { key: 'fyAccepted', label: 'FY Accepted (Nos.)', tip: 'Σ tempering accepted qty of process ICs, 1 April → month end', group: 'fy', fmt: 'num', value: r => r.fyAccepted || 0 },
+  { key: 'fyRejected', label: 'FY Rejected (Nos.)', tip: 'Σ process rejected qty of process ICs, 1 April → month end', group: 'fy', fmt: 'num', value: r => r.fyRejected || 0 },
+  { key: 'fyRejectionPct', label: 'FY % Rejection', tip: 'FY Rejected ÷ FY Inspected × 100', group: 'fy', fmt: 'pct', value: r => pct(r.fyRejected || 0, r.fyInspected || 0) },
+  { key: 'processInspected', label: 'Month Inspected (Nos.)', tip: 'Month Accepted + Month Rejected (process ICs of the month)', group: 'month', fmt: 'num', value: r => r.processInspected || 0 },
+  { key: 'processAccepted', label: 'Month Accepted (Nos.)', tip: 'Σ tempering accepted qty of process ICs issued in the month', group: 'month', fmt: 'num', value: r => r.processAccepted || 0 },
+  { key: 'processRejectedQty', label: 'Month Rejected (Nos.)', tip: 'Σ process rejected qty of process ICs issued in the month', group: 'month', fmt: 'num', value: r => r.processRejectedQty || 0 },
+  { key: 'processRejectionPct', label: 'Month % Rejection', tip: 'Month Rejected ÷ Month Inspected × 100', group: 'month', fmt: 'pct', value: r => pct(r.processRejectedQty || 0, r.processInspected || 0) },
+  { key: 'qtyUnderProcess', label: 'Qty under Process (Nos.)', tip: 'Tempering accepted of all live process calls − tempering accepted of calls whose IC is issued (as on month end / today), min 0', fmt: 'num', value: r => r.qtyUnderProcess || 0 },
 ];
 
 export const DEFECT_COLUMNS = [
   { key: 'manufacturer', label: 'Name of ERC Plant / Unit', value: r => r.manufacturer || '-' },
-  { key: 'inspected', label: 'Inspected (Nos.)', fmt: 'num', value: r => r.inspected || 0 },
-  { key: 'accepted', label: 'Accepted (Nos.)', fmt: 'num', value: r => r.accepted || 0 },
-  { key: 'rejected', label: 'Rejected (Nos.)', fmt: 'num', value: r => r.rejected || 0 },
-  { key: 'rejectionPct', label: '% Rejection', fmt: 'pct', value: r => r.rejectionPct || 0 },
+  { key: 'inspected', label: 'Inspected (Nos.)', tip: 'Σ qty inspected in process inspection of the month', fmt: 'num', value: r => r.inspected || 0 },
+  { key: 'accepted', label: 'Accepted (Nos.)', tip: 'Inspected − Rejected', fmt: 'num', value: r => r.accepted || 0 },
+  { key: 'rejected', label: 'Rejected (Nos.)', tip: 'Σ process rejections of the month (all reasons)', fmt: 'num', value: r => r.rejected || 0 },
+  { key: 'rejectionPct', label: '% Rejection', tip: 'Rejected ÷ Inspected × 100', fmt: 'pct', value: r => r.rejectionPct || 0 },
   { key: 'rodDia', label: 'Rod Dia.', fmt: 'num', defect: true, value: r => r.rodDia || 0 },
   { key: 'cutBarLength', label: 'Length of cut bars', fmt: 'num', defect: true, value: r => r.cutBarLength || 0 },
   { key: 'shearedEdges', label: 'Sheared edges deformed / damaged', fmt: 'num', defect: true, value: r => r.shearedEdges || 0 },

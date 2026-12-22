@@ -134,6 +134,69 @@ const barChart = (doc, title, axisLabel, data, color, fmt) => {
   doc.line(left, bottom, right, bottom);
 };
 
+/**
+ * Generic monthly report export (used by Rail Pad), same look as the ERC one.
+ * sections: { title, sheet, columns, rows, total?, fontSize? } for tables,
+ *           { title, sheet, chart: { axis, data, color, fmt, nameLabel, valueLabel, valueFmt } } for Top 10 charts.
+ */
+export const exportReportExcel = async ({ fileName, sections }) => {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'SARTHI';
+  sections.forEach(s => {
+    if (s.chart) {
+      addSheet(wb, s.sheet, s.title, [
+        { key: 'name', label: s.chart.nameLabel, value: r => r.name },
+        { key: 'value', label: s.chart.valueLabel, fmt: s.chart.valueFmt, value: r => r.value },
+      ], s.chart.data);
+    } else {
+      addSheet(wb, s.sheet, s.title, s.columns, s.rows, s.total);
+    }
+  });
+  const buf = await wb.xlsx.writeBuffer();
+  download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${fileName}.xlsx`);
+};
+
+export const exportReportPdf = ({ heading, fileName, sections }) => {
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+  const green = [22, 101, 52];
+  doc.setFontSize(18);
+  doc.setTextColor(...green);
+  doc.text(heading, 32, 40);
+  doc.setFontSize(10);
+  doc.setTextColor(90);
+  doc.text(`Generated from SARTHI on ${new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}`, 32, 58);
+  sections.forEach(s => {
+    if (s.chart) {
+      barChart(doc, s.title, s.chart.axis, s.chart.data, s.chart.color, s.chart.fmt);
+      return;
+    }
+    doc.addPage();
+    doc.setFontSize(13);
+    doc.setTextColor(...green);
+    doc.text(s.title, 32, 36);
+    const all = s.total ? [...s.rows, s.total] : s.rows;
+    autoTable(doc, {
+      startY: 48,
+      head: [['S.No.', ...s.columns.map(c => c.label)]],
+      body: all.length
+        ? all.map((r, i) => [s.total && i === all.length - 1 ? '' : i + 1, ...s.columns.map(c => fmtCell(c, r))])
+        : [[{ content: 'No data in this month', colSpan: s.columns.length + 1, styles: { halign: 'center' } }]],
+      styles: { fontSize: s.fontSize || 7, cellPadding: 3, lineColor: [183, 215, 194], lineWidth: 0.4, overflow: 'linebreak' },
+      headStyles: { fillColor: [230, 244, 234], textColor: [20, 83, 45], fontStyle: 'bold', valign: 'middle', halign: 'center' },
+      // Text columns left-aligned; the plant name column (last text column) gets the wide fixed width
+      columnStyles: Object.fromEntries(s.columns.map((c, i) => [i + 1, c.fmt ? {} : {
+        halign: 'left', ...(i === s.columns.filter(x => !x.fmt).length - 1 ? { cellWidth: 130 } : {}),
+      }])),
+      bodyStyles: { halign: 'right', valign: 'middle' },
+      didParseCell: (d) => {
+        if (s.total && d.section === 'body' && d.row.index === all.length - 1) d.cell.styles.fontStyle = 'bold';
+      },
+      margin: { left: 32, right: 32 },
+    });
+  });
+  doc.save(`${fileName}.pdf`);
+};
+
 export const exportMonthlyPdf = ({ monthLabel, month, plants, defects }) => {
   const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
   const green = [22, 101, 52];

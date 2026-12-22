@@ -47,7 +47,8 @@ const DiversionProductSwitch = ({ mode, ErcView }) => {
   );
 };
 const CertificateStorageManager = lazy(() => import('../../components/admin-dashboard/CertificateStorageManager'));
-const ErcMonthlyReport = lazy(() => import('../../components/ercMonthlyReport/ErcMonthlyReport'));
+// Monthly Report with ERC / Sleeper / Rail Pad switch (CM, SBU Head, RITES Management on this page)
+const MonthlyReportByProduct = lazy(() => import('../../components/ercMonthlyReport/MonthlyReportByProduct'));
 const ProductionStatusPanel = lazy(() => import('../../components/productionStatus/ProductionStatusPanel'));
 
 /** Employee-code part of a CM label: "11055 - T VIJAY SHANKAR" or "T Vijay Shankar - 11055" -> "11055". */
@@ -5309,7 +5310,7 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
             </div>
           )}
 
-          {activeTab === 'Monthly Report' && <ErcMonthlyReport readOnly />}
+          {activeTab === 'Monthly Report' && <MonthlyReportByProduct readOnly />}
 
           {activeTab === 'Production Status' && <ProductionStatusPanel />}
 

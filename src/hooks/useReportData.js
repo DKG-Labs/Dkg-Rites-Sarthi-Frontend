@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { currentUserKey } from '../utils/requestCache';
+import { clearMonthlyReportCache } from '../components/ercMonthlyReport/monthlyReportCache';
 
 const globalReportCache = new Map();
 const REPORT_CACHE_TTL_MS = 5 * 60 * 1000; // entries older than this are refetched
@@ -15,6 +16,7 @@ const isFresh = (entry) => entry && (!entry.cachedAt || Date.now() - entry.cache
 
 export const clearGlobalReportCache = () => {
     globalReportCache.clear();
+    clearMonthlyReportCache(); // "Refresh Data" also reloads the monthly report data
 };
 
 /**

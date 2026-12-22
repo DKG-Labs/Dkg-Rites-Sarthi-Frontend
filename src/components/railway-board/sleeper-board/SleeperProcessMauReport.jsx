@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import reportService from '../../../services/reportService';
+import FormulaTip from '../../common/FormulaTip';
 import './SleeperSummary.css';
 
 /**
@@ -11,12 +12,14 @@ import './SleeperSummary.css';
  */
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// tip = formula on header hover
 const COLS = [
-    { key: 'Inspected', label: 'Inspected (Nos.)' },
-    { key: 'Acceptance', label: 'Acceptance (Nos.)' },
-    { key: 'Rejection', label: 'Rejection (Nos.)' },
-    { key: 'RejectionPercentage', label: '% Rejection' },
+    { key: 'Inspected', label: 'Inspected (Nos.)', tip: 'Σ sleepers on the benches / gangs inspected at demoulding' },
+    { key: 'Acceptance', label: 'Acceptance (Nos.)', tip: 'Inspected − Rejection' },
+    { key: 'Rejection', label: 'Rejection (Nos.)', tip: 'Σ demoulding rejections' },
+    { key: 'RejectionPercentage', label: '% Rejection', tip: 'Rejection ÷ Inspected × 100' },
 ];
+const WINDOW_TIP = { fy: 'Demoulding inspections from 1 April up to the period end', month: 'Demoulding inspections in the selected period' };
 
 const formatDisplayName = (name) => (name ? name.replace(/:[0-9]+\//g, '').replace(/:[0-9]+/g, '') : '');
 const fmtNum = (v) => (v === undefined || v === null ? '-' : Number(v).toLocaleString('en-IN'));
@@ -182,6 +185,7 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
                 </div>
             </div>
 
+            <FormulaTip />
             <div className="table-responsive prof-card sleeper-mau-scroll">
                 {loading ? (
                     <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: '600' }}>Fetching process inspection data...</div>
@@ -194,12 +198,12 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
                                 <th rowSpan={2}>S.NO.</th>
                                 <th rowSpan={2}>ZONAL RLY</th>
                                 <th rowSpan={2} className="mau-plant">PSC SLEEPER PLANT</th>
-                                <th colSpan={4} style={grpTh}>{fyLabel.toUpperCase()}</th>
-                                <th colSpan={4} style={grpTh}>{periodLabel.toUpperCase()}</th>
+                                <th colSpan={4} style={grpTh} data-tip={WINDOW_TIP.fy}>{fyLabel.toUpperCase()}</th>
+                                <th colSpan={4} style={grpTh} data-tip={WINDOW_TIP.month}>{periodLabel.toUpperCase()}</th>
                             </tr>
                             <tr>
                                 {['fy', 'month'].flatMap(p => COLS.map((c, i) => (
-                                    <th key={`${p}${c.key}`} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
+                                    <th key={`${p}${c.key}`} data-tip={`${c.tip} (${WINDOW_TIP[p].toLowerCase()})`} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
                                         {c.label.toUpperCase()}
                                     </th>
                                 )))}

@@ -1240,16 +1240,15 @@ const AttendingCallDashboard = ({ mode }) => {
                             <table className="calls-table-modern">
                                 <thead>
                                     <tr>
-                                        <th>CALL NO.</th>
-                                        <th>PO & PO SR. NO.</th>
-                                        <th>IBS CASE NUMBER</th>
+                                        <th>CALL NO. & DATE</th>
                                         <th>VENDOR NAME</th>
-                                        <th>SLEEPER TYPE</th>
+                                        <th>PO NO.</th>
+                                        <th>IBS CASE NUMBER</th>
+                                        <th>CALL DETAILS</th>
+                                        <th>QUANTITY OFFERED</th>
+                                        <th>CALL DETAILS</th>
+                                        <th>DESIRED DATE OF INSPECTION / SCHEDULED DATE</th>
                                         <th>PLANT ID</th>
-                                        <th>CALL DATE</th>
-                                        <th>DESIRED INSPECTION DATE</th>
-                                        <th>OFFERED QUANTITY</th>
-                                        <th>SCHEDULE DATE</th>
                                         <th>STATUS</th>
                                         <th>ACTIONS</th>
                                     </tr>
@@ -1257,7 +1256,7 @@ const AttendingCallDashboard = ({ mode }) => {
                                 <tbody>
                                     {isLoading ? (
                                         <tr>
-                                            <td colSpan="12" style={{ textAlign: 'center', padding: '14px' }}>Loading pending calls...</td>
+                                            <td colSpan="11" style={{ textAlign: 'center', padding: '14px' }}>Loading pending calls...</td>
                                         </tr>
                                     ) : pendingCalls.filter(c => {
                                         const q = (searchTerm || '').toLowerCase();
@@ -1271,7 +1270,7 @@ const AttendingCallDashboard = ({ mode }) => {
                                                (c.rlyPoSrNo?.toLowerCase() || '').includes(q);
                                     }).length === 0 ? (
                                         <tr>
-                                            <td colSpan="12" style={{ textAlign: 'center', padding: '14px' }}>No pending calls found.</td>
+                                            <td colSpan="11" style={{ textAlign: 'center', padding: '14px' }}>No pending calls found.</td>
                                         </tr>
                                     ) : (
                                         pendingCalls.filter(c => {
@@ -1286,9 +1285,10 @@ const AttendingCallDashboard = ({ mode }) => {
                                                    (c.rlyPoSrNo?.toLowerCase() || '').includes(q);
                                         }).map(call => (
                                             <tr key={call.id}>
-                                                <td style={{ fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap' }}>{call.requestId || call.callNo || '-'}</td>
-                                                <td style={{ whiteSpace: 'nowrap', fontWeight: '600', color: '#1e293b' }}>{call.rlyPoSrNo || (call.poNo ? `${call.poNo}${call.poSr ? ' / ' + call.poSr : ''}` : '-')}</td>
-                                                <td style={{ whiteSpace: 'nowrap', fontWeight: '600', color: '#475569' }}>{resolveSleeperCaseNo(call.caseNo || call.ibsCaseNo, call.rio || call.plantRio)}</td>
+                                                <td style={{ fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap' }}>
+                                                    <div>{call.requestId || call.callNo || '-'}</div>
+                                                    <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px', whiteSpace: 'nowrap' }}>{call.callDate ? new Date(call.callDate).toLocaleDateString('en-GB') : (call.createdDate ? new Date(call.createdDate).toLocaleDateString('en-GB') : '-')}</div>
+                                                </td>
                                                 <td title={call.vendorName || call.vendorCode || ''} style={{ maxWidth: '200px' }}>
                                                     <div style={{ fontWeight: '600', color: '#0f172a', lineHeight: '1.25' }}>
                                                         {(call.vendorName || call.vendorCode || '-').split('~')[0]}
@@ -1299,16 +1299,20 @@ const AttendingCallDashboard = ({ mode }) => {
                                                         </div>
                                                     )}
                                                 </td>
+                                                <td style={{ whiteSpace: 'nowrap', fontWeight: '600', color: '#1e293b' }}>{call.rlyPoSrNo || (call.poNo ? `${call.poNo}${call.poSr ? ' / ' + call.poSr : ''}` : '-')}</td>
+                                                <td style={{ whiteSpace: 'nowrap', fontWeight: '600', color: '#475569' }}>{resolveSleeperCaseNo(call.caseNo || call.ibsCaseNo, call.rio || call.plantRio)}</td>
                                                 <td style={{ fontWeight: '600', color: '#0369a1', whiteSpace: 'nowrap' }}>{call.sleeperType || call.productType || '-'}</td>
-                                                <td style={{ whiteSpace: 'nowrap', color: '#334155' }}>{(call.plantId || '-').replace(/^:+/, '')}</td>
-                                                <td style={{ whiteSpace: 'nowrap' }}>{call.callDate ? new Date(call.callDate).toLocaleDateString('en-GB') : (call.createdDate ? new Date(call.createdDate).toLocaleDateString('en-GB') : '-')}</td>
-                                                <td style={{ color: '#ea580c', fontWeight: '600', whiteSpace: 'nowrap' }}>{call.desiredInspectionDate ? new Date(call.desiredInspectionDate).toLocaleDateString('en-GB') : '-'}</td>
                                                 <td style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>
                                                     {call.offeredQty ?? call.totalOffered ?? '-'} {call.offeredQty || call.totalOffered ? getEffectiveUom(call) : ''}
                                                 </td>
-                                                <td style={{ color: '#2563eb', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                                                <td style={{ whiteSpace: 'nowrap', color: '#475569' }}>-</td>
+                                                <td style={{ whiteSpace: 'nowrap' }}>
+                                                    <div style={{ color: '#ea580c', fontWeight: '600' }}>{call.desiredInspectionDate ? new Date(call.desiredInspectionDate).toLocaleDateString('en-GB') : '-'}</div>
+                                                    <div style={{ color: '#2563eb', fontWeight: '600', marginTop: '2px' }}>
                                                     {call.scheduleDate ? new Date(call.scheduleDate).toLocaleDateString('en-GB') : (call.scheduledDate ? new Date(call.scheduledDate).toLocaleDateString('en-GB') : '-')}
+                                                    </div>
                                                 </td>
+                                                <td style={{ whiteSpace: 'nowrap', color: '#334155' }}>{(call.plantId || '-').replace(/^:+/, '')}</td>
                                                 <td>
                                                     <span 
                                                         className={`status-action-pill ${(call.jobStatus || call.status || '').toLowerCase().replace(/[\s_]+/g, '-')}`}

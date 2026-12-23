@@ -104,6 +104,8 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
     const showIcCol = titleUpper.includes('ERC') || titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD') || titleUpper.includes('SLEEPER');
     const icProduct = titleUpper.includes('RAIL PAD') || titleUpper.includes('RAILPAD') ? 'Rail Pad'
         : titleUpper.includes('SLEEPER') ? 'Sleeper' : 'ERC';
+    const showProcessIc = icProduct === 'Rail Pad';
+    const colCount = 8 + (showIcCol ? 1 : 0) + (showProcessIc ? 1 : 0);
 
     if (!isOpen) return null;
 
@@ -164,7 +166,8 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                 <th className="text-right">PO Quantity</th>
                                 <th className="text-right">Accepted Qty After Final Inspection</th>
                                 <th className="text-right">Balance Quantity</th>
-                                {showIcCol && <th className="text-center">No. of IC Issued</th>}
+                                {showProcessIc && <th className="text-center">No. of Process IC Issued</th>}
+                                {showIcCol && <th className="text-center">{showProcessIc ? 'No. of Final IC Issued' : 'No. of IC Issued'}</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -179,6 +182,7 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                         <td className="text-right"><div className="skeleton-cell" style={{ width: '80px', marginLeft: 'auto' }}></div></td>
                                         <td className="text-right"><div className="skeleton-cell" style={{ width: '80px', marginLeft: 'auto' }}></div></td>
                                         <td className="text-right"><div className="skeleton-cell" style={{ width: '80px', marginLeft: 'auto' }}></div></td>
+                                        {showProcessIc && <td className="text-center"><div className="skeleton-cell" style={{ width: '40px', margin: '0 auto' }}></div></td>}
                                         {showIcCol && <td className="text-center"><div className="skeleton-cell" style={{ width: '40px', margin: '0 auto' }}></div></td>}
                                     </tr>
                                 ))
@@ -213,13 +217,30 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                         <td className="text-right">{item.poQuantity?.toLocaleString()} {item.uom}</td>
                                         <td className="text-right">{(item.acceptedQtyAfterFinalInspection ?? 0).toLocaleString()} {item.uom}</td>
                                         <td className="text-right">{(item.balanceQuantity ?? 0).toLocaleString()} {item.uom}</td>
+                                        {showProcessIc && (
+                                            <td className="text-center">
+                                                {Number(item.processIcIssuedCount || 0) > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        className="po-download-link"
+                                                        onClick={() => setIcListPo({ po: item.poNumber, stage: 'PROCESS' })}
+                                                        title="Click to view Process ICs issued for this PO"
+                                                    >
+                                                        <span>{item.processIcIssuedCount}</span>
+                                                        <i className="fa-solid fa-chevron-right" style={{ fontSize: '10px', opacity: 0.7 }}></i>
+                                                    </button>
+                                                ) : (
+                                                    <span>0</span>
+                                                )}
+                                            </td>
+                                        )}
                                         {showIcCol && (
                                             <td className="text-center">
                                                 {Number(item.icIssuedCount || 0) > 0 ? (
                                                     <button
                                                         type="button"
                                                         className="po-download-link"
-                                                        onClick={() => setIcListPo(item.poNumber)}
+                                                        onClick={() => setIcListPo({ po: item.poNumber, stage: 'FINAL' })}
                                                         title="Click to view Final ICs issued for this PO"
                                                     >
                                                         <span>{item.icIssuedCount}</span>
@@ -234,7 +255,7 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                 ))
                             ) : (
                                 <tr>
-                                    <td colSpan={showIcCol ? 9 : 8} className="text-center">No records found</td>
+                                    <td colSpan={colCount} className="text-center">No records found</td>
                                 </tr>
                             )}
                         </tbody>
@@ -261,7 +282,7 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', borderBottom: '1px solid #e2e8f0', background: 'white' }}>
                                 <h3 style={{ margin: 0, color: '#1e293b', fontSize: '20px', fontWeight: 'bold' }}>
                                     <i className="fa-solid fa-file-contract" style={{ marginRight: '8px', color: '#3b82f6' }}></i>
-                                    Final ICs Issued - PO {icListPo}
+                                    {icListPo.stage === 'PROCESS' ? 'Process' : 'Final'} ICs Issued - PO {icListPo.po}
                                 </h3>
                                 <button
                                     onClick={() => setIcListPo(null)}
@@ -272,8 +293,9 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                 <DownloadIcAnnexures
                                     selectedProduct={icProduct}
                                     hideFilters={true}
-                                    poNumber={icListPo}
-                                    defaultStage="FINAL"
+                                    key={`${icListPo.po}-${icListPo.stage}`}
+                                    poNumber={icListPo.po}
+                                    defaultStage={icListPo.stage}
                                 />
                             </div>
                         </div>

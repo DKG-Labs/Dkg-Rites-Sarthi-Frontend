@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { ExportButton, downloadExcel, SearchableDropdown } from '../SharedComponents';
+import { ExportButton, SearchableDropdown } from '../SharedComponents';
+import { exportRailPadQualityExcel } from './railPadQualityExport';
 import Pagination from '../../Pagination';
+import FormulaTip from '../../common/FormulaTip';
 import reportService from '../../../services/reportService';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
@@ -18,6 +20,47 @@ const PROCESS_REASON_COLS = [
     { key: 'improperGrooves', label: 'Improper Grooves', head: <>IMPROPER<br />GROOVES</> },
     { key: 'otherProcessRejection', label: 'Other (Process)', head: 'OTHER' },
 ];
+
+// Short label for long PO item descriptions, e.g. "6.2 mm thick Composite Grooved Rubber Sole Plate ..." → "6.2mm CGRSP"
+const shortPadType = (text) => {
+    const t = String(text || '').trim();
+    if (t.length <= 24) return t;
+    const u = t.toUpperCase();
+    const mm = t.match(/(\d+(?:\.\d+)?)\s*mm/i);
+    const code = u.includes('NON') && u.includes('COMPOSITE') && u.includes('GROOVED') ? 'NCRGRSP'
+        : u.includes('COMPOSITE') && u.includes('GROOVED') ? 'CGRSP'
+        : u.includes('COMPOSITE') ? 'CRSP'
+        : u.includes('GROOVED') ? 'GRSP'
+        : u.includes('RUBBER SOLE PLATE') ? 'RSP' : '';
+    return code ? `${mm ? `${mm[1]}mm ` : ''}${code}` : `${t.slice(0, 22)}…`;
+};
+
+const PadTypeCell = ({ text }) => {
+    const [open, setOpen] = useState(false);
+    const full = String(text || '').trim();
+    const short = shortPadType(full);
+    if (!full) return '-';
+    if (short === full) return full;
+    return (
+        <>
+        <FormulaTip />
+        <button
+            type="button"
+            className="rpq-padtype"
+            onClick={() => setOpen(o => !o)}
+            {...(open ? {} : { 'data-tip': full, 'data-tip-title': 'Item description' })}
+            aria-expanded={open}
+            aria-label={open ? 'Show short type' : `Show full description: ${full}`}
+        >
+            <span className={open ? 'rpq-padtype-full' : 'rpq-padtype-code'}>{open ? full : short}</span>
+            <span className="rpq-padtype-toggle">
+                {open ? 'Less' : 'Details'}
+                <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'}`} aria-hidden="true" />
+            </span>
+        </button>
+        </>
+    );
+};
 
 // Original 11 acceptance columns (values from top-level row fields; backend fills them from final inspection)
 const FINAL_TEST_COLS = [
@@ -83,39 +126,28 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
         return () => clearTimeout(timer);
     }, [startDate, endDate, refreshTick]);
 
-    const handleExport = () => {
-        const headers = [
-            { label: 'S.No.', key: 'sNo' },
-            { label: 'Zonal Railway', key: 'zonalRailway' },
-            { label: 'Vendor', key: 'vendor' },
-            { label: 'Type of Rubber Pad', key: 'typeOfRubberPad' },
-            { label: 'PO Number', key: 'poNo' },
-            { label: 'PO Date', key: 'poDate' },
-            { label: 'Specification', key: 'specification' },
-            { label: 'Total PO Qty', key: 'totalPoQty' },
-            { label: 'UOM', key: 'uom' },
-            { label: 'Process Inspected (Nos.)', key: 'qtyInspectedNos' },
-            { label: 'Process Inspected (Sets)', key: 'qtyInspectedSets' },
-            { label: 'Process Accepted (Nos.)', key: 'qtyAcceptedNos' },
-            { label: 'Process Accepted (Sets)', key: 'qtyAcceptedSets' },
-            { label: 'IC Issued Qty (Nos.)', key: 'icIssuedQtyNos' },
-            { label: 'IC Issued Qty (Sets)', key: 'icIssuedQtySets' },
-            { label: 'Last Date of IC', key: 'lastDateIcIssued' },
-            { label: 'No. of Process ICs Issued', key: 'processIcCount' },
-            { label: 'No. of Final ICs Issued', key: 'finalIcCount' },
-            { label: 'Total Process Rejections (Nos.)', key: 'totalProcessRejection' },
-            ...PROCESS_REASON_COLS.map(c => ({ label: c.label, key: c.key })),
-            ...FINAL_TEST_COLS.map(c => ({ label: c.label, key: c.key })),
-            { label: 'Remarks', key: 'remarks' },
-            { label: 'Rejection %', key: 'rejectionPercent' }
-        ];
-
-        const exportData = filteredRecords.map((r, idx) => ({
-            ...r,
-            sNo: idx + 1
-        }));
-
-        downloadExcel(exportData, headers, 'Quality_of_Rubber_Pad_Report');
+    // Excel mirrors the on-screen table (same headers, order and values) for the current filters
+    const [exporting, setExporting] = useState(false);
+    const [exportError, setExportError] = useState('');
+    const handleExport = async () => {
+        if (exporting) return;
+        setExportError('');
+        if (!filteredRecords.length) { setExportError('No records to download for the selected filters.'); return; }
+        setExporting(true);
+        try {
+            await exportRailPadQualityExcel({
+                rows: filteredRecords,
+                reasonCols: PROCESS_REASON_COLS,
+                finalCols: FINAL_TEST_COLS,
+                startDate,
+                endDate,
+            });
+        } catch (err) {
+            console.error('Quality of Rubber Pad Excel export failed:', err);
+            setExportError('Could not create the Excel file. Please try again.');
+        } finally {
+            setExporting(false);
+        }
     };
 
     const filteredRecords = reportData.filter(row => {
@@ -201,7 +233,10 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
                             )}
                         </div>
-                        <ExportButton onClick={handleExport} label="Download Excel" />
+                        <ExportButton onClick={handleExport} disabled={exporting || loading} label={exporting ? 'Preparing…' : 'Download Excel'} />
+                        {exportError && (
+                            <span role="alert" style={{ fontSize: '12px', color: '#b91c1c' }}>{exportError}</span>
+                        )}
                     </div>
                 </div>
             </div>
@@ -305,7 +340,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                             <td style={tdCenter}>{pageStart + i + 1}</td>
                                             <td style={{ ...tdCenter, fontWeight: '600', color: '#0f172a' }}>{row.zonalRailway}</td>
                                             <td style={{ ...tdCenter, fontWeight: '600', color: '#1d4ed8' }}>{row.vendor}</td>
-                                            <td style={{ ...tdCenter, width: '180px', minWidth: '150px', maxWidth: '200px', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', fontSize: '11px', color: '#475569', lineHeight: '1.4' }}>{row.typeOfRubberPad}</td>
+                                            <td style={{ ...tdCenter, width: '180px', minWidth: '150px', maxWidth: '200px', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', fontSize: '11px', color: '#475569', lineHeight: '1.4' }}><PadTypeCell text={row.typeOfRubberPad} /></td>
                                             <td style={{ ...tdCenter, whiteSpace: 'nowrap' }}>
                                                 <div style={{ fontWeight: '700', color: '#0f172a' }}>{row.zonalRailway}-{row.poNo}</div>
                                                 <div style={{ fontSize: '10px', color: '#64748b' }}>{row.poDate}</div>
@@ -338,7 +373,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                                 return <td key={c.key} style={{ ...tdCenter, background: '#fffbeb' }}>{v ? v.toLocaleString() : '-'}</td>;
                                             })}
 
-                                            <td style={{ ...tdCenter, fontStyle: 'italic', fontSize: '11px', color: '#475569' }}></td>
+                                            <td style={{ ...tdCenter, fontStyle: 'italic', fontSize: '11px', color: '#475569' }}>{row.remarks || ''}</td>
                                             <td style={tdCenter}>
                                                 <span className="piq-rej-badge" style={{ cursor: 'default', transform: 'none' }}>
                                                     {(row.rejectionPercent || 0).toFixed(2)}%

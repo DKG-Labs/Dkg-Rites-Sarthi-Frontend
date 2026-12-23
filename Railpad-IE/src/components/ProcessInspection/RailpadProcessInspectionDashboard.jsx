@@ -655,6 +655,11 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
       return;
     }
 
+    if (isFinish && acceptedShortMsg) {
+      showNotification(acceptedShortMsg, 'error');
+      return;
+    }
+
     if (isFinish) {
       if (!lotRangeFrom || !lotRangeTo) {
         showNotification('Lot Range (From and To) is mandatory to proceed.', 'error');
@@ -936,7 +941,18 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
   const displayRailPadType = summary?.ercType || call.railPadType || 'N/A';
   const displayPoSr = summary?.rlyPoNoSerial || call.poSr || 'N/A';
 
-  const isFinishDisabled = isSubmitting || Object.keys(selectedBatches).length === 0 || totals.hasInvalidQty;
+  // Accepted must cover the offered qty: CGRSP in Nos, NCRGRSP per drawing (offered sets × qty per set)
+  const offeredNos = Number(displayQty) || 0;
+  const ncrShortRows = isNcrgrsp ? drawingSummaryData.filter(r => r.requiredQty > 0 && r.offeredQty < r.requiredQty) : [];
+  const acceptedShortMsg = isNcrgrsp
+    ? (ncrShortRows.length > 0
+        ? `Accepted qty is below required for ${ncrShortRows.map(r => `${r.drawingNo} (${r.offeredQty.toLocaleString()} / ${r.requiredQty.toLocaleString()})`).join(', ')}. Select more batches.`
+        : '')
+    : (offeredNos > 0 && totals.totalAccepted < offeredNos
+        ? `Total accepted (${totals.totalAccepted.toLocaleString()} Nos.) is below offered qty (${offeredNos.toLocaleString()} Nos.). Select more batches.`
+        : '');
+
+  const isFinishDisabled = isSubmitting || Object.keys(selectedBatches).length === 0 || totals.hasInvalidQty || !!acceptedShortMsg;
 
   return (
     <div className="process-ic-dashboard fade-in">
@@ -1658,7 +1674,7 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
         <button
           onClick={() => handleSaveOrFinish('FINISH')}
           disabled={isFinishDisabled}
-          title={totals.hasInvalidQty ? 'Please ensure all selected batches have a valid accepted quantity' : ''}
+          title={totals.hasInvalidQty ? 'Please ensure all selected batches have a valid accepted quantity' : acceptedShortMsg}
           style={{
             backgroundColor: isFinishDisabled ? '#94a3b8' : '#10b981',
             color: '#ffffff',

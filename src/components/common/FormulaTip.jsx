@@ -25,7 +25,7 @@ const FormulaTip = () => {
             const width = Math.min(320, window.innerWidth - 16);
             const left = Math.max(8, Math.min(r.left + r.width / 2 - width / 2, window.innerWidth - width - 8));
             const below = r.bottom + 8;
-            setTip({ text: el.getAttribute('data-tip'), left, width, top: below, anchorTop: r.top });
+            setTip({ text: el.getAttribute('data-tip'), title: el.getAttribute('data-tip-title'), left, width, top: below, anchorTop: r.top });
         };
         const hide = () => setTip(null);
         document.addEventListener('mouseover', over);
@@ -53,7 +53,7 @@ const FormulaTip = () => {
             }}
         >
             <div style={{ fontSize: 11, fontWeight: 700, color: '#0f766e', marginBottom: 4 }}>
-                <i className="fa-solid fa-calculator" style={{ marginRight: 6 }} />Formula
+                {tip.title || <><i className="fa-solid fa-calculator" style={{ marginRight: 6 }} />Formula</>}
             </div>
             {tip.text}
         </div>,

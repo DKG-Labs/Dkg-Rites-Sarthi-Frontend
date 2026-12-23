@@ -285,9 +285,9 @@ const RollingVerification = () => {
         let floor = null;
         let ceil = null;
         if(mill === "URM"){
-          if(value < 1230 || value > 1270){
-            floor = 1230;
-            ceil = 1270;
+          if(value < 1240 || value > 1280){
+            floor = 1240;
+            ceil = 1280;
           }
         }
         else if(mill === "RSM"){

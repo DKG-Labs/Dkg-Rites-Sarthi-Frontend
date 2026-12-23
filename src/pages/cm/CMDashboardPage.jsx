@@ -6468,6 +6468,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                           {callDocsModal.call?.callNumber ? `Call No: ${callDocsModal.call.callNumber}` : 'Call number unavailable'}
                         </div>
                       </div>
+                      {/* Download button only for Completed / Sent to IBS calls */}
+                      {`${callDocsModal.call?.status || ''} ${callDocsModal.call?.subStatus || ''}`.toLowerCase().match(/completed|ibs/) ? (
                       <button
                         type="button"
                         className="btn btn--primary"
@@ -6485,6 +6487,9 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
                       >
                         {downloadingDocKey === `cl:${callDocsModal.call?.callNumber}` ? 'Downloading...' : 'Download Case Letter'}
                       </button>
+                      ) : (
+                        <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>Unavailable</span>
+                      )}
                     </div>
                   </>
                 );

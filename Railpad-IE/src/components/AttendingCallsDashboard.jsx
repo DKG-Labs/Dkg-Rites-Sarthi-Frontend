@@ -1378,6 +1378,14 @@ const AttendingCallsDashboard = ({
         ) : (
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1150px' }}>
             <thead>
+              {activeTab === 'pending' ? (
+              <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                {['CALL NO. & DATE', 'VENDOR NAME', 'PO NO.', 'IBS CASE NUMBER', 'CALL DETAILS', 'QUANTITY OFFERED', 'CALL DETAILS', 'DESIRED DATE OF INSPECTION / SCHEDULED DATE', 'STATUS'].map((h, hi) => (
+                  <th key={`${h}-${hi}`} style={{ padding: '12px 14px', fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>{h}</th>
+                ))}
+                <th style={{ padding: '12px 14px', fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap', textAlign: 'right' }}>ACTIONS</th>
+              </tr>
+              ) : (
               <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
                 <th style={{ padding: '12px 14px', fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>CALL NO.</th>
                 <th style={{ padding: '12px 14px', fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>PO NO.</th>
@@ -1394,6 +1402,7 @@ const AttendingCallsDashboard = ({
                 )}
                 <th style={{ padding: '12px 14px', fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap', textAlign: 'right' }}>ACTIONS</th>
               </tr>
+              )}
             </thead>
             <tbody>
               {(() => {
@@ -1404,7 +1413,7 @@ const AttendingCallsDashboard = ({
                 if (paginatedCalls.length === 0) {
                   return (
                     <tr>
-                      <td colSpan={activeTab === 'closed' ? 10 : 9} style={{ padding: '32px 16px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
+                      <td colSpan={activeTab === 'closed' || activeTab === 'pending' ? 10 : 9} style={{ padding: '32px 16px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
                         No inspection calls found matching your search.
                       </td>
                     </tr>
@@ -1415,7 +1424,14 @@ const AttendingCallsDashboard = ({
                   <>
                     {paginatedCalls.map((call, index) => (
                     <tr key={index} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                  <td style={{ padding: '12px 14px', fontSize: '13px', fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap' }}>{call.requestId}</td>
+                  <td style={{ padding: '12px 14px', fontSize: '13px', fontWeight: '700', color: '#0f172a', whiteSpace: 'nowrap' }}>
+                    {call.requestId}
+                    {activeTab === 'pending' && (
+                      <div style={{ fontSize: '12px', fontWeight: '400', color: '#64748b', marginTop: '2px' }}>
+                        {call.callDate ? new Date(call.callDate).toLocaleDateString('en-GB') : (call.createdDate ? new Date(call.createdDate).toLocaleDateString('en-GB') : '-')}
+                      </div>
+                    )}
+                  </td>
                   {activeTab === 'closed' ? (
                     <>
                       <td style={{ padding: '12px 14px', fontSize: '13px', color: '#334155' }}>
@@ -1659,9 +1675,38 @@ const AttendingCallsDashboard = ({
                     </>
                   ) : (
                     <>
+                      {activeTab === 'pending' ? (
+                    <>
                       <td style={{ padding: '12px 14px', fontSize: '13px', color: '#334155' }}>
-                        {call.rlyPoSrNo && call.rlyPoSrNo !== '-' 
-                          ? call.rlyPoSrNo 
+                        {call.vendorName || call.vendorCode || 'N/A'}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#334155' }}>
+                        {call.rlyPoSrNo && call.rlyPoSrNo !== '-'
+                          ? call.rlyPoSrNo
+                          : (call.poNo ? `${call.rlyShortName ? call.rlyShortName + ' / ' : ''}${call.poNo} / ${call.poSr || '001'}` : 'N/A')}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#64748b' }}>
+                        {call.caseNo || call.ibsCaseNo || 'N/A'}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#475569' }}>
+                        {`${isProcessCall(call) ? 'RPP' : 'RPF'} - ${call.railPadType || call.productType || 'Rail Pad'}`}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#334155', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                        {call.offeredQty != null ? `${Number(call.offeredQty).toLocaleString('en-IN')} Nos` : (call.totalQty != null ? `${Number(call.totalQty).toLocaleString('en-IN')} Nos` : '-')}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#475569', whiteSpace: 'nowrap' }}>
+                        {call.noOfLots ? `${call.noOfLots} Lot${Number(call.noOfLots) === 1 ? '' : 's'}` : '-'}
+                      </td>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                        <div>{call.desiredInspectionDate ? new Date(call.desiredInspectionDate).toLocaleDateString('en-GB') : '-'}</div>
+                        <div style={{ marginTop: '2px' }}>{call.scheduledDate ? new Date(call.scheduledDate).toLocaleDateString('en-GB') : (call.scheduleDate ? new Date(call.scheduleDate).toLocaleDateString('en-GB') : '-')}</div>
+                      </td>
+                    </>
+                      ) : (
+                    <>
+                      <td style={{ padding: '12px 14px', fontSize: '13px', color: '#334155' }}>
+                        {call.rlyPoSrNo && call.rlyPoSrNo !== '-'
+                          ? call.rlyPoSrNo
                           : (call.poNo ? `${call.rlyShortName ? call.rlyShortName + ' / ' : ''}${call.poNo} / ${call.poSr || '001'}` : 'N/A')}
                       </td>
                       <td style={{ padding: '12px 14px', fontSize: '13px', color: '#64748b' }}>
@@ -1685,6 +1730,8 @@ const AttendingCallsDashboard = ({
                       <td style={{ padding: '12px 14px', fontSize: '13px', color: '#64748b', whiteSpace: 'nowrap' }}>
                         {call.scheduledDate ? new Date(call.scheduledDate).toLocaleDateString('en-GB') : (call.scheduleDate ? new Date(call.scheduleDate).toLocaleDateString('en-GB') : '-')}
                       </td>
+                    </>
+                      )}
                       <td style={{ padding: '14px 18px' }}>
                         <span style={{
                           padding: '3px 9px',

@@ -227,6 +227,12 @@ export const fetchUserPendingCalls = async (forceRefresh = false) => {
         // Keep processIes and finalIes for reference
         processIes: transition.processIes,
         finalIes: transition.finalIes,
+        // IE pending-calls display fields
+        erc_type: transition.ercType || null,
+        offered_qty: transition.offeredQty ?? null,
+        uom: transition.uom || null,
+        heat_numbers: transition.heatNumbers || [],
+        lot_numbers: transition.lotNumbers || [],
       };
     });
 

@@ -355,40 +355,44 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
 
 
 
-    const totalSetQty = useMemo(() => {
-        let total = 0;
-        let isMt = false;
-        let hasSet = false;
+    // Accepted totals split by stage (RM / Process / Final), in that order; only stages present are shown
+    const stageTotals = useMemo(() => {
+        const order = [['RAW MATERIAL', 'Raw Material'], ['PROCESS', 'Process'], ['FINAL', 'Final']];
+        const keyOf = (s) => {
+            const u = (s || '').toUpperCase();
+            if (u.includes('RAW') || u === 'RM') return 'RAW MATERIAL';
+            if (u.includes('PROCESS')) return 'PROCESS';
+            if (u.includes('FINAL')) return 'FINAL';
+            return null;
+        };
+        const acc = {};
         filteredRecords.forEach(r => {
-            const { qtySet } = getQuantityColumns(r);
+            const k = keyOf(r.stage);
+            if (!k) return;
+            const t = acc[k] || (acc[k] = { set: 0, nos: 0, isMt: false, hasSet: false, hasNos: false });
+            const { qtySet, qtyNos } = getQuantityColumns(r);
             if (qtySet && qtySet !== '-') {
-                const clean = parseFloat(qtySet.replace(/[^0-9.]/g, ''));
-                if (!isNaN(clean)) {
-                    total += clean;
-                    if (qtySet.toLowerCase().includes('mt')) isMt = true;
-                    if (qtySet.toLowerCase().includes('set')) hasSet = true;
+                const n = parseFloat(qtySet.replace(/[^0-9.]/g, ''));
+                if (!isNaN(n)) {
+                    t.set += n;
+                    if (qtySet.toLowerCase().includes('mt')) t.isMt = true;
+                    if (qtySet.toLowerCase().includes('set')) t.hasSet = true;
                 }
             }
-        });
-        if (total === 0 && !hasSet && !isMt) return '-';
-        return isMt ? `${total.toFixed(3)} MT` : `${Math.round(total).toLocaleString('en-IN')} Sets`;
-    }, [filteredRecords]);
-
-    const totalNosQty = useMemo(() => {
-        let total = 0;
-        let hasNos = false;
-        filteredRecords.forEach(r => {
-            const { qtyNos } = getQuantityColumns(r);
             if (qtyNos && qtyNos !== '-') {
-                const clean = parseFloat(qtyNos.replace(/[^0-9.]/g, ''));
-                if (!isNaN(clean)) {
-                    total += clean;
-                    hasNos = true;
-                }
+                const n = parseFloat(qtyNos.replace(/[^0-9.]/g, ''));
+                if (!isNaN(n)) { t.nos += n; t.hasNos = true; }
             }
         });
-        if (total === 0 && !hasNos) return '-';
-        return `${Math.round(total).toLocaleString('en-IN')} Nos`;
+        return order.filter(([k]) => acc[k]).map(([k, label]) => {
+            const t = acc[k];
+            return {
+                label,
+                set: (t.set === 0 && !t.hasSet && !t.isMt) ? '-'
+                    : t.isMt ? `${t.set.toFixed(3)} MT` : `${Math.round(t.set).toLocaleString('en-IN')} Sets`,
+                nos: (t.nos === 0 && !t.hasNos) ? '-' : `${Math.round(t.nos).toLocaleString('en-IN')} Nos`,
+            };
+        });
     }, [filteredRecords]);
 
     const paginatedRecords = useMemo(() => {
@@ -1098,18 +1102,25 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                     </tbody>
                     {totalCount > 0 && (
                         <tfoot>
-                            <tr style={{ background: '#f1f5f9', fontWeight: 'bold', borderTop: '2px solid #cbd5e1' }}>
-                                <td colSpan="8" style={{ textAlign: 'right', padding: '10px 14px', color: '#1e293b', fontSize: '12px' }}>
-                                    Total Accepted Quantity:
-                                </td>
-                                <td style={{ textAlign: 'center', color: '#0f766e', fontWeight: '700', fontSize: '12px', whiteSpace: 'nowrap' }}>
-                                    {totalSetQty}
-                                </td>
-                                <td style={{ textAlign: 'center', color: '#1e293b', fontWeight: '700', fontSize: '12px', whiteSpace: 'nowrap' }}>
-                                    {totalNosQty}
-                                </td>
-                                <td colSpan="2"></td>
-                            </tr>
+                            {stageTotals.map((t, i) => {
+                                const first = i === 0;
+                                const cell = { padding: '6px 12px', fontSize: '12px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', borderTop: first ? '1px solid #cbd5e1' : 'none' };
+                                return (
+                                    <tr key={t.label} style={{ background: '#f8fafc' }}>
+                                        <td colSpan="8" style={{ ...cell, textAlign: 'right', color: '#64748b', fontWeight: 400, paddingTop: first ? '10px' : '6px' }}>
+                                            {first && <span style={{ color: '#334155', fontWeight: 500, marginRight: '12px' }}>Total accepted</span>}
+                                            <span style={{ display: 'inline-block', minWidth: '84px', textAlign: 'left' }}>{t.label}</span>
+                                        </td>
+                                        <td style={{ ...cell, textAlign: 'center', color: '#0f172a', fontWeight: 500, paddingTop: first ? '10px' : '6px' }}>
+                                            {t.set}
+                                        </td>
+                                        <td style={{ ...cell, textAlign: 'center', color: '#0f172a', fontWeight: 500, paddingTop: first ? '10px' : '6px' }}>
+                                            {t.nos}
+                                        </td>
+                                        <td colSpan="2" style={cell}></td>
+                                    </tr>
+                                );
+                            })}
                         </tfoot>
                     )}
                 </table>

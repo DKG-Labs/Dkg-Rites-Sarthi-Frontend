@@ -6,6 +6,11 @@ import {
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import { API_BASE_URL } from '../../services/apiConfig';
 import { getAuthToken } from '../../services/authService';
+import { downloadCrisPoDocument } from '../../utils/helpers';
+import { downloadSignedCertificateFile } from '../../services/certificateService';
+import { fetchCallLetterDetails } from '../../call-desk-module/src/services/callLetterApi';
+import { downloadOrNotifyCaseLetter } from '../../services/caseLetterService';
+import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import './AdminCallMonitor.css';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
@@ -38,6 +43,7 @@ const COLUMNS = [
     { key: 'desiredDate', label: 'Desired Date', date: true },
     { key: 'scheduledDate', label: 'Scheduled Date', date: true },
     { key: 'completionDate', label: 'Completion Date', date: true },
+    { key: 'billingStatus', label: 'Billing Status' },
     { key: 'inspectionFee', label: 'Insp. Fee (₹)', money: true },
     { key: 'billingDone', label: 'Billing Done (₹)', money: true },
     { key: 'paymentDone', label: 'Payment Done (₹)', money: true },
@@ -82,6 +88,15 @@ const fmtPoSrNo = (v) => {
     return s;
 };
 
+/** IBS Billing API status (saved in ibs_call_registration.billing_status) → readable label. */
+const BILLING_STATUS_LABEL = {
+    COMPLETED: 'Billed & Paid', BILL_FETCHED: 'Bill Raised', PAYMENT_FETCHED: 'Payment Received',
+    FAILED: 'Not Billed Yet', PENDING: 'Billing Pending',
+};
+const fmtBillingStatus = (v) => (v ? (BILLING_STATUS_LABEL[String(v).toUpperCase()] || String(v)) : null);
+/** Case Letter is offered only for calls that are completed and sent to IBS. */
+const CASE_LETTER_STATUSES = ['Pending for Billing', 'Payment Pending', 'Payment Done'];
+
 const Money = ({ value }) => {
     const m = fmtMoney(value);
     return m ? <span>{m}</span> : <span className="acm-na" title={NA_TITLE}>N/A</span>;
@@ -107,6 +122,7 @@ const renderCell = (c, r, openDetail, onStatus) => {
         case 'product': return <span className="acm-prod">{v}</span>;
         case 'vendorName': return <span title={v}>{v || '–'}</span>;
         case 'poSrNo': return fmtPoSrNo(v) || <span className="acm-dash">–</span>;
+        case 'billingStatus': return fmtBillingStatus(v) || <span className="acm-dash">–</span>;
         default:
             if (c.money) return <Money value={v} />;
             if (c.date) return v ? fmtDate(v) : <span className="acm-dash">–</span>;
@@ -214,6 +230,20 @@ export default function AdminCallMonitor({ onNotify: onNotifyProp }) {
         }
     };
 
+    /** Fetch billing status of a call live from the IBS Billing API, then reload drawer + list. */
+    const refreshBilling = async (callNo) => {
+        try {
+            const res = await fetch(`${BASE}/refresh-billing?callNo=${encodeURIComponent(callNo)}`, { method: 'POST', headers: authHeaders() });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok || body.success === false) throw new Error(body.message || `Request failed (${res.status})`);
+            onNotify?.(`Billing status: ${fmtBillingStatus(body.data?.billingStatus) || '–'}`, 'success');
+            setDetail(await apiGet('/details', { callNo }));
+            load();
+        } catch (e) {
+            onNotify?.(e.message || 'Failed to fetch billing status', 'error');
+        }
+    };
+
     const toggleSort = (key) => setSort((s) => ({ by: key, dir: s.by === key && s.dir === 'asc' ? 'desc' : 'asc' }));
 
     const exportExcel = async () => {
@@ -225,6 +255,7 @@ export default function AdminCallMonitor({ onNotify: onNotifyProp }) {
             data.rows.forEach((r) => ws.addRow(COLUMNS.reduce((o, c) => {
                 o[c.key] = c.key === 'poSrNo'
                     ? fmtPoSrNo(r[c.key])
+                    : c.key === 'billingStatus' ? (fmtBillingStatus(r[c.key]) || '')
                     : (c.date ? fmtDate(r[c.key]) : (r[c.key] ?? (c.money ? 'N/A' : '')));
                 return o;
             }, {})));
@@ -370,7 +401,8 @@ export default function AdminCallMonitor({ onNotify: onNotifyProp }) {
                 <SummaryView data={summary} loading={loading} drill={drill} />
             )}
 
-            {detail && <DetailDrawer data={detail} loading={detailLoading} onClose={() => setDetail(null)} />}
+            {detail && <DetailDrawer data={detail} loading={detailLoading} onClose={() => setDetail(null)}
+                onRefreshBilling={refreshBilling} onNotify={onNotify} />}
         </div>
     );
 }
@@ -629,8 +661,39 @@ function WorkloadTable({ title, sub, rows, nameLabel, onPick }) {
     );
 }
 
-function DetailDrawer({ data, loading, onClose }) {
+function DetailDrawer({ data, loading, onClose, onRefreshBilling, onNotify }) {
     const c = data.call || {};
+    const [busy, setBusy] = useState(null);
+    const run = async (key, fn) => {
+        setBusy(key);
+        try { await fn(); } catch (e) { onNotify?.(e.message || 'Download failed', 'error'); } finally { setBusy(null); }
+    };
+    const poNo = String(c.poSrNo || '').split(' / ')[0].trim();
+    const icNos = [...new Set((data.ics || []).map((ic) => ic.icNumber).filter(Boolean))];
+    const caseLetterAllowed = CASE_LETTER_STATUSES.includes(c.currentStatus);
+
+    const dlCallLetter = () => run('cl', async () => {
+        let details = {};
+        try { details = (await fetchCallLetterDetails(c.callId)) || {}; } catch { /* fall back to row data */ }
+        generateCallLetterPDF({ callNumber: c.callId, vendorName: c.vendorName, rio: c.rio, ...details,
+            ...(details.callNumber ? {} : { callNumber: c.callId }) }, true);
+    });
+    const dlPo = () => run('po', () => downloadCrisPoDocument(poNo, '', () => {}, onNotify));
+    const dlIc = (icNo, openInTab) => run(`ic:${icNo}:${openInTab ? 'v' : 'd'}`, () => downloadSignedCertificateFile(icNo, { openInTab }));
+    const dlCase = () => new Promise((resolve) => {
+        setBusy('case');
+        downloadOrNotifyCaseLetter(c.callId, {
+            onSuccess: () => { setBusy(null); resolve(); },
+            onNotFound: (msg) => { setBusy(null); onNotify?.(msg, 'error'); resolve(); },
+            onError: () => { setBusy(null); onNotify?.('Failed to download case letter', 'error'); resolve(); },
+        });
+    });
+    const dlAll = async () => {
+        await dlCallLetter();
+        if (poNo) await dlPo();
+        for (const ic of icNos) await dlIc(ic, false);
+        if (caseLetterAllowed) await dlCase();
+    };
     useEffect(() => {
         const esc = (e) => e.key === 'Escape' && onClose();
         window.addEventListener('keydown', esc);
@@ -642,8 +705,9 @@ function DetailDrawer({ data, loading, onClose }) {
         ['PO Sr. No.', fmtPoSrNo(c.poSrNo)], ['Call Quantity', fmtNum(c.callQty)], ['IE', c.ieName],
         ['Raised On', fmtDate(c.raisedDate)], ['Desired Date', fmtDate(c.desiredDate)],
         ['Scheduled Date', fmtDate(c.scheduledDate)], ['Completion Date', fmtDate(c.completionDate)],
-        ['Outcome', c.callOutcome], ['IBS Billing Status', c.billingStatus],
+        ['Outcome', c.callOutcome], ['IBS Billing Status', fmtBillingStatus(c.billingStatus)],
     ];
+    const btn = { padding: '4px 10px', fontSize: '11.5px', marginLeft: 6 };
     return (
         <div className="acm-overlay" onClick={onClose}>
             <aside className="acm-drawer" onClick={(e) => e.stopPropagation()}>
@@ -657,7 +721,13 @@ function DetailDrawer({ data, loading, onClose }) {
                 {loading ? <div className="acm-empty">Loading call details…</div> : (
                     <div className="acm-drawer-body">
                         <section>
-                            <h4>Call Information</h4>
+                            <h4 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                Call Information
+                                <button type="button" className="btn btn--outline" style={btn} disabled={busy === 'bill'}
+                                    onClick={() => run('bill', () => onRefreshBilling(c.callId))}>
+                                    {busy === 'bill' ? 'Fetching…' : 'Fetch Billing Status'}
+                                </button>
+                            </h4>
                             <dl className="acm-dl">
                                 {info.map(([k, v]) => <React.Fragment key={k}><dt>{k}</dt><dd>{v || '–'}</dd></React.Fragment>)}
                             </dl>
@@ -683,6 +753,43 @@ function DetailDrawer({ data, loading, onClose }) {
                                     ))}</tbody>
                                 </table>
                             ) : <p className="acm-muted">IC not yet issued / sent to IBS for this call.</p>}
+                        </section>
+
+                        <section>
+                            <h4 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                Call Documents
+                                <button type="button" className="btn btn--primary" style={btn} disabled={!!busy} onClick={dlAll}>
+                                    Download All Available
+                                </button>
+                            </h4>
+                            <table className="acm-table small">
+                                <tbody>
+                                    <tr><td>Inspection Call Letter</td><td>Call No: {c.callId}</td>
+                                        <td className="r"><button type="button" className="btn btn--primary" style={btn} disabled={!!busy} onClick={dlCallLetter}>
+                                            {busy === 'cl' ? 'Generating…' : 'Download'}</button></td></tr>
+                                    <tr><td>Purchase Order (PO)</td><td>PO No: {poNo || '–'}</td>
+                                        <td className="r">{poNo
+                                            ? <button type="button" className="btn btn--primary" style={btn} disabled={!!busy} onClick={dlPo}>
+                                                {busy === 'po' ? 'Downloading…' : 'Download'}</button>
+                                            : <span className="acm-muted">Unavailable</span>}</td></tr>
+                                    {icNos.length ? icNos.map((icNo) => (
+                                        <tr key={icNo}><td>Signed Inspection Certificate (IC)</td><td>IC No: {icNo}</td>
+                                            <td className="r">
+                                                <button type="button" className="btn btn--outline" style={btn} disabled={!!busy} onClick={() => dlIc(icNo, true)}>View</button>
+                                                <button type="button" className="btn btn--primary" style={btn} disabled={!!busy} onClick={() => dlIc(icNo, false)}>
+                                                    {busy === `ic:${icNo}:d` ? 'Downloading…' : 'Download'}</button>
+                                            </td></tr>
+                                    )) : (
+                                        <tr><td>Signed Inspection Certificate (IC)</td><td>Not issued yet</td>
+                                            <td className="r"><span className="acm-muted">Unavailable</span></td></tr>
+                                    )}
+                                    <tr><td>Case Letter</td><td>Call No: {c.callId}</td>
+                                        <td className="r">{caseLetterAllowed
+                                            ? <button type="button" className="btn btn--primary" style={btn} disabled={!!busy} onClick={dlCase}>
+                                                {busy === 'case' ? 'Downloading…' : 'Download'}</button>
+                                            : <span className="acm-muted">Unavailable</span>}</td></tr>
+                                </tbody>
+                            </table>
                         </section>
 
                         <section>

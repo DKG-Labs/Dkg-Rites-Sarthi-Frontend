@@ -7,6 +7,77 @@ import './RailPadLifecycle.css';
 let cachedRailpadLifecycle_PO = null;
 let lastRefreshTick_RailpadLifecycle = -1;
 
+const STATUS_LABEL = { SEND_CALL_TO_IBS: 'IC Issued', PENDING: 'Pending', WITHDRAW: 'Withdrawn', CANCELLED: 'Cancelled' };
+const STATUS_STYLE = {
+    SEND_CALL_TO_IBS: { background: '#dcfce7', color: '#166534' },
+    PENDING: { background: '#fef9c3', color: '#854d0e' },
+};
+const fmtQty = (v) => (v ? Number(v).toLocaleString() : '0');
+
+// Sets on top (GRSP / NCGRSP), Nos below (pieces; the only unit for CGRSP); zero lines are left out
+const SetNosCell = ({ sets, nos, strong = false, color }) => {
+    const s = Number(sets) || 0;
+    const n = Number(nos) || 0;
+    if (!s && !n) return <span className="rplc-muted">-</span>;
+    return (
+        <span className="rplc-setnos" style={color ? { color } : undefined}>
+            {s > 0 && <span className={strong ? 'is-strong' : ''}>{s.toLocaleString()} <small>Sets</small></span>}
+            {n > 0 && <span className={strong && !s ? 'is-strong' : 'is-sub'}>{n.toLocaleString()} <small>Nos.</small></span>}
+        </span>
+    );
+};
+
+// One call table of the lifecycle drill-down (Level 3 = process calls, Level 4 = final calls)
+const CallLevelTable = ({ label, calls, showIcNo = false }) => (
+    <div className="nested-table-wrapper level-3 animate-up">
+        <div className="level-label" style={{ background: '#ecfdf5', color: '#065f46', padding: '8px 15px', fontWeight: 'bold', fontSize: '11px' }}>
+            {label}
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+            <table className="prof-table nested-table">
+                <thead>
+                    <tr style={{ background: '#f8fafc' }}>
+                        <th>S.No.</th>
+                        <th>Inspection Call No.</th>
+                        <th>Status</th>
+                        {showIcNo && <th>IC No.</th>}
+                        <th className="text-right">Offered Qty</th>
+                        <th className="text-right">Accepted Qty</th>
+                        <th className="text-right">Rejected Qty</th>
+                        <th className="text-right">Rejection %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {calls.length === 0 ? (
+                        <tr>
+                            <td colSpan={showIcNo ? 8 : 7} className="text-center" style={{ padding: '10px', color: '#64748b' }}>
+                                No calls found
+                            </td>
+                        </tr>
+                    ) : calls.map((call, i) => (
+                        <tr key={call.callNo} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
+                            <td>{i + 1}</td>
+                            <td className="font-bold text-blue-700">{call.callNo}</td>
+                            <td>
+                                <span className="prof-badge" style={STATUS_STYLE[call.status] || { background: '#f1f5f9', color: '#475569' }}>
+                                    {STATUS_LABEL[call.status] || call.status || '-'}
+                                </span>
+                            </td>
+                            {showIcNo && <td>{call.icNo || '-'}</td>}
+                            <td className="text-right">{fmtQty(call.offeredQty)}</td>
+                            <td className="text-right text-emerald-600 font-bold">{fmtQty(call.acceptedQty)}</td>
+                            <td className="text-right text-red-500">{fmtQty(call.rejectedQty)}</td>
+                            <td className="text-right">
+                                <span className="prof-badge" style={{ background: '#fee2e2', color: '#991b1b' }}>{call.rejectionPercentage ?? 0}%</span>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    </div>
+);
+
 const RailPadLifecycle = ({ refreshTick }) => {
     // State for expansions
     const [expandedPo, setExpandedPo] = useState(null);
@@ -226,14 +297,16 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                     <th>Vendor</th>
                                     <th>RITES RIO</th>
                                     <th className="text-right">Total PO Qty</th>
-                                    <th className="text-right">Accepted Qty</th>
+                                    <th className="text-right">Process Inspected</th>
+                                    <th className="text-right">Process Accepted</th>
+                                    <th className="text-right">Final Accepted (IC)</th>
                                     <th className="text-right">Overall PO Balance</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {filteredPoMasterData.length === 0 ? (
                                     <tr>
-                                        <td colSpan="10" className="text-center">
+                                        <td colSpan="12" className="text-center">
                                             <div className="rplc-empty">
                                                 <span className="rplc-empty-icon"><i className="fa-solid fa-inbox"></i></span>
                                                 <strong>No PO records found</strong>
@@ -280,8 +353,21 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                     <td><span className="rplc-type">{po.railPadType || '-'}</span></td>
                                                     <td className="rplc-vendor" title={po.vendor}>{extractVendorName(po.vendor)}</td>
                                                     <td>{po.rio ? <span className="rplc-rio">{po.rio}</span> : <span className="rplc-muted">-</span>}</td>
-                                                    <td className="text-right" style={{ fontWeight: 600 }}>{po.totalQty ? po.totalQty.toLocaleString() : '0'}</td>
-                                                    <td className="text-right" style={{ color: '#15803d', fontWeight: 700 }}>{po.acceptedQty ? po.acceptedQty.toLocaleString() : '0'}</td>
+                                                    {po.setNos ? (
+                                                        <>
+                                                            <td className="text-right"><SetNosCell sets={po.setNos.poQtySets} nos={po.setNos.poQtyNos} strong /></td>
+                                                            <td className="text-right"><SetNosCell sets={po.setNos.processInspectedSets} nos={po.setNos.processInspectedNos} /></td>
+                                                            <td className="text-right"><SetNosCell sets={po.setNos.processAcceptedSets} nos={po.setNos.processAcceptedNos} /></td>
+                                                            <td className="text-right"><SetNosCell sets={po.setNos.finalAcceptedSets} nos={po.setNos.finalAcceptedNos} strong color="#15803d" /></td>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <td className="text-right" style={{ fontWeight: 600 }}>{po.totalQty ? po.totalQty.toLocaleString() : '0'}</td>
+                                                            <td className="text-right rplc-muted">-</td>
+                                                            <td className="text-right rplc-muted">-</td>
+                                                            <td className="text-right" style={{ color: '#15803d', fontWeight: 700 }}>{po.acceptedQty ? po.acceptedQty.toLocaleString() : '0'}</td>
+                                                        </>
+                                                    )}
                                                     <td className="text-right">
                                                         {(() => {
                                                             const tot = Number(po.totalQty) || 0;
@@ -292,7 +378,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                 <div className="rplc-bal">
                                                                     {done
                                                                         ? <span className="rplc-done"><i className="fa-solid fa-check"></i> Done</span>
-                                                                        : <span style={{ color: '#c2410c', fontWeight: 700 }}>{bal.toLocaleString()}</span>}
+                                                                        : <span style={{ color: '#c2410c', fontWeight: 700 }}>{bal.toLocaleString()} {po.uom === 'Set' ? <small>Sets</small> : null}</span>}
                                                                     <span className="rplc-bar" title={`${pct.toFixed(0)}% accepted`}>
                                                                         <span className={done ? 'is-done' : ''} style={{ width: `${pct}%` }}></span>
                                                                     </span>
@@ -305,7 +391,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                             {/* Level 2 Expansion */}
                                             {expandedPo === po.poNo && (
                                                 <tr className="detail-row">
-                                                    <td colSpan="10">
+                                                    <td colSpan="12">
                                                         <div className="nested-table-wrapper Level-2-wrapper animate-up">
                                                             <div className="level-label" style={{ background: '#f0f9ff', color: '#0369a1', padding: '8px 15px', fontWeight: 'bold', fontSize: '12px' }}>
                                                                 Level 2: Specific PO Drill-Down
@@ -324,8 +410,11 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                             <th>Consignee</th>
                                                                             <th>DP Date / Ext Date</th>
                                                                             <th className="text-right">PO Qty (UoM)</th>
+                                                                            <th className="text-right">Process Inspected</th>
+                                                                            <th className="text-right">Process Accepted</th>
+                                                                            <th className="text-right">Final Accepted (IC)</th>
                                                                             <th className="text-right">Balance</th>
-                                                                            <th className="text-right">ICs</th>
+                                                                            <th className="text-right">ICs Issued</th>
                                                                             <th className="text-right">Proc. Rej %</th>
                                                                             <th className="text-right">Final Rej %</th>
                                                                             <th className="text-right">Total Rej %</th>
@@ -334,7 +423,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                     <tbody>
                                                                         {(level2Data[po.poNo] || []).length === 0 ? (
                                                                             <tr>
-                                                                                <td colSpan="11" className="text-center" style={{ padding: '15px', color: '#64748b' }}>
+                                                                                <td colSpan="14" className="text-center" style={{ padding: '15px', color: '#64748b' }}>
                                                                                     No items found for this PO
                                                                                 </td>
                                                                             </tr>
@@ -358,8 +447,11 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                                                 {formatDate(sr.originalDpDate)}
                                                                                                 {sr.extendedDpDate && ` / ${formatDate(sr.extendedDpDate)}`}
                                                                                             </td>
-                                                                                            <td className="text-right">{sr.poSrNoQty ? sr.poSrNoQty.toLocaleString() : '0'} Nos.</td>
-                                                                                            <td className="text-right">{sr.balanceQty ? sr.balanceQty.toLocaleString() : '0'}</td>
+                                                                                            <td className="text-right">{sr.poSrNoQty ? sr.poSrNoQty.toLocaleString() : '0'} {sr.uom || 'Nos.'}</td>
+                                                                                            <td className="text-right"><SetNosCell sets={sr.setNos?.processInspectedSets} nos={sr.setNos?.processInspectedNos} /></td>
+                                                                                            <td className="text-right"><SetNosCell sets={sr.setNos?.processAcceptedSets} nos={sr.setNos?.processAcceptedNos} /></td>
+                                                                                            <td className="text-right"><SetNosCell sets={sr.setNos?.finalAcceptedSets} nos={sr.setNos?.finalAcceptedNos} strong color="#15803d" /></td>
+                                                                                            <td className="text-right">{sr.balanceQty ? sr.balanceQty.toLocaleString() : '0'} {sr.uom || ''}</td>
                                                                                             <td className="text-right">{sr.noOfIcs}</td>
                                                                                             <td className="text-right">{sr.processRejectionPercentage !== null ? `${sr.processRejectionPercentage}%` : '-'}</td>
                                                                                             <td className="text-right">{sr.finalRejectionPercentage !== null ? `${sr.finalRejectionPercentage}%` : '-'}</td>
@@ -369,55 +461,24 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                                         {/* Level 3 Expansion */}
                                                                                         {expandedSr === srKey && (
                                                                                             <tr className="detail-row">
-                                                                                                <td colSpan="11">
-                                                                                                    <div className="nested-table-wrapper level-3 animate-up">
-                                                                                                        <div className="level-label" style={{ background: '#ecfdf5', color: '#065f46', padding: '8px 15px', fontWeight: 'bold', fontSize: '11px' }}>
-                                                                                                            Level 3: Inspection Call Details
+                                                                                                <td colSpan="14">
+                                                                                                    {loadingLevel3[srKey] ? (
+                                                                                                        <div style={{ padding: '15px', textAlign: 'center', color: '#64748b' }}>
+                                                                                                            Loading call details...
                                                                                                         </div>
-                                                                                                        {loadingLevel3[srKey] ? (
-                                                                                                            <div style={{ padding: '15px', textAlign: 'center', color: '#64748b' }}>
-                                                                                                                Loading call details...
-                                                                                                            </div>
-                                                                                                        ) : (
-                                                                                                            <table className="prof-table nested-table">
-                                                                                                                <thead>
-                                                                                                                    <tr style={{ background: '#f8fafc' }}>
-                                                                                                                        <th>S.No.</th>
-                                                                                                                        <th>Inspection Call No.</th>
-                                                                                                                        <th className="text-right">Offered Qty</th>
-                                                                                                                        <th className="text-right">Accepted Qty</th>
-                                                                                                                        <th className="text-right">Rejected Qty</th>
-                                                                                                                        <th className="text-right">Rejection %</th>
-                                                                                                                    </tr>
-                                                                                                                </thead>
-                                                                                                                <tbody>
-                                                                                                                    {(level3Data[srKey] || []).length === 0 ? (
-                                                                                                                        <tr>
-                                                                                                                            <td colSpan="6" className="text-center" style={{ padding: '10px', color: '#64748b' }}>
-                                                                                                                                No call details found
-                                                                                                                            </td>
-                                                                                                                        </tr>
-                                                                                                                    ) : (
-                                                                                                                        (level3Data[srKey] || []).map((call, cidx) => {
-                                                                                                                            const callRowClass = (cidx % 2 === 0) ? 'row-odd' : 'row-even';
-                                                                                                                            return (
-                                                                                                                                <tr key={call.callNo} className={callRowClass}>
-                                                                                                                                    <td>{cidx + 1}</td>
-                                                                                                                                    <td className="font-bold text-blue-700">{call.callNo}</td>
-                                                                                                                                    <td className="text-right">{call.offeredQty ? call.offeredQty.toLocaleString() : '0'}</td>
-                                                                                                                                    <td className="text-right text-emerald-600 font-bold">{call.acceptedQty ? call.acceptedQty.toLocaleString() : '0'}</td>
-                                                                                                                                    <td className="text-right text-red-500">{call.rejectedQty ? call.rejectedQty.toLocaleString() : '0'}</td>
-                                                                                                                                    <td className="text-right">
-                                                                                                                                        <span className="prof-badge" style={{ background: '#fee2e2', color: '#991b1b' }}>{call.rejectionPercentage}%</span>
-                                                                                                                                    </td>
-                                                                                                                                </tr>
-                                                                                                                            );
-                                                                                                                        })
-                                                                                                                    )}
-                                                                                                                </tbody>
-                                                                                                            </table>
-                                                                                                        )}
-                                                                                                    </div>
+                                                                                                    ) : (
+                                                                                                        <>
+                                                                                                            <CallLevelTable
+                                                                                                                label="Level 3: Process Inspection Calls"
+                                                                                                                calls={(level3Data[srKey] || []).filter(c => c.stage === 'PROCESS')}
+                                                                                                                showIcNo
+                                                                                                            />
+                                                                                                            <CallLevelTable
+                                                                                                                label="Level 4: Final Inspection Calls"
+                                                                                                                calls={(level3Data[srKey] || []).filter(c => c.stage !== 'PROCESS')}
+                                                                                                            />
+                                                                                                        </>
+                                                                                                    )}
                                                                                                 </td>
                                                                                             </tr>
                                                                                         )}

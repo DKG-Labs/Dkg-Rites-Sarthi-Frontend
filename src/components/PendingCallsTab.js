@@ -360,10 +360,36 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
     return schedule?.scheduleDate ? formatDate(schedule.scheduleDate) : '-';
   };
 
+  // Call-details helpers for the IE pending-calls table
+  const ERC_TYPE_BY_PREFIX = { ER: 'MkV', EP: 'MK III', EF: 'J Type' };
+  const getErcTypeLabel = (row) => {
+    const prefix = (row?.call_no || '').toString().toUpperCase().slice(0, 2);
+    return row?.erc_type || ERC_TYPE_BY_PREFIX[prefix] || '-';
+  };
+  const summarizeList = (items) => {
+    const list = items || [];
+    return list.length > 4 ? [...list.slice(0, 2), '…', ...list.slice(-2)].join(', ') : list.join(', ');
+  };
+  const getInspectionDetail = (row) => {
+    const heats = row?.heat_numbers || [];
+    const lots = row?.lot_numbers || [];
+    if (heats.length) return `${heats.length} Heat${heats.length === 1 ? '' : 's'}: ${summarizeList(heats)}`;
+    if (lots.length) return `${lots.length} Lot${lots.length === 1 ? '' : 's'}: ${summarizeList(lots)}`;
+    return '-';
+  };
+  const subTextStyle = { fontSize: '11px', color: '#64748b', marginTop: '2px' };
+
   const columns = [
-    { key: 'call_no', label: 'Call No.' },
-    { key: 'po_no', label: 'PO No.' },
-    { key: 'ibsCaseNo', label: 'IBS Case Number' },
+    {
+      key: 'call_no',
+      label: 'Call No. & Date',
+      render: (val, row) => (
+        <div>
+          <div>{val}</div>
+          <div style={subTextStyle}>{getCallDateFromCallNo(row?.call_no || row?.callNo, row?.call_date)}</div>
+        </div>
+      )
+    },
     {
       key: 'vendor_name',
       label: 'Vendor Name',
@@ -372,10 +398,46 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
         return HIDE_VENDOR_FOR_CALLS.has(callNo) ? '-' : (val || '-');
       }
     },
-    { key: 'product_type', label: 'Product Type', render: (val) => getProductTypeDisplayName(val) },
-    { key: 'call_date', label: 'Call Date', render: (val, row) => getCallDateFromCallNo(row?.call_no || row?.callNo, val) },
-    { key: 'desired_inspection_date', label: 'Desired Inspection Date', render: (val) => formatDate(val) },
+    { key: 'po_no', label: 'PO No.' },
+    { key: 'ibsCaseNo', label: 'IBS Case Number' },
     {
+      key: 'product_type',
+      label: 'Call Details',
+      render: (val, row) => (
+        <div>
+          <div>{getErcTypeLabel(row)}</div>
+          <div style={subTextStyle}>{getProductTypeDisplayName(val)}</div>
+        </div>
+      )
+    },
+    {
+      key: 'offered_qty',
+      label: 'Quantity Offered',
+      render: (val, row) => (val != null && val !== '' ? `${Number(val).toLocaleString('en-IN')} ${row?.uom || ''}`.trim() : '-')
+    },
+    { key: 'inspection_detail', label: 'Call Details', render: (_val, row) => getInspectionDetail(row) },
+    {
+      key: 'desired_inspection_date',
+      label: 'Desired Date of Inspection / Scheduled Date',
+      render: (val, row) => (
+        <div>
+          <div>{formatDate(val)}</div>
+          <div style={subTextStyle}>{renderScheduledDate(row)}</div>
+        </div>
+      )
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (val, row) => statusColumn.render(val, row)
+    },
+  ];
+
+  function renderScheduledDate(row) {
+    return scheduledDateColumn.render(undefined, row);
+  }
+
+  const scheduledDateColumn = {
       key: 'scheduled_date',
       label: 'Scheduled Date',
       render: (_val, row) => {
@@ -397,8 +459,9 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
           return getScheduledDate(row.call_no);
         }
       }
-    },
-    {
+  };
+
+  const statusColumn = {
       key: 'status',
       label: 'Status',
       render: (_val, row) => {
@@ -416,8 +479,7 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
         const { mainStatus, combinedText } = getDetailedStatus(apiStatus);
         return <StatusBadge status={mainStatus} text={combinedText} />;
       }
-    },
-  ];
+  };
 
   const selectedCallsData = filteredCalls.filter(call => selectedRows.includes(call.id));
 

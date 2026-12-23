@@ -8,9 +8,8 @@
   background:
     radial-gradient(circle at 0% 0%, rgba(187, 247, 208, 0.45), transparent 40%),
     radial-gradient(circle at 100% 0%, rgba(191, 219, 254, 0.45), transparent 40%),
-    rgba(255, 255, 255, 0.66);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+    rgba(255, 255, 255, 0.82);
+  /* No backdrop-filter: a live blur here was recomputed on every horizontal-scroll frame */
   border: 1px solid rgba(255, 255, 255, 0.8);
   box-shadow:
     0 20px 45px -22px rgba(15, 23, 42, 0.18),
@@ -83,21 +82,37 @@
   animation: rpq-head-in 0.5s ease-out both;
 }
 
-/* Glossy light sweep across the header */
-.rpq-glass .piq-table-wrapper thead th::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 60%;
-  height: 100%;
-  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.75), transparent);
-  pointer-events: none;
-  animation: rpq-sweep 5s ease-in-out infinite;
+/* Type of rubber pad: short code, click for the full PO description */
+.rpq-padtype {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
 }
+.rpq-padtype:hover { background: rgba(15, 23, 42, 0.04); }
+.rpq-padtype:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
+.rpq-padtype-code { font-size: 12px; font-weight: 600; color: #0f172a; font-variant-numeric: tabular-nums; }
+.rpq-padtype-full { font-size: 11px; color: #475569; line-height: 1.45; }
+.rpq-padtype-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  color: #64748b;
+}
+.rpq-padtype:hover .rpq-padtype-toggle { color: #0f766e; }
+.rpq-padtype-toggle i { font-size: 8px; }
 
-.rpq-glass .piq-table-wrapper thead tr:nth-child(2) th::after { animation-delay: 0.3s; }
-.rpq-glass .piq-table-wrapper thead tr:nth-child(3) th::after { animation-delay: 0.6s; }
+/* Header light sweep removed: ~40 never-ending animations repainted on every scroll frame */
 
 /* Rows: staggered rise-in + hover lift */
 .rpq-glass .piq-row {
@@ -115,11 +130,10 @@
 .rpq-glass .piq-row:nth-child(n+9) { animation-delay: 0.37s; }
 
 .rpq-glass .piq-row td {
-  transition: filter 0.15s ease, box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
 }
 
 .rpq-glass .piq-row:hover td {
-  filter: brightness(0.97);
   box-shadow: inset 0 1px 0 rgba(22, 163, 74, 0.25), inset 0 -1px 0 rgba(22, 163, 74, 0.25);
 }
 
@@ -156,14 +170,13 @@
   top: -160px;
   left: -140px;
   background: radial-gradient(circle, #86efac, transparent 70%);
-  animation: rpq-drift-a 16s ease-in-out infinite alternate;
+  /* static: a drifting 70px blur forced full repaints while scrolling */
 }
 
 .rpq-glass.piq-container::after {
   top: -160px;
   right: -140px;
   background: radial-gradient(circle, #93c5fd, transparent 70%);
-  animation: rpq-drift-b 18s ease-in-out infinite alternate;
 }
 
 .rpq-glass .piq-row:nth-child(even) > td:not([style*="background"]) {

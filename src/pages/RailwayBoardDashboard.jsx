@@ -29,7 +29,7 @@ const RailPadMonthlyReport = lazy(() => import('../components/railway-board/rail
 
 // Menu items hidden from the Railway Board / RITES Management menu. The screens stay in the code:
 // remove a tab from this set to show it again.
-const HIDDEN_RB_TABS = new Set(['production-status', 'rejection-scrap', 'udm', 'active-login']);
+const HIDDEN_RB_TABS = new Set([]);
 const ProductionStatusReport = lazy(() => import('../components/productionStatus/ProductionStatusReport'));
 
 

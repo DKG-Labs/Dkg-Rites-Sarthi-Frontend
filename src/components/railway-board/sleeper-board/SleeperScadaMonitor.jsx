@@ -28,7 +28,8 @@ const SCADA_MANUFACTURERS = [
 { label: 'Orissa Concrete & Allied Industries Ltd. (Kapa)', value: 'OCAK' },
 { label: 'Raghavendra Rail Infrastructure Pvt. Ltd.', value: 'RRIPL' },
 { label: 'Ashi Private Limited', value: 'ASHL' },
-{ label: 'Tayal & Co.', value: 'TYL' }
+{ label: 'Tayal & Co.', value: 'TYL' },
+{ label: 'Jay Prestressed Products Ltd.', value: 'JPPL' }
 ];
 
 const SCADA_UNITS = [
@@ -67,7 +68,8 @@ const SCADA_UNITS = [
     { label: 'Kapa', value: 'Kapa', code: 'KAPA', manufacturer: 'OCAK' },
     { label: 'Harihar', value: 'Harihar', code: 'HRR', manufacturer: 'RRIPL' },
     { label: 'Rewari', value: 'Rewari', code: 'ASL', manufacturer: 'ASHL' },
-    { label: 'Rukhi Gohana', value: 'Rukhi Gohana', code: 'TYL', manufacturer: 'TYL' }
+    { label: 'Rukhi Gohana', value: 'Rukhi Gohana', code: 'TYL', manufacturer: 'TYL' },
+    { label: 'Kosikalan', value: 'Kosikalan', code: 'KSK', manufacturer: 'JPPL' }
 ];
 
 const SCADA_LINES = [

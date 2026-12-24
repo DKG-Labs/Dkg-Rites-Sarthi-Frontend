@@ -47,10 +47,10 @@ const RawMaterialInventory = ({ displayMode = 'inline', onBack }) => {
             };
 
             const mappedData = [
-                aggregateStock(cement, 'Cement (OPC-53)', 'MT', 500, '#8b5cf6'),
-                aggregateStock(aggregate, 'Aggregates', 'MT', 1200, '#3b82f6'),
-                aggregateStock(hts, 'HTS Wire', 'Coils', 100, '#ef4444'),
-                aggregateStock(admixture, 'Admixture', 'L', 5000, '#f59e0b'),
+                aggregateStock(cement, 'Cement (OPC-53)', 'Kg', 500000, '#8b5cf6'),
+                aggregateStock(aggregate, 'Aggregates', 'Kg', 1200000, '#3b82f6'),
+                aggregateStock(hts, 'HTS Wire', 'Kg', 200000, '#ef4444'),
+                aggregateStock(admixture, 'Admixture', 'Kg', 5000, '#f59e0b'),
                 aggregateStock(sgci, 'SGCI Inserts', 'Nos', 10000, '#10b981')
             ];
 

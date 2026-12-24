@@ -114,9 +114,10 @@ const RMInventoryRegister = ({ rmCategory }) => {
 
             // Fetch verified procurement + verified consumption + all consumption records in parallel
             const [completedIncomingRes, completedConsumptionRes, allConsumptionRes] = await Promise.all([
-                apiService.getAllCompletedWorkflowTransitionsModuleWise(incomingModuleId, 0, 1000)
+                // Signature: (moduleId, plantId, page, size)
+                apiService.getAllCompletedWorkflowTransitionsModuleWise(incomingModuleId, effectivePlantId, 0, 1000)
                     .catch(() => ({ responseData: [] })),
-                apiService.getAllCompletedWorkflowTransitionsModuleWise(consumptionModuleId, 0, 1000)
+                apiService.getAllCompletedWorkflowTransitionsModuleWise(consumptionModuleId, effectivePlantId, 0, 1000)
                     .catch(() => ({ responseData: [] })),
                 apiService.getRMConsumptionByPlantAll(effectivePlantId)
                     .catch(() => ({ responseData: [] })),
@@ -131,6 +132,17 @@ const RMInventoryRegister = ({ rmCategory }) => {
             const procuredRows = (
                 await Promise.all(
                     incomingTransitions.map(async (t) => {
+                        // Backend already embeds the record details in the transition row
+                        if (t.dateOfReceipt || t.totalQtyReceived != null) {
+                            return {
+                                key: `proc-${t.requestId}`,
+                                date: extractDate(t),
+                                subType: extractSubType(t),
+                                procured: extractIncomingQty(t),
+                                used: 0,
+                                type: 'procured',
+                            };
+                        }
                         try {
                             const res = await fetcher(t.requestId);
                             const detail = res?.responseData ?? res;
@@ -151,23 +163,37 @@ const RMInventoryRegister = ({ rmCategory }) => {
             ).filter(Boolean);
 
             // ── Consumption rows (verified consumption records) ────────────────
-            const verifiedConsumptionRequestIds = new Set(
-                parseList(completedConsumptionRes)
-                    .filter(t => t.action !== 'REQUEST_BACK')
-                    .map(t => String(t.requestId))
-            );
+            const verifiedConsumption = parseList(completedConsumptionRes)
+                .filter(t => t.action !== 'REQUEST_BACK');
+            const verifiedConsumptionRequestIds = new Set(verifiedConsumption.map(t => String(t.requestId)));
 
-            const allConsumption = parseList(allConsumptionRes);
-            const usedRows = allConsumption
-                .filter(r => verifiedConsumptionRequestIds.has(String(r.numericId)))
-                .map(r => ({
-                    key: `used-${r.numericId}`,
-                    date: String(r.date ?? ''),
-                    subType: r.subType ?? '',
+            // Prefer details embedded in the verified transition rows
+            const embeddedUsed = verifiedConsumption
+                .filter(t => t.dateOfUse || t.actualQty != null)
+                .map(t => ({
+                    key: `used-${t.requestId}`,
+                    date: extractDate({ date: t.dateOfUse }),
+                    subType: t.subType ?? '',
                     procured: 0,
-                    used: parseFloat(r.qty ?? 0),
+                    used: parseFloat(t.actualQty ?? 0),
                     type: 'used',
                 }));
+            const embeddedIds = new Set(embeddedUsed.map(r => r.key));
+
+            const allConsumption = parseList(allConsumptionRes);
+            const usedRows = [
+                ...embeddedUsed,
+                ...allConsumption
+                    .filter(r => verifiedConsumptionRequestIds.has(String(r.numericId)) && !embeddedIds.has(`used-${r.numericId}`))
+                    .map(r => ({
+                        key: `used-${r.numericId}`,
+                        date: String(r.date ?? ''),
+                        subType: r.subType ?? '',
+                        procured: 0,
+                        used: parseFloat(r.qty ?? 0),
+                        type: 'used',
+                    })),
+            ];
 
             // ── Merge and sort by date ascending ─────────────────────────────
             const merged = [...procuredRows, ...usedRows].sort((a, b) => {
@@ -201,10 +227,15 @@ const RMInventoryRegister = ({ rmCategory }) => {
     }, [loadLedger]);
 
     // Apply filters
-    const filteredData = ledger.filter(row => {
+    // With a sub-type filter, the running balance is recalculated for that sub-type only
+    let subBalance = 0;
+    const ledgerForSubType = filterSubType
+        ? ledger.filter(row => row.subType === filterSubType)
+                .map(row => { subBalance += row.procured - row.used; return { ...row, balance: subBalance }; })
+        : ledger;
+    const filteredData = ledgerForSubType.filter(row => {
         if (filterStartDate && row.date < filterStartDate) return false;
         if (filterEndDate   && row.date > filterEndDate)   return false;
-        if (filterSubType   && row.subType !== filterSubType) return false;
         return true;
     });
 

@@ -23,7 +23,12 @@ const SCADA_MANUFACTURERS = [
 { label: 'Rayalseema Concrete Sleepers Pvt. Ltd.', value: 'RCS' },
 { label: 'Vee Kay Prestressed Pvt. Ltd.', value: 'VKPPL' },
 { label: 'Buildworth Pvt. Ltd.', value: 'BWPL' },
-{ label: 'Orissa Concrete & Allied Ind. Ltd.', value: 'OCB' }
+{ label: 'Orissa Concrete & Allied Ind. Ltd.', value: 'OCB' },
+{ label: 'Rampurhat PSC Sleepers Ltd.', value: 'RPSL' },
+{ label: 'Orissa Concrete & Allied Industries Ltd. (Kapa)', value: 'OCAK' },
+{ label: 'Raghavendra Rail Infrastructure Pvt. Ltd.', value: 'RRIPL' },
+{ label: 'Ashi Private Limited', value: 'ASHL' },
+{ label: 'Tayal & Co.', value: 'TYL' }
 ];
 
 const SCADA_UNITS = [
@@ -57,7 +62,12 @@ const SCADA_UNITS = [
     { label: 'Saidapur', value: 'Saidapur', code: 'SADP', manufacturer: 'RCS' },
     { label: 'Virbhadra', value: 'Virbhadra', code: 'VRH', manufacturer: 'VKPPL' },
     { label: 'Buildworth', value: 'Buildworth', code: 'BWL', manufacturer: 'BWPL' },
-    { label: 'Bhanpuri', value: 'Bhanpuri', code: 'BNP', manufacturer: 'OCB' }
+    { label: 'Bhanpuri', value: 'Bhanpuri', code: 'BNP', manufacturer: 'OCB' },
+    { label: 'Rampurhat', value: 'Rampurhat', code: 'RPH', manufacturer: 'RPSL' },
+    { label: 'Kapa', value: 'Kapa', code: 'KAPA', manufacturer: 'OCAK' },
+    { label: 'Harihar', value: 'Harihar', code: 'HRR', manufacturer: 'RRIPL' },
+    { label: 'Rewari', value: 'Rewari', code: 'ASL', manufacturer: 'ASHL' },
+    { label: 'Rukhi Gohana', value: 'Rukhi Gohana', code: 'TYL', manufacturer: 'TYL' }
 ];
 
 const SCADA_LINES = [

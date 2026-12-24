@@ -5,12 +5,12 @@ import RMDrillDownView from './RMDrillDownView';
 import './RMInventoryManagement.css';
 
 const RM_CATEGORIES = [
-    { id: 'cement', name: 'Cement (OPC-53)', moduleId: 6, unit: 'MT', color: '#8b5cf6', capacity: 500 },
-    { id: 'hts', name: 'HTS Wire', moduleId: 5, unit: 'Coils', color: '#ef4444', capacity: 100 },
-    { id: 'aggregate', name: 'Aggregates', moduleId: 8, unit: 'MT', color: '#3b82f6', capacity: 1200 },
+    { id: 'cement', name: 'Cement (OPC-53)', moduleId: 6, unit: 'Kg', color: '#8b5cf6', capacity: 500000 },
+    { id: 'hts', name: 'HTS Wire', moduleId: 5, unit: 'Kg', color: '#ef4444', capacity: 200000 },
+    { id: 'aggregate', name: 'Aggregates', moduleId: 8, unit: 'Kg', color: '#3b82f6', capacity: 1200000 },
     { id: 'sgci', name: 'SGCI Inserts', moduleId: 9, unit: 'Nos', color: '#10b981', capacity: 10000 },
     { id: 'dowel', name: 'Dowels', moduleId: 10, unit: 'Nos', color: '#f59e0b', capacity: 5000 },
-    { id: 'admixture', name: 'Admixture', moduleId: 7, unit: 'L', color: '#eab308', capacity: 5000 }
+    { id: 'admixture', name: 'Admixture', moduleId: 7, unit: 'Kg', color: '#eab308', capacity: 5000 }
 ];
 
 const RMInventoryManagement = () => {

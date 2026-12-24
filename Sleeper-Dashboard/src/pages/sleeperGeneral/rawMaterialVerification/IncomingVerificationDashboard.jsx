@@ -836,19 +836,23 @@ const IncomingVerificationDashboard = ({ initialGroup = null, initialModuleId = 
 
             {/* Summary banner */}
             <div style={{
-                background: pendingCount > 0 ? '#fff7ed' : '#f0fdf4',
-                border: `1px solid ${pendingCount > 0 ? '#fed7aa' : '#bbf7d0'}`,
+                background: loading ? '#f1f5f9' : (pendingCount > 0 ? '#fff7ed' : '#f0fdf4'),
+                border: `1px solid ${loading ? '#cbd5e1' : (pendingCount > 0 ? '#fed7aa' : '#bbf7d0')}`,
                 borderRadius: '12px', padding: '14px 20px',
                 display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px'
             }}>
-                <span style={{ fontSize: '22px' }}>{pendingCount > 0 ? '🔔' : '✅'}</span>
+                <span style={{ fontSize: '22px' }}>{loading ? '⏳' : (pendingCount > 0 ? '🔔' : '✅')}</span>
                 <div>
                     <strong style={{ fontSize: '14px', color: '#1e293b' }}>
-                        {pendingCount > 0 ? `${pendingCount} record(s) pending your verification` : 'All records verified — no pending items'}
+                        {loading
+                            ? 'Loading pending records… please wait'
+                            : (pendingCount > 0 ? `${pendingCount} record(s) pending your verification` : 'All records verified — no pending items')}
                     </strong>
+                    {!loading && (
                     <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
                         Verified so far: {verifiedCount} record(s)
                     </div>
+                    )}
                 </div>
             </div>
 

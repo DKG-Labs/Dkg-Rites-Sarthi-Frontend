@@ -341,12 +341,17 @@
   line-height: 1.3;
 }
 
-.pi-signature-block {
-  text-align: right;
-  margin-top: 40px; /* Adjusted to balance signature space and layout height */
-  font-weight: bold;
+.pi-sheet-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 16px;
   font-size: 10.5px;
+  font-weight: 700;
+  font-style: italic;
+  color: #000;
 }
+.pi-sheet-footer span:last-child { position: relative; top: -8px; } /* IE name slightly above the system note */
 
 .pi-bottom-remarks {
   margin-top: 10px; /* Reduced to bring remark closer to note */
@@ -489,4 +494,4 @@
 @page {
   size: A4 portrait;
   margin: 10mm;
-}
+}

@@ -7,6 +7,7 @@ import {
     getMicrostructureTestByCall, getDepthOfDecarburizationByCall, getFreedomFromDefectsTestByCall
 } from './finalInspectionSubmoduleService';
 import { buildRawMaterialObservations, buildFinalObservations, rmIcStatement } from '../utils/itpObservations';
+import { getItpObservationEdits } from './itpObservationService';
 
 const firstFilled = (...vals) => vals.find(v => v !== null && v !== undefined && String(v).trim() !== '') ?? '';
 const sumOf = (rows = [], key) => {
@@ -71,6 +72,17 @@ const getIcPreview = async (callNo, isFinal) => {
  * Save-changes rows are keyed by the exact IC number the IC screen used, so the call's IC no / call no are tried;
  * the edit tables also match by call no inside the IC number.
  */
+// ERC type raised in the call: 'MK-III' | 'MK-V' | 'ERC-J' ('' when not identifiable)
+const resolveErcType = (...values) => {
+    for (const v of values) {
+        const s = String(v || '').toUpperCase();
+        if (/MK[\s-]*(III|3)\b|T-?3701/.test(s)) return 'MK-III';
+        if (/MK[\s-]*(V|5)\b|T-?5919/.test(s)) return 'MK-V';
+        if (/ERC[\s-]*J\b|\bJ[\s-]*TYPE|MK[\s-]*J\b|^J$|T-?8258/.test(s)) return 'ERC-J';
+    }
+    return '';
+};
+
 const getItpHeader = async (call = {}) => {
     const callNo = call.call_no || call.callNo || '';
     const isFinal = callNo.toUpperCase().startsWith('EF');
@@ -113,7 +125,19 @@ const getItpHeader = async (call = {}) => {
     } else if (results) {
         obs = { partA: buildRawMaterialObservations(results.chem, results.dim) };
     }
+    // IE-edited observations (saved per stage: ER raw material / EF final) replace the system text
+    const itpStage = isFinal ? 'EF' : (isRm ? 'ER' : '');
+    const edits = itpStage ? await getItpObservationEdits(callNo, itpStage) : {};
+    const systemObservations = JSON.parse(JSON.stringify(obs));
+    Object.entries(edits).forEach(([rowKey, text]) => {
+        const [part, key] = rowKey.split('.');
+        if (key && obs[part]) obs[part][key] = text;
+        else if (rowKey === 'rmIcStatement' && obs.rmIcStatement !== undefined) obs.rmIcStatement = text;
+    });
     return {
+        itpStage,
+        systemObservations,
+        editedRows: Object.keys(edits),
         caseNo: callNo,
         bookNo: ic?.bookNo || cert.bookNo || '',
         setNo: ic?.setNo || cert.setNo || '',
@@ -125,6 +149,8 @@ const getItpHeader = async (call = {}) => {
         inspectionPlace: firstFilled(call.place_of_inspection, call.placeOfInspection, call.poi, cert.placeOfInspection),
         lotSize: lot === '' ? '' : `${lot} ${isFinal ? 'Nos.' : 'MT'}`,
         sampleSize: 'As per below table',
+        ercType: resolveErcType(call.ercType, call.erc_type, call.productType, call.product_type, call.typeOfErc,
+            cert.ercType, cert.productType, cert.typeOfErc, call.description, call.drgNo, cert.description, cert.drgNo),
         observations: obs
     };
 };

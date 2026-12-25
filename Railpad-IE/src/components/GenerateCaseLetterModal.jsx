@@ -5,6 +5,7 @@ import { viewSignedCertificate, checkSignedCertificateExists } from '../services
 import { generateRailpadCallLetterPDF } from '../utils/generateCallLetterPDF';
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
 import RailpadProcessAnnexureA from './ProcessInspection/RailpadProcessAnnexureA';
+import RailpadFinalPdfGenerator from './FinalInspection/RailpadFinalPdfGenerator';
 import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
 import { 
   fetchCaseLetterMetadata, 
@@ -162,14 +163,24 @@ const GenerateCaseLetterModal = ({
       if (currentStage === 'RPP') return doc.rpp;
       if (currentStage === 'RPF') return doc.rpf;
       return true;
-    }).map(doc => (
+    }).map(doc => {
       // RPP: "Relevant Annexures" = the call's process hourly shift report (Annexure-A), built by the system.
       // The IE can still upload a file instead when the call has no process records.
-      currentStage === 'RPP' && doc.key === 'RELEVANT_ANNEXURES'
-        ? { ...doc, isAutoFetch: true, isDisabled: false, remarks: 'Process hourly shift report (Annexure-A)',
-            finalSource: 'System Generated (Process hourly shift report)' }
-        : doc
-    ));
+      if (currentStage === 'RPP' && doc.key === 'RELEVANT_ANNEXURES') {
+        return { ...doc, isAutoFetch: true, isDisabled: false, remarks: 'Process hourly shift report (Annexure-A)',
+          finalSource: 'System Generated (Process hourly shift report)' };
+      }
+      // RPF: ITP and Annexures I–VIII are system generated; ITP keeps an Upload for now (IE file wins), Annexures do not
+      if (currentStage === 'RPF' && doc.key === 'ITP') {
+        return { ...doc, name: 'Inspection Test Plan (ITP)', isAutoFetch: true, isSystem: true, systemOnly: true, allowUploadOverSystem: true,
+          currentSource: 'System Generated', finalSource: 'System Generated', remarks: 'Rail Pad ITP (IE-edited observations included)' };
+      }
+      if (currentStage === 'RPF' && doc.key === 'RELEVANT_ANNEXURES') {
+        return { ...doc, isAutoFetch: true, isDisabled: false, isSystem: true, systemOnly: true,
+          currentSource: 'System Generated', finalSource: 'System Generated', remarks: 'Final inspection Annexure-I to VIII' };
+      }
+      return doc;
+    });
   }, []);
 
   // Process hourly shift report (RPP): rendered off-screen once per open, PDF handed back via onPdfReady
@@ -186,6 +197,24 @@ const GenerateCaseLetterModal = ({
     }
     setLoadingItems(prev => ({ ...prev, RELEVANT_ANNEXURES: false }));
   }, []);
+  // RPF: ITP and Annexures I–VIII built off-screen from the final inspection results
+  const [finalJob, setFinalJob] = useState(0);
+  const onFinalReady = useCallback((blobs, reason) => {
+    setFinalJob(0);
+    ['ITP', 'RELEVANT_ANNEXURES'].forEach(key => {
+      const blob = blobs?.[key];
+      if (blob && blob.size > 0) setSystemDocBlobs(prev => ({ ...prev, [key]: blob }));
+      else setFetchFailed(prev => ({ ...prev, [key]: true }));
+    });
+    if (!blobs) setAnnexureNote(reason || 'ITP / Annexures could not be generated.');
+    setLoadingItems(prev => ({ ...prev, ITP: false, RELEVANT_ANNEXURES: false }));
+  }, []);
+  useEffect(() => {
+    if (!finalJob) return undefined;
+    const t = setTimeout(() => onFinalReady(null, 'Generating the ITP / Annexures took too long. Please reopen the case letter.'), 120000);
+    return () => clearTimeout(t);
+  }, [finalJob, onFinalReady]);
+
   // Safety net: never leave the row spinning (e.g. a very long date range)
   useEffect(() => {
     if (!annexureJob) return undefined;
@@ -220,9 +249,11 @@ const GenerateCaseLetterModal = ({
     setShowConfirmDialog(false);
     setOrderDirection('bottom-to-top');
 
-    // Process hourly shift report (RPP): start the off-screen generator
+    // Process hourly shift report (RPP) / ITP + Annexures I–VIII (RPF): start the off-screen generator
     setAnnexureNote('');
-    setAnnexureJob(filteredDocs.some(d => d.key === 'RELEVANT_ANNEXURES' && d.isAutoFetch && !d.isDisabled) ? Date.now() : 0);
+    const needsAnnexure = filteredDocs.some(d => d.key === 'RELEVANT_ANNEXURES' && d.isAutoFetch && !d.isDisabled);
+    setAnnexureJob(currentStage === 'RPP' && needsAnnexure ? Date.now() : 0);
+    setFinalJob(currentStage === 'RPF' ? Date.now() : 0);
 
     // Auto-fetch metadata and all system documents
     loadAllDocuments(callNo, currentStage, filteredDocs);
@@ -776,6 +807,12 @@ const GenerateCaseLetterModal = ({
       }}
     >
       {/* Off-screen generator of the process hourly shift report (RPP): not visible, not clickable */}
+      {/* Off-screen generator of the RPF ITP and Annexures I–VIII: not visible, not clickable */}
+      {finalJob ? (
+        <div aria-hidden="true" style={{ position: 'fixed', left: '-12000px', top: 0, width: '1150px', pointerEvents: 'none' }}>
+          <RailpadFinalPdfGenerator key={finalJob} call={{ ...call, requestId: callNo }} onPdfReady={onFinalReady} />
+        </div>
+      ) : null}
       {annexureJob ? (
         <div aria-hidden="true" style={{ position: 'fixed', left: '-12000px', top: 0, width: '1100px', pointerEvents: 'none' }}>
           <RailpadProcessAnnexureA
@@ -980,7 +1017,11 @@ const GenerateCaseLetterModal = ({
                     // 2. Not fetched by system
                     // 3. Not currently loading
                     // 4. User already uploaded OR it's a manual upload doc (!doc.isAutoFetch) OR auto-fetch failed
-                    const canUpload = !doc.isDisabled && !isFetched && !isLoadingThis && (uploaded || !doc.isAutoFetch || isFailed);
+                    // RPF ITP keeps an Upload for now (to be removed later): an IE upload replaces the system ITP.
+                    // Annexures I–VIII stay system only.
+                    const canReplaceSystem = Boolean(doc.allowUploadOverSystem) && !isLoadingThis;
+                    const canUpload = canReplaceSystem
+                      || (!doc.systemOnly && !doc.isDisabled && !isFetched && !isLoadingThis && (uploaded || !doc.isAutoFetch || isFailed));
 
                     return (
                       <tr
@@ -1140,7 +1181,7 @@ const GenerateCaseLetterModal = ({
                               }}>
                                 Fetching...
                               </span>
-                            ) : isFetched ? (
+                            ) : isFetched && !canReplaceSystem ? (
                               /* Documents fetched from system should not provide a replace button */
                               null
                             ) : canUpload ? (

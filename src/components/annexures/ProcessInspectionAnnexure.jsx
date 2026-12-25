@@ -82,6 +82,24 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
     return isNaN(num) ? val : String(num);
   };
 
+  // Rows 12 (Toe load) and 13 (Yellow/green paint) are not part of this register; later rows are renumbered
+  const HIDDEN_ROWS = [12, 13];
+  // Rows 7 and 9 hold "temperature&duration" per hour: shown as two sub-rows with their own labels
+  const SPLIT_ROWS = {
+    7: ['Quenching Temperature (100%)', 'Quenching Duration (100%)'],
+    9: ['Tempering Temperature (100%)', 'Tempering Duration (100%)']
+  };
+  // Section remark shows only rejections ("3-Not Accepted"); accepted-only rows show '-';
+  // other texts (No Production, OK) as saved
+  const sectionRemark = (remark) => {
+    const text = String(remark || '');
+    const notAccepted = text.match(/(\d+)\s*-\s*not[\s-]*accepted/i);
+    if (notAccepted) return `${notAccepted[1]}-Not Accepted`;
+    if (/not[\s-]*accepted/i.test(text)) return 'Not Accepted';
+    if (/accepted/i.test(text)) return '-';
+    return text || '-';
+  };
+
   if (!data || !Array.isArray(data) || data.length === 0) {
     return <div className="no-data-alert">No inspection data available for the selected shift.</div>;
   }
@@ -153,33 +171,26 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
               </tr>
             </thead>
             <tbody>
-              {entry.rows.map((row, rowIdx) => {
+              {entry.rows.filter(row => !HIDDEN_ROWS.includes(row.srNo)).map((row, rowIdx) => {
+                const split = SPLIT_ROWS[row.srNo];
                 let subRowsCount = 1;
-                if (row.activity.includes("3 bars/Hr")) subRowsCount = 3;
+                if (split) subRowsCount = 2;
+                else if (row.activity.includes("3 bars/Hr")) subRowsCount = 3;
                 else if (row.activity.includes("2 ERCs/Hr")) subRowsCount = 2;
                 
                 const totalRowSpan = subRowsCount;
+                const displaySrNo = rowIdx + 1;
 
                 return (
                   <React.Fragment key={rowIdx}>
                     {/* Primary Row / First Data Sub-Row */}
                     <tr className="pi-data-row">
-                      <td rowSpan={totalRowSpan}>{row.srNo}.</td>
-                      <td className="pi-activity-col" rowSpan={totalRowSpan}>
-                        <div className="pi-activity-text">{row.activity}</div>
+                      <td rowSpan={totalRowSpan}>{displaySrNo}.</td>
+                      <td className="pi-activity-col" rowSpan={split ? 1 : totalRowSpan}>
+                        <div className="pi-activity-text">{split ? split[0] : row.activity}</div>
                       </td>
                       
-                      {row.srNo === 13 ? (
-                        <>
-                          {row.hourlyData.map((val, hIdx) => {
-                            return (
-                              <td key={hIdx} style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '8px' }}>
-                                {val}
-                              </td>
-                            );
-                          })}
-                        </>
-                      ) : row.srNo === 14 ? (
+                      {row.srNo === 14 ? (
                         <td 
                           colSpan={entry.hourLabels.length} 
                           style={{ 
@@ -204,8 +215,8 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
                       )}
                       
                       <td className="pi-remarks-col" rowSpan={totalRowSpan}>
-                        <span className={row.remarks === 'Not-accepted' ? 'text-rejected' : 'text-accepted'}>
-                          {row.remarks}
+                        <span className={/not accepted/i.test(sectionRemark(row.remarks)) ? 'text-rejected' : 'text-accepted'}>
+                          {sectionRemark(row.remarks)}
                         </span>
                       </td>
                     </tr>
@@ -213,6 +224,9 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
                     {/* Additional Data Sub-Rows */}
                     {subRowsCount > 1 && Array.from({ length: subRowsCount - 1 }).map((_, subIdx) => (
                       <tr key={`sub-${subIdx}`} className="pi-data-row sub-row">
+                        {split && (
+                          <td className="pi-activity-col"><div className="pi-activity-text">{split[subIdx + 1]}</div></td>
+                        )}
                         {entry.hourLabels.map((_, hIdx) => (
                           <td key={hIdx}>{getReadingValue(row.hourlyData[hIdx], subIdx + 1)}</td>
                         ))}
@@ -311,8 +325,10 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
             )}
           </div>
 
-          <div className="pi-signature-block">
-            <u>(Signature of RITES Engineer)</u>
+          {/* Footer like the Rail Pad annexures: system note left, IE of the shift right (slightly higher) */}
+          <div className="pi-sheet-footer">
+            <span>This is System Generated Report</span>
+            <span>{entry.inspectingEngineerName || ''}</span>
           </div>
         </AnnexureLayout>
       ))}

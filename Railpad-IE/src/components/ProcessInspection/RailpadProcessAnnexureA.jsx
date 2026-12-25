@@ -11,6 +11,7 @@ import { visualInspectionService } from '../../services/visualInspectionService'
 import { getStoredUser } from '../../services/authService';
 import { fetchMappedPlantIds } from '../../services/workflowService';
 import { getProcessInspectionResult } from '../../services/certificateService';
+import { getRailpadUserNames } from '../../services/railpadFinalAnnexureService';
 
 /**
  * RailpadProcessAnnexureA Component
@@ -375,6 +376,24 @@ export const RailpadProcessAnnexureA = ({
     });
   }, [rawData, fromDate, toDate, shiftFilter, activeDutyDate, activeDutyShift]);
 
+  // IE(s) of each shift sheet: names of the users who entered its records (created_by), looked up once
+  const [ieNames, setIeNames] = useState({});
+  const [namesTried, setNamesTried] = useState({}); // ids already looked up (found or not), so export never waits forever
+  const sheetUserIds = (sheet) => [...new Set(['weighment', 'mixing', 'sheeting', 'rheometer', 'mould', 'hydraulic', 'visual']
+    .flatMap(k => (sheet[k] || []).map(item => item?.createdBy)).filter(Boolean).map(String))];
+  useEffect(() => {
+    const ids = [...new Set(sheets.flatMap(sheetUserIds))].filter(id => !namesTried[id]);
+    if (!ids.length) return;
+    getRailpadUserNames(ids).then(names => {
+      setIeNames(prev => ({ ...prev, ...names }));
+      setNamesTried(prev => ({ ...prev, ...Object.fromEntries(ids.map(id => [id, true])) }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheets]);
+  // True once every shift's IE ids have been looked up — the case-letter export waits for this
+  const namesReady = sheets.flatMap(sheetUserIds).every(id => namesTried[id]);
+  const shiftIeNames = (sheet) => sheetUserIds(sheet).map(id => ieNames[id]).filter(Boolean).join(', ');
+
   // Ensure activeSheetKey points to a valid sheet
   useEffect(() => {
     if (sheets.length > 0 && !sheets.find(s => s.key === activeSheetKey)) {
@@ -512,6 +531,7 @@ export const RailpadProcessAnnexureA = ({
       return;
     }
     if (fetchedKey !== `${fromDate}|${toDate}|${selectedPlant}`) return;   // final range not fetched yet
+    if (sheets.length > 0 && !namesReady) return;   // wait for the shift IE names printed in the footer
     exportDoneRef.current = true;
     (async () => {
       try {
@@ -527,7 +547,7 @@ export const RailpadProcessAnnexureA = ({
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exportMode, rangeReady, loading, fetchedKey, fromDate, toDate, selectedPlant, sheets]);
+  }, [exportMode, rangeReady, loading, fetchedKey, fromDate, toDate, selectedPlant, sheets, namesReady]);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // SAMPLE CELL VALUE EXTRACTORS (Exact Field Mappings from User's Screenshots)
@@ -1164,6 +1184,27 @@ export const RailpadProcessAnnexureA = ({
               Please select <strong>From</strong> and <strong>To</strong> date to fetch and view the Daily Activity Report (Annexure-A).
             </p>
           </div>
+        ) : loading ? (
+          /* Skeleton while the shift records load (no "not found" message until the fetch finishes) */
+          <div className="annexure-a-skeleton" role="status" aria-label="Loading daily activity report" style={{
+            padding: '24px',
+            background: '#ffffff',
+            borderRadius: '10px',
+            border: '1px solid #e2e8f0'
+          }}>
+            <style>{`@keyframes annexureASkel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+              .annexure-a-skel { border-radius: 6px; background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9);
+                background-size: 200% 100%; animation: annexureASkel 1.2s infinite; }`}</style>
+            <div className="annexure-a-skel" style={{ height: '22px', width: '40%', margin: '0 auto 16px' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '18px' }}>
+              {[0, 1, 2, 3].map(i => <div key={i} className="annexure-a-skel" style={{ height: '16px' }} />)}
+            </div>
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <div key={i} style={{ display: 'grid', gridTemplateColumns: '60px 2fr repeat(5, 1fr)', gap: '8px', marginBottom: '10px' }}>
+                {Array.from({ length: 7 }, (_, j) => <div key={j} className="annexure-a-skel" style={{ height: '18px' }} />)}
+              </div>
+            ))}
+          </div>
         ) : sheetsToRender.length === 0 ? (
           <div style={{
             textAlign: 'center',
@@ -1596,26 +1637,16 @@ export const RailpadProcessAnnexureA = ({
                 </tbody>
               </table>
 
-              {/* RITES QA Division Inspecting Official Sign-off Footer */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
-                marginTop: '32px',
-                padding: '0 16px',
-                fontSize: '12px',
-                fontFamily: 'inherit'
-              }}>
-                <div>
-                  <div style={{ fontWeight: '700', marginBottom: '4px' }}>Place: {unitAddress}</div>
-                  <div style={{ fontWeight: '600' }}>Date: {sheet.date}</div>
-                </div>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ width: '220px', borderBottom: '1px solid #000', marginBottom: '6px' }}></div>
-                  <div style={{ fontWeight: '800', fontSize: '12.5px' }}>Signature of Inspecting Official</div>
-                  <div style={{ fontWeight: '600', fontSize: '11px', color: '#475569' }}>
-                    Quality Assurance Division, RITES Ltd.
-                  </div>
+              {/* Footer like the other SARTHI annexures: place/date, system note left, IE(s) of the shift right */}
+              <div style={{ marginTop: '24px', padding: '0 16px', fontSize: '12px', fontFamily: 'inherit' }}>
+                <div style={{ fontWeight: '700', marginBottom: '4px' }}>Place: {unitAddress}</div>
+                <div style={{ fontWeight: '600' }}>Date: {sheet.date}</div>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px',
+                  marginTop: '16px', fontWeight: '700', fontStyle: 'italic', color: '#000'
+                }}>
+                  <span>This is System Generated Report</span>
+                  <span style={{ position: 'relative', top: '-8px' }}>{shiftIeNames(sheet)}</span>
                 </div>
               </div>
             </div>

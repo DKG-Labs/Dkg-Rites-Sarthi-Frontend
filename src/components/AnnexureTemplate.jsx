@@ -120,7 +120,6 @@ const AnnexureTemplate = ({
           )}
         </div> */}
         <div className="annexure-signature-section">
-          <div className="annexure-signature-label">Name & signature of IE</div>
           {/* <div className="annexure-signature-name">{footerData.ieName || ''}</div>
           <div className="annexure-signature-designation">{footerData.ieDesignation || ''}</div>
           <div className="annexure-signature-location">{footerData.ieLocation || ''}</div> */}

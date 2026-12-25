@@ -3,11 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import InclusionRatingAnnexure from '../components/annexures/InclusionRatingAnnexure';
 import ApplicationDeflectionAnnexure from '../components/annexures/ApplicationDeflectionAnnexure';
 import { useInspection } from '../context/InspectionContext';
-import { captureElementToPdfBlob } from '../utils/annexurePdfUtils';
+import { captureElementToPdfBlob, resolveIeName } from '../utils/annexurePdfUtils';
 import { ANNEXURE_LIST } from '../data/annexureList';
 import { fetchAnnexureData } from '../data/annexureData';
 import { annexureService } from '../services/annexureService';
 import AnnexureLoader from '../components/annexures/AnnexureLoader';
+import ItpObservationEditModal from '../components/annexures/ItpObservationEditModal';
 import { getAnnexureErrorMessage } from '../utils/annexureErrorHandlers';
 import './AnnexurePage.css';
 
@@ -31,6 +32,7 @@ const AnnexurePage = ({ onBack }) => {
   const [selectedAnnexure, setSelectedAnnexure] = useState(null);
   const [annexureData, setAnnexureData] = useState({});
   const [loading, setLoading] = useState(false);
+  const [showItpEdit, setShowItpEdit] = useState(false); // IE edit of ITP observations
   const [pdfGenerating, setPdfGenerating] = useState(false);
   const [notification, setNotification] = useState(null);
   const annexureRef = useRef(null);
@@ -169,7 +171,8 @@ const AnnexurePage = ({ onBack }) => {
 
       const pdfBlob = await captureElementToPdfBlob(annexureElement, {
         filename,
-        orientation: selectedAnnexure.orientation || 'landscape'
+        orientation: selectedAnnexure.orientation || 'landscape',
+        ieName: resolveIeName(selectedCall)
       });
 
       const url = URL.createObjectURL(pdfBlob);
@@ -240,7 +243,8 @@ const AnnexurePage = ({ onBack }) => {
         // Capture the hidden container using landscape orientation as default
         const pdfBlob = await captureElementToPdfBlob(allAnnexuresRef.current, {
           filename,
-          orientation: 'landscape'
+          orientation: 'landscape',
+          ieName: resolveIeName(selectedCall)
         });
 
         const url = URL.createObjectURL(pdfBlob);
@@ -318,6 +322,11 @@ const AnnexurePage = ({ onBack }) => {
           </div>
 
           <div className="header-actions">
+            {selectedAnnexure.id === 'inspection-test-plan' && annexureData['inspection-test-plan']?.itpStage && (
+              <button className="btn-nav-premium secondary" onClick={() => setShowItpEdit(true)} disabled={loading || pdfGenerating}>
+                <span>Edit Observations</span>
+              </button>
+            )}
             <button className="btn-action-premium" onClick={handleExportPDF} disabled={pdfGenerating}>
               {pdfGenerating ? (
                 <span className="loading-dots">Generating...</span>
@@ -336,6 +345,18 @@ const AnnexurePage = ({ onBack }) => {
             </button>
           </div>
         </div>
+
+        <ItpObservationEditModal
+          open={showItpEdit}
+          data={annexureData['inspection-test-plan']}
+          onClose={() => setShowItpEdit(false)}
+          onNotify={(message, type) => showNotification(message, type)}
+          onSaved={async () => {
+            setShowItpEdit(false);
+            const fresh = await fetchDataForAnnexure('inspection-test-plan');
+            setAnnexureData(prev => ({ ...prev, 'inspection-test-plan': fresh }));
+          }}
+        />
 
         <div className="annexure-content" ref={annexureRef}>
           {loading ? (

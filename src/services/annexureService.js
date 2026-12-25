@@ -1,9 +1,139 @@
 import { API_BASE_URL, getAuthHeaders, handleResponse } from './apiConfig';
+import {
+    getRmIcSaveChanges, getRmIcEditData, getFinalIcSaveChanges, getFinalIcEditData,
+    generateRawMaterialCertificate, generateFinalCertificate
+} from './certificateService';
+import {
+    getMicrostructureTestByCall, getDepthOfDecarburizationByCall, getFreedomFromDefectsTestByCall
+} from './finalInspectionSubmoduleService';
+import { buildRawMaterialObservations, buildFinalObservations, rmIcStatement } from '../utils/itpObservations';
+
+const firstFilled = (...vals) => vals.find(v => v !== null && v !== undefined && String(v).trim() !== '') ?? '';
+const sumOf = (rows = [], key) => {
+    const total = (rows || []).reduce((s, r) => s + (parseFloat(r?.[key]) || 0), 0);
+    return total ? +total.toFixed(3) : '';
+};
+
+/** GET an annexure endpoint; unwrapped body, or null when missing/failed (one bad test must not blank the ITP). */
+const getAnnexureSafe = async (path, callNo) => {
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/annexures/${path}/${encodeURIComponent(callNo)}`, { headers: getAuthHeaders() });
+        if (!res.ok) return null;
+        const body = await res.json();
+        return body?.responseData || body;
+    } catch {
+        return null;
+    }
+};
+
+const FINAL_RESULT_PATHS = ['final-chemical-analysis', 'final-inclusion', 'final-hardness-test', 'final-toe-load-test',
+    'final-weight-test', 'final-dimensional-inspection', 'final-application-deflection'];
+const RM_RESULT_PATHS = ['chemical-analysis', 'dimensional-check'];
+
+/** Saved test results the ITP Observation column is built from (RM for ER calls, final for EF calls). */
+const getItpResults = async (callNo, isFinal) => {
+    if (!isFinal) {
+        const [chem, dim] = await Promise.all(RM_RESULT_PATHS.map(p => getAnnexureSafe(p, callNo)));
+        return { chem, dim };
+    }
+    // Microstructure / decarb / freedom are saved in their own tables → read them from their own endpoints
+    const listOf = (fn) => fn(callNo).then(r => r?.responseData || r || []).catch(() => []);
+    const [[chem, inclusion, hardness, toeLoad, weight, dimension, deflection], micro, decarbTests, freedom] = await Promise.all([
+        Promise.all(FINAL_RESULT_PATHS.map(p => getAnnexureSafe(p, callNo))),
+        listOf(getMicrostructureTestByCall),
+        listOf(getDepthOfDecarburizationByCall),
+        listOf(getFreedomFromDefectsTestByCall)
+    ]);
+    return { chem, inclusion, hardness, toeLoad, weight, dimension, deflection, micro, decarbTests, freedom };
+};
+
+/** Book/Set of the RM IC a final call is made from (IC edit first, else save-changes draft). */
+const getRmIcBookSet = async (rmIcNo) => {
+    if (!rmIcNo) return {};
+    const edit = await getRmIcEditData(rmIcNo).catch(() => null);
+    if (edit?.bookNo || edit?.setNo) return edit;
+    return (await getRmIcSaveChanges(rmIcNo).catch(() => null)) || {};
+};
+
+/** IC preview data (place, dates, offered qty) for the call; {} when not available. */
+const getIcPreview = async (callNo, isFinal) => {
+    try {
+        const res = await (isFinal ? generateFinalCertificate : generateRawMaterialCertificate)(callNo);
+        return res?.responseData || res || {};
+    } catch {
+        return {};
+    }
+};
+
+/**
+ * ITP header (Case No, Book/Set, date, place, lot, sample) for an ERC call.
+ * Book/Set: IC "edit" table first, else IC "save changes" (draft) (ER = RM IC, EF = Final IC).
+ * Save-changes rows are keyed by the exact IC number the IC screen used, so the call's IC no / call no are tried;
+ * the edit tables also match by call no inside the IC number.
+ */
+const getItpHeader = async (call = {}) => {
+    const callNo = call.call_no || call.callNo || '';
+    const isFinal = callNo.toUpperCase().startsWith('EF');
+    const getSaved = isFinal ? getFinalIcSaveChanges : getRmIcSaveChanges;
+    const getEdit = isFinal ? getFinalIcEditData : getRmIcEditData;
+
+    const keys = [...new Set([call.ic_number, call.icNo, call.icNumber, call.certificateNo, call.certificate_no, callNo]
+        .filter(k => k && String(k).trim()))];
+
+    // First IC record found under any of the call's keys
+    const firstRecord = async (getter) => {
+        for (const k of keys) {
+            const rec = await getter(k).catch(() => null);
+            if (rec && typeof rec === 'object' && Object.keys(rec).length) return rec;
+        }
+        return null;
+    };
+    // IC edit (final, signed values) first; each field falls back to the IC save-changes draft
+    const [edit, saved] = await Promise.all([firstRecord(getEdit), firstRecord(getSaved)]);
+    const fromIc = (...fields) => firstFilled(...fields.map(f => edit?.[f]), ...fields.map(f => saved?.[f]));
+    const ic = { bookNo: fromIc('bookNo'), setNo: fromIc('setNo') };
+
+    // Call rows from the IC/closed lists carry no date/place/qty → use the IC preview for this call
+    const isRm = callNo.toUpperCase().startsWith('ER');
+    const [cert, results] = callNo
+        ? await Promise.all([getIcPreview(callNo, isFinal), (isFinal || isRm) ? getItpResults(callNo, isFinal) : null])
+        : [{}, null];
+    const lot = firstFilled(call.call_qty, call.offered_qty, call.offeredQty, call.quantity, call.qty_offered,
+        isFinal ? firstFilled(cert.qtyNowOffered, sumOf(cert.lotDetails, 'offeredQty'))
+                : sumOf(cert.heatDetails, 'weightOfferedMt'));
+
+    // Observation column: ER → Part A results; EF → Part B results + one RM IC statement for Part A
+    let obs = {};
+    if (results && isFinal) {
+        const rmIc = await getRmIcBookSet(cert.rmIcNo);
+        obs = {
+            partB: buildFinalObservations(results, lot),
+            rmIcStatement: rmIcStatement({ rmIcNo: cert.rmIcNo, rmIcDate: cert.rmIcDate, bookNo: rmIc.bookNo, setNo: rmIc.setNo })
+        };
+    } else if (results) {
+        obs = { partA: buildRawMaterialObservations(results.chem, results.dim) };
+    }
+    return {
+        caseNo: callNo,
+        bookNo: ic?.bookNo || cert.bookNo || '',
+        setNo: ic?.setNo || cert.setNo || '',
+        // RM IC stores inspectionDate / visitsNo; Final IC stores datesOfInspection / noOfVisits
+        inspectionDate: firstFilled(fromIc('inspectionDate', 'datesOfInspection', 'dateOfInspection'), call.inspection_date,
+            call.inspectionDate, cert.datesOfInspection, cert.inspectionDates, cert.dateOfInspection,
+            call.desired_inspection_date, call.desiredInspectionDate),
+        minVisits: firstFilled(fromIc('visitsNo', 'noOfVisits'), cert.noOfVisits),
+        inspectionPlace: firstFilled(call.place_of_inspection, call.placeOfInspection, call.poi, cert.placeOfInspection),
+        lotSize: lot === '' ? '' : `${lot} ${isFinal ? 'Nos.' : 'MT'}`,
+        sampleSize: 'As per below table',
+        observations: obs
+    };
+};
 
 /**
  * Service for fetching Annexure-related data from the backend
  */
 export const annexureService = {
+    getItpHeader,
     /**
      * Fetches Chemical Analysis data for a specific Inspection Call
      * @param {string} callNo - The inspection call number

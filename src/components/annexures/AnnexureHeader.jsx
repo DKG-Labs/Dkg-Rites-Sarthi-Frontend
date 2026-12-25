@@ -38,7 +38,9 @@ const AnnexureHeader = ({
   selectedCall = null,
   productName = '',
   callNo = '',
-  extraInfo = null
+  extraInfo = null,
+  showPrepared = false, // ITP only: print PREPARED BY / CHECKED BY lines
+  productSub = '' // ITP only: stage line under the product name
 }) => {
    return (
      <>
@@ -61,6 +63,7 @@ const AnnexureHeader = ({
              <td className="header-center-cell">
                <div className="header-title">INSPECTION & TEST PLAN</div>
                <div className="header-product">{productName || selectedCall?.product_type || 'ELASTIC RAIL CLIP MK-III/MK-V'}</div>
+               {productSub && <div className="header-product header-product-sub">{productSub}</div>}
                
                {/* New Highlighted Info Box (Yellow part from requirement) */}
                {extraInfo && (
@@ -81,6 +84,8 @@ const AnnexureHeader = ({
                <div className="header-info-line">ISSUE NO: {issueNo}</div>
                <div className="header-info-line">PAGE NO: {pageNo}</div>
                <div className="header-info-line">EFFECTIVE DATE: {effectiveDate}</div>
+               {showPrepared && <div className="header-info-line">PREPARED BY: {preparedBy}</div>}
+               {showPrepared && <div className="header-info-line">CHECKED BY: {checkedBy}</div>}
                <div className="header-info-line">APPROVED BY: {approvedBy}</div>
              </td>
            </tr>

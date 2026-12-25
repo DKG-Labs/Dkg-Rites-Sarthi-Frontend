@@ -53,7 +53,8 @@ const DimensionTestAnnexure = ({ data, selectedCall }) => {
     }
     const goDefects = Number(row.mainBoxGo) || 0;
     const noGoDefects = Number(row.mainBoxNoGo) || 0;
-    if (row.status === 'Rejected' || row.status === 'NOT OK' || goDefects > 0 || noGoDefects > 0) {
+    // Main gauge result comes from the main box gauge counts only (lot accept/reject has its own column)
+    if (goDefects > 0 || noGoDefects > 0) {
       return 'No';
     }
     return 'Yes';

@@ -65,6 +65,8 @@ const AnnexurePage = ({ onBack }) => {
     } else if (annexureId === 'application-deflection' && selectedCall?.call_no) {
       const response = await annexureService.getFinalApplicationDeflection(selectedCall.call_no);
       return response?.responseData || response || [];
+    } else if (annexureId === 'inspection-test-plan' && selectedCall?.call_no) {
+      return await annexureService.getItpHeader(selectedCall);
     } else if (annexureId === 'process-inspection' && selectedCall?.call_no) {
       const selectedDate = searchParams.get('date');
       const selectedShift = searchParams.get('shift');
@@ -161,7 +163,9 @@ const AnnexurePage = ({ onBack }) => {
       const annexureElement = annexureRef.current;
       const today = new Date();
       const dateStr = today.toISOString().split('T')[0];
-      const filename = `${selectedAnnexure.code}_${selectedCall?.call_no || 'report'}_${dateStr}.pdf`;
+      const filename = selectedAnnexure.id === 'inspection-test-plan'
+        ? `Inspection & Test Plan of ${selectedCall?.call_no || 'report'}.pdf`
+        : `${selectedAnnexure.code}_${selectedCall?.call_no || 'report'}_${dateStr}.pdf`;
 
       const pdfBlob = await captureElementToPdfBlob(annexureElement, {
         filename,

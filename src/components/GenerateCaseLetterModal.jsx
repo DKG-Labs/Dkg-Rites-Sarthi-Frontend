@@ -7,7 +7,7 @@ import { generateCallLetterPDF } from '../call-desk-module/src/utils/generateCal
 import { fetchCallLetterDetails } from '../call-desk-module/src/services/callLetterApi';
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
 import { annexureService } from '../services/annexureService';
-import { captureElementToPdfBlob } from '../utils/annexurePdfUtils';
+import { captureElementToPdfBlob, resolveIeName } from '../utils/annexurePdfUtils';
 import { ANNEXURE_LIST } from '../data/annexureList';
 import InspectionTestPlanAnnexure from './annexures/InspectionTestPlanAnnexure';
 import { 
@@ -771,7 +771,8 @@ const GenerateCaseLetterModal = ({
             try {
               if (hiddenAnnexuresRef.current) {
                 const annexurePdfBlob = await captureElementToPdfBlob(hiddenAnnexuresRef.current, {
-                  orientation: 'landscape'
+                  orientation: 'landscape',
+                  ieName: resolveIeName(call)
                 });
                 if (annexurePdfBlob && annexurePdfBlob.size > 0) {
                   setSystemDocBlobs(prev => ({ ...prev, ANNEXURES: annexurePdfBlob }));
@@ -807,7 +808,7 @@ const GenerateCaseLetterModal = ({
           setTimeout(async () => {
             try {
               const blob = hiddenItpRef.current
-                ? await captureElementToPdfBlob(hiddenItpRef.current, { orientation: 'portrait' })
+                ? await captureElementToPdfBlob(hiddenItpRef.current, { orientation: 'portrait', ieName: resolveIeName(call) })
                 : null;
               if (blob && blob.size > 0) {
                 setSystemDocBlobs(prev => ({ ...prev, ITP: blob }));
@@ -1341,9 +1342,9 @@ const GenerateCaseLetterModal = ({
                     // 2. Not fetched by system
                     // 3. Not currently loading
                     // 4. User already uploaded OR it's a manual upload doc (!doc.isAutoFetch) OR auto-fetch failed
-                    // Generated ITP keeps its Upload: an IE upload replaces the system ITP in the case letter
+                    // Generated ITP keeps an Upload for now (to be removed later): an IE upload replaces the system ITP
                     const canReplaceSystem = Boolean(doc.itpGenerated);
-                    const canUpload = !doc.isDisabled && (!isFetched || canReplaceSystem) && !isLoadingThis && (uploaded || !doc.isAutoFetch || isFailed);
+                    const canUpload = !doc.isDisabled && (!isFetched || canReplaceSystem) && !isLoadingThis && (uploaded || !doc.isAutoFetch || isFailed || canReplaceSystem);
 
                     return (
                       <tr

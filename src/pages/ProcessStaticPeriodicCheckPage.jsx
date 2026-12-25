@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import ProcessLineToggle from '../components/ProcessLineToggle';
 import ProcessSubmoduleNav from '../components/ProcessSubmoduleNav';
-import { formatPoNoWithSerial } from '../utils/helpers';
+import { formatPoNoWithSerial, getHourLabels } from '../utils/helpers';
+import { DIE_CHECK_OPTIONS, dieCheckStorageKey, dieGridOk, staticPayloadKey } from '../utils/processDieCheck';
 import {
   getStaticCheckByPoLine,
   saveStaticPeriodicCheck
@@ -12,6 +13,7 @@ import {
 } from '../services/processLocalStorageService';
 
 import { getStoredUser } from '../services/authService';
+import './ProcessStaticPeriodicCheckPage.css';
 
 const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotNumbers = [], onNavigateSubmodule, lineData, productionLines = [], allCallOptions = [], mapping = null }) => {
   const shift = lineData?.shift || 'A';
@@ -60,6 +62,8 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
     reheatingFurnace: true,
     quenchingTime: true,
     forgingDie: true,
+    dieHourly: Array(8).fill(''), // per shift hour: OK / NOT OK / NO PRODUCTION
+    dieRemarks: '',
     oilTankCounter: 45000,
     cleaningDone: false,
   };
@@ -155,6 +159,8 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
             reheatingFurnace: data.reheatingFurnaceInductionType ?? true,
             quenchingTime: data.quenchingWithin20Seconds ?? true,
             forgingDie: data.forgingDieCheck ?? true,
+            dieHourly: data.dieCheckHourly ? data.dieCheckHourly.split('|').concat(Array(8).fill('')).slice(0, 8) : Array(8).fill(''),
+            dieRemarks: data.dieCheckRemarks || '',
             oilTankCounter: data.oilTankCounterValue ?? 45000,
             cleaningDone: false
           }
@@ -182,8 +188,42 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
     }));
   };
 
+  const dieHourly = current.dieHourly || Array(8).fill('');
+  const hourLabels = getHourLabels(shift);
+  // Die condition comes from the hourly grid: good when no hour is NOT OK
+  const forgingDieOk = dieGridOk(dieHourly);
   const allChecksPassed =
-    current.shearingPress && current.forgingPress && current.reheatingFurnace && current.quenchingTime && current.forgingDie;
+    current.shearingPress && current.forgingPress && current.reheatingFurnace && current.quenchingTime && forgingDieOk;
+
+  // Keep the grid and the full Static Check payload where the Process Dashboard reads them: it validates the
+  // grid and saves this payload to the server at Shift Completed / Finish Inspection (like the 8 Hr Grid)
+  useEffect(() => {
+    if (!inspectionCallNo) return;
+    localStorage.setItem(dieCheckStorageKey(inspectionCallNo, activeLine, shift), JSON.stringify(dieHourly));
+    localStorage.setItem(staticPayloadKey(inspectionCallNo, activeLine, shift), JSON.stringify({
+      inspectionCallNo,
+      poNo,
+      lineNo: activeLine,
+      shift,
+      lotNo: selectedLot,
+      dateOfInspection,
+      shearingPressCapacityOk: current.shearingPress,
+      forgingPressCapacityOk: current.forgingPress,
+      reheatingFurnaceInductionType: current.reheatingFurnace,
+      quenchingWithin20Seconds: current.quenchingTime,
+      forgingDieCheck: forgingDieOk,
+      dieCheckHourly: dieHourly.join('|'),
+      dieCheckRemarks: current.dieRemarks || null,
+      oilTankCounterValue: current.oilTankCounter,
+      allChecksPassed
+    }));
+  }, [inspectionCallNo, poNo, activeLine, shift, selectedLot, dateOfInspection, current, dieHourly, forgingDieOk, allChecksPassed]);
+
+  const setDieHour = (idx, value) => {
+    const next = [...dieHourly];
+    next[idx] = value;
+    updateLine({ dieHourly: next });
+  };
   const isCounterLocked = current.oilTankCounter >= 90000;
   const isQuenchingLocked = current.oilTankCounter >= 90000;
 
@@ -204,6 +244,13 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
       return;
     }
 
+    // Hours are filled through the shift, so a partly filled grid may be saved; every hour is enforced
+    // at Shift Completed / Finish Inspection on the Process Dashboard
+    if (dieHourly.includes('NOT OK') && !String(current.dieRemarks || '').trim()) {
+      setError('Forging Die condition: enter remarks for the NOT OK hour(s).');
+      return;
+    }
+    setError(null);
     setIsSaving(true);
     try {
       const currentUser = getStoredUser();
@@ -221,7 +268,9 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
         forgingPressCapacityOk: current.forgingPress,
         reheatingFurnaceInductionType: current.reheatingFurnace,
         quenchingWithin20Seconds: current.quenchingTime,
-        forgingDieCheck: current.forgingDie,
+        forgingDieCheck: forgingDieOk,
+        dieCheckHourly: dieHourly.join('|'),
+        dieCheckRemarks: current.dieRemarks || null,
         oilTankCounterValue: current.oilTankCounter,
         allChecksPassed
       };
@@ -351,14 +400,44 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
               />
               <label htmlFor="quenchingTime" style={{ fontWeight: 'var(--font-weight-medium)' }}>Is Quenching Done within 20 seconds after completion of Forging? (Yes/No)</label>
             </div>
-            <div className="checkbox-item">
-              <input
-                type="checkbox"
-                id="forgingDie"
-                checked={current.forgingDie}
-                onChange={(e) => updateLine({ forgingDie: e.target.checked })}
+            {/* Forging Die condition: hour-wise like the 8 Hr Grid (100%) */}
+            <div className="die-grid">
+              <div className="die-grid-title">Is Forging Die in Good Condition? (Hour-wise, 100%) <span className="required">*</span></div>
+              <div className="die-grid-scroll">
+                <table className="die-grid-table">
+                  <thead>
+                    <tr>{hourLabels.map((h, i) => <th key={i}>{h}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      {hourLabels.map((h, i) => (
+                        <td key={i}>
+                          <select
+                            className={`form-control die-grid-select${dieHourly[i] === 'NOT OK' ? ' is-not-ok' : ''}${!dieHourly[i] ? ' is-empty' : ''}`}
+                            value={dieHourly[i] || ''}
+                            onChange={(e) => setDieHour(i, e.target.value)}
+                            aria-label={`Forging die condition ${h}`}
+                          >
+                            <option value="">Select</option>
+                            {DIE_CHECK_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                          </select>
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <label className="form-label" htmlFor="dieRemarks" style={{ marginTop: '12px' }}>
+                Remarks {dieHourly.includes('NOT OK') && <span className="required">*</span>}
+              </label>
+              <textarea
+                id="dieRemarks"
+                className="form-control"
+                rows="2"
+                placeholder="Forging die condition remarks…"
+                value={current.dieRemarks || ''}
+                onChange={(e) => updateLine({ dieRemarks: e.target.value })}
               />
-              <label htmlFor="forgingDie" style={{ fontWeight: 'var(--font-weight-medium)' }}>Is Forging Die in Good Condition? (Yes/No)</label>
             </div>
           </div>
           {allChecksPassed && (

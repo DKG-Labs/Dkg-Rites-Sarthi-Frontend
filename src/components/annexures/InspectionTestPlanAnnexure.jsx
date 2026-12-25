@@ -13,6 +13,10 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
   // Per ITP conditions: EP → both parts N/A; ER → Part B N/A; EF → Part A is one RM IC statement per page
   // Header stage line "based on call raised": ER → Raw Material, EF → Final
   const stageTitle = { ER: 'Raw Material Inspection', EF: 'Final Inspection' }[stage] || 'Raw Material / Final Inspection';
+  // ERC type raised in the call → header product name + its RDSO drawing (all when unknown)
+  const ERC_DRAWING = { 'MK-III': 'T-3701 ALT-7', 'MK-V': 'T-5919 Alt-2', 'ERC-J': 'T-8258 Alt-1' };
+  const productName = data.ercType ? `ELASTIC RAIL CLIP ${data.ercType}` : 'ELASTIC RAIL CLIP MK-III/MK-V';
+  const drawingText = `RDSO Drg. No. ${ERC_DRAWING[data.ercType] || Object.values(ERC_DRAWING).join(' & ')} & IRS/T-31-2025 (Sixth Revision)`;
   const naA = stage === 'EP' ? 'N/A' : '';
   const naB = stage === 'ER' || stage === 'EP' ? 'N/A' : '';
   const rmStatement = stage === 'EF' ? (data.observations?.rmIcStatement || '') : '';
@@ -34,7 +38,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="1 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -64,7 +68,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
             <div className="itp-numbered-item">
               <span className="itp-number">1.</span>
               <span className="itp-label">Specification /Drawing :</span>
-              <span className="itp-text">RDSO Drg. No. T-3701 ALT-7 & T-5919 Alt-2 & IRS/T-31-2025 (Sixth Revision)</span>
+              <span className="itp-text">{drawingText}</span>
             </div>
             <div className="itp-numbered-item">
               <span className="itp-number">2.</span>
@@ -255,7 +259,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="2 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -437,7 +441,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="3 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -564,7 +568,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="4 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -623,10 +627,6 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
             </tbody>
           </table>
 
-          {/* Signature Line */}
-          <div className="itp-signature-line">
-            Name & signature of IE
-          </div>
         </div>
       </div>
 
@@ -637,7 +637,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="5 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -707,7 +707,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="6 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -841,7 +841,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="7 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -937,7 +937,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="8 of 19"
-          productName="ELASTIC RAIL CLIP MK-III/MK-V"
+          productName={productName}
           showPrepared
           productSub={stageTitle}
           preparedBy="KJM"
@@ -1002,9 +1002,6 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
             </div>
             <div className="itp-undertaking-item">
               d) I have ensured minimum total inspection visits & minimum total time required for this inspection
-            </div>
-            <div className="itp-signature-line">
-              Name & signature of IE
             </div>
           </div>
 

@@ -30,6 +30,7 @@ import AnnexureLoader from './AnnexureLoader';
 import AnnexureUploadModal from './AnnexureUploadModal';
 import GenerateCaseLetterModal from './GenerateCaseLetterModal';
 import { RailpadProcessAnnexureAModal } from './ProcessInspection/RailpadProcessAnnexureA';
+import { RailpadFinalAnnexuresModal } from './FinalInspection/RailpadFinalAnnexures';
 import { generateRailpadCallLetterPDF } from '../utils/generateCallLetterPDF';
 import {
   fetchCorrectionSlipDocument,
@@ -113,6 +114,7 @@ const AttendingCallsDashboard = ({
   const [checkingCaseLetter, setCheckingCaseLetter] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [showDailyReportModal, setShowDailyReportModal] = useState(false);
+  const [finalAnnexureCall, setFinalAnnexureCall] = useState(null); // RPF annexures modal
   const [dailyReportCall, setDailyReportCall] = useState(null);
   const [loadingAnnexureDates, setLoadingAnnexureDates] = useState(false);
   const [isSendingIbs, setIsSendingIbs] = useState(false);
@@ -3819,6 +3821,30 @@ const AttendingCallsDashboard = ({
                   </button>
                 )}
 
+                {/* 2b. Annexures for Final Calls (RPF) only — live final inspection results */}
+                {!isProcessCall(selectedCertificateCall) && (
+                  <button
+                    onClick={() => { setFinalAnnexureCall(selectedCertificateCall); setSelectedCertificateCall(null); }}
+                    style={{
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                      padding: '20px 14px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '14px',
+                      cursor: 'pointer', color: '#0369a1', width: '100%'
+                    }}
+                    title="View Final Inspection Annexures (Annexure-I to VIII)"
+                  >
+                    <div style={{ width: '44px', height: '44px', background: '#ffffff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' }}>
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                      </svg>
+                    </div>
+                    <span style={{ fontWeight: '700', fontSize: '14.5px' }}>Annexure</span>
+                    <span style={{ fontSize: '11.5px', color: '#64748b' }}>Final Inspection (Annexure-I to VIII)</span>
+                  </button>
+                )}
+
                 {/* 3. Back to Inspection */}
                 <button
                   onClick={() => {
@@ -3898,6 +3924,13 @@ const AttendingCallsDashboard = ({
           setDailyReportCall(null);
         }}
         call={dailyReportCall || selectedActionCall}
+      />
+      {/* RPF Final Inspection Annexures (I–VIII) */}
+      <RailpadFinalAnnexuresModal
+        isOpen={Boolean(finalAnnexureCall)}
+        onClose={() => setFinalAnnexureCall(null)}
+        call={finalAnnexureCall}
+        onNotify={(message, type) => setNotification({ message, type })}
       />
     </div>
   );

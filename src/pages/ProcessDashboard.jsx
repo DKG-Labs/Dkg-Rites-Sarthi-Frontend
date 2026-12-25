@@ -1,6 +1,8 @@
 /* eslint-disable unicode-bom */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { formatDate, getHourLabels, formatPoNoWithSerial } from '../utils/helpers';
+import { readDieGrid, isDieGridComplete, readStaticPayload } from '../utils/processDieCheck';
+import { saveStaticPeriodicCheck } from '../services/processMaterialService';
 import { getAllProcessData, saveToLocalStorage, loadFromLocalStorage, loadGridDataForLine } from '../services/processLocalStorageService';
 import { fetchProcessInitiationData } from '../services/processInitiationDataService';
 import { markAsWithheld } from '../services/callStatusService';
@@ -3316,10 +3318,42 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     return Object.values(grouped);
   }, [manufacturingLines, localProductionLines, call]);
 
+  // Before Shift Completed / Finish Inspection: shift remark entered and the hour-wise Forging Die
+  // condition (Static Check) filled for every line with a call. Kept in a ref so handlers always see current values.
+  // Saves each line's Static Check (incl. hour-wise Forging Die grid) at Shift Completed / Finish Inspection
+  const saveStaticChecksRef = useRef(async () => {});
+  saveStaticChecksRef.current = async (userId) => {
+    const lines = (localProductionLines || []).map((line, i) => ({ callNo: line?.icNumber, lineKey: `Line-${i + 1}` }))
+      .filter(l => l.callNo);
+    for (const { callNo, lineKey } of lines) {
+      const payload = readStaticPayload(callNo, lineKey, shift);
+      if (payload) await saveStaticPeriodicCheck({ ...payload, createdBy: userId });
+    }
+  };
+
+  const closeCheckRef = useRef(() => null);
+  closeCheckRef.current = () => {
+    if (!String(finalInspectionRemarks || '').trim()) {
+      return 'Remarks are required: enter the shift remark (it is shown in the Process Inspection Register).';
+    }
+    const missing = (localProductionLines || [])
+      .map((line, i) => ({ callNo: line?.icNumber, lineKey: `Line-${i + 1}` }))
+      .filter(l => l.callNo && !isDieGridComplete(readDieGrid(l.callNo, l.lineKey, shift)))
+      .map(l => l.lineKey);
+    return missing.length
+      ? `Static Check: record the Forging Die condition (OK / Not OK / No Production) for at least one hour on ${missing.join(', ')}.`
+      : null;
+  };
+
   /**
    * Handle Finish Inspection button click - show call selection modal
    */
   const handleFinishInspectionClick = useCallback(() => {
+    const closeError = closeCheckRef.current();
+    if (closeError) {
+      showNotification('error', closeError);
+      return;
+    }
     const sealingError = sealingValidationError(processSealing);
     if (sealingError) {
       showNotification('error', `Sealing Details: ${sealingError}`);
@@ -5670,6 +5704,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     return { isValid, errors: validationErrors };
   }, [localProductionLines, validateLotGridData, shift, getLineLabel]);
 
+
   /**
    * Handle Shift Completed / Pause Inspection click - validates data and opens PauseInspectionModal
    */
@@ -5677,6 +5712,11 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     const primaryMismatch = getCaseRioMismatch(call) || availableCalls.map(c => getCaseRioMismatch(c)).find(Boolean);
     if (primaryMismatch) {
       showNotification('error', formatCaseRioError(primaryMismatch));
+      return;
+    }
+    const closeError = closeCheckRef.current();
+    if (closeError) {
+      showNotification('error', closeError);
       return;
     }
     if (isProcessingShiftRef.current || isSaving) {
@@ -5753,6 +5793,9 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     try {
       const currentUser = getStoredUser();
       const userId = currentUser?.userId || currentUser?.username || 'SYSTEM';
+
+      // Static Check (hour-wise Forging Die grid) is saved with the shift, like the 8 Hr Grid
+      await saveStaticChecksRef.current(userId);
 
       // --- SAVE 8-HOUR GRID DATA (START) ---
       console.log('💾 [Shift Completed] Saving 8-hour grid data...');
@@ -6267,6 +6310,13 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     }
     if (capturedImages.length > 10) {
       showNotification('error', `Maximum of 10 inspection images allowed (Currently: ${capturedImages.length})`);
+      return;
+    }
+    try {
+      const finishUser = getStoredUser();
+      await saveStaticChecksRef.current(finishUser?.userId || finishUser?.username || 'SYSTEM');
+    } catch (staticErr) {
+      showNotification('error', `Static Check could not be saved: ${staticErr.message}`);
       return;
     }
 
@@ -8100,7 +8150,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
         <div style={{ padding: 'var(--space-16)', borderTop: '1px solid #e2e8f0' }}>
           <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>
             Remarks <span style={{ color: '#ef4444' }}>*</span>
-            <small style={{ fontWeight: 'normal', color: '#64748b', marginLeft: '8px' }}>(Manual Entry - Required)</small>
+            <small style={{ fontWeight: 'normal', color: '#64748b', marginLeft: '8px' }}>(This remark will be reflected in the Process Inspection Register remark section)</small>
           </label>
           <textarea
             className="form-control"
@@ -8191,6 +8241,7 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
             {isSaving ? 'Saving...' : 'Finish Inspection'}
           </button>
         </div>
+
       </div>
 
       {/* Withheld Modal */}

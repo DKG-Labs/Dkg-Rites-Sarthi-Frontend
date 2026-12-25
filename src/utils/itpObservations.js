@@ -96,13 +96,13 @@ export const buildRawMaterialObservations = (chem, dim) => {
 
     const dimVerdict = overall(dimRows.map(r => r?.status || (num(r?.defectCount) > 0 ? 'Not OK' : 'OK')));
     const dimension = {
-        [OK]: 'Witnessed and found within specified limits and report attached (Annexure-II).',
+        [OK]: 'Checked and found within specified limits and report attached (Annexure-II).',
         [PART]: `Bars diameter found within specified limits in accepted material and total bar length ${BLANK} (meter) rejected due to diameter (Report attached as Annexure-II).`,
         [NOT]: `Rejected in section dia (${failedOf(dimRows, 'status', ['heatNo']) || BLANK}) against the specified value (Report attached as Annexure-II).`
     }[dimVerdict] || '';
 
     const hardness = rows.some(r => num(r?.hardness) !== null)
-        ? 'Witnessed and found within specified limits and report attached (Annexure-I).' : '';
+        ? 'Checked and found within specified limits and report attached (Annexure-I).' : '';
 
     const colour = distinct([chem?.colorCode]).join(', ') || BLANK;
     const marking = `Colour code ${colour} observed at the end of each bar. Correlated with Heat No. & found matching, stacked heat wise. `

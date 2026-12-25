@@ -1,6 +1,25 @@
 import { API_BASE_URL } from './apiConfig';
 import { getAuthHeaders, handleResponse } from './apiConfig';
 import { getVisualInspectionByCallNo } from './finalVisualDimensionalService';
+import { getDimensionWeightAQL } from '../utils/is2500Calculations';
+
+/**
+ * Visual / dimensional lot status per IS 2500 double sampling (AQL 2.5) — same rule the Visual & Dimensional
+ * screen shows: R1 ≥ Re → NOT OK; R1 ≤ Ac → OK; else 2nd sample: R1+R2 ≥ cumm. Re → NOT OK, R2 entered → OK, else PENDING.
+ * Without a lot size the old rule (any defect → NOT OK) is kept.
+ */
+const aqlLotStatus = (callNo, lotNo, lotSize, r1, r2, hasR2) => {
+  if (!(Number(lotSize) > 0)) return (r1 + r2) > 0 ? "NOT OK" : "OK";
+  let customSize;
+  try {
+    customSize = JSON.parse(localStorage.getItem(`fpCustomSampleSizes_${callNo}`) || '{}')[lotNo];
+  } catch (e) { /* no custom sample sizes */ }
+  const { ac1, re1, cummRej } = getDimensionWeightAQL(Number(lotSize), customSize);
+  if (r1 >= re1) return "NOT OK";
+  if (r1 <= ac1) return "OK";
+  if (r1 + r2 >= cummRej) return "NOT OK";
+  return hasR2 ? "OK" : "PENDING";
+};
 
 /**
  * Get current user ID from localStorage
@@ -533,7 +552,8 @@ export const finishInspection = async (callNo) => {
             const finalLotDetails = cacheData[callNo]?.finalLotDetails || [];
             finalLotDetails.forEach(lot => {
               lotDetailsMap[lot.lotNo || lot.lotNumber] = {
-                heatNo: lot.heatNo || lot.heatNumber
+                heatNo: lot.heatNo || lot.heatNumber,
+                lotSize: lot.lotSize || lot.offeredQty || 0
               };
             });
           }
@@ -567,7 +587,7 @@ export const finishInspection = async (callNo) => {
               secondSampleRejected: r2,
               totalRejected: totalRejected,
               remarks: lotData.visualRemark || "",
-              status: totalRejected > 0 ? "NOT OK" : "OK"
+              status: aqlLotStatus(callNo, lotNo, lotDetailsMap[lotNo]?.lotSize, r1, r2, hasR2)
             };
 
             promises.push(
@@ -897,7 +917,8 @@ export const finishInspection = async (callNo) => {
             const finalLotDetails = cacheData[callNo]?.finalLotDetails || [];
             finalLotDetails.forEach(lot => {
               lotDetailsMap[lot.lotNo || lot.lotNumber] = {
-                heatNo: lot.heatNo || lot.heatNumber
+                heatNo: lot.heatNo || lot.heatNumber,
+                lotSize: lot.lotSize || lot.offeredQty || 0
               };
             });
           }
@@ -990,7 +1011,8 @@ export const finishInspection = async (callNo) => {
             const finalLotDetails = cacheData[callNo]?.finalLotDetails || [];
             finalLotDetails.forEach(lot => {
               lotDetailsMap[lot.lotNo || lot.lotNumber] = {
-                heatNo: lot.heatNo || lot.heatNumber
+                heatNo: lot.heatNo || lot.heatNumber,
+                lotSize: lot.lotSize || lot.offeredQty || 0
               };
             });
           }
@@ -1060,7 +1082,10 @@ export const finishInspection = async (callNo) => {
               secondSampleFlatBearingNoGo: num(flatNoGo2),
               totalRejected: totalRejected,
               remarks: lotData.dimRemark || "",
-              status: totalRejected > 0 ? "NOT OK" : "OK"
+              status: aqlLotStatus(callNo, lotNo, lotDetailsMap[lotNo]?.lotSize,
+                num(mainGo1) + num(mainNoGo1) + num(fallGo1) + num(fallNoGo1) + num(flatGo1) + num(flatNoGo1),
+                num(mainGo2) + num(mainNoGo2) + num(fallGo2) + num(fallNoGo2) + num(flatGo2) + num(flatNoGo2),
+                [mainGo2, mainNoGo2, fallGo2, fallNoGo2, flatGo2, flatNoGo2].some(v => v !== null))
             };
 
             promises.push(
@@ -1519,7 +1544,8 @@ export const finishInspection = async (callNo) => {
             const finalLotDetails = cacheData[callNo]?.finalLotDetails || [];
             finalLotDetails.forEach(lot => {
               lotDetailsMap[lot.lotNo || lot.lotNumber] = {
-                heatNo: lot.heatNo || lot.heatNumber
+                heatNo: lot.heatNo || lot.heatNumber,
+                lotSize: lot.lotSize || lot.offeredQty || 0
               };
             });
           }

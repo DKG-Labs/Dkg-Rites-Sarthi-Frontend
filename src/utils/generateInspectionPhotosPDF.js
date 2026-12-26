@@ -138,6 +138,8 @@ export const generateInspectionPhotosPDF = async (images = [], call = {}) => {
       const photoSrc = item?.url || item?.photoUrl || item?.preview || item?.base64Data || item?.src || (typeof item === 'string' ? item : null);
       const photoLabel = item?.label || item?.stageName || item?.caption || `Inspection Photo #${startIndex + i + 1}`;
       const timestamp = item?.timestamp || item?.capturedAt || '';
+      const remark = String(item?.remarks || item?.remark || '').trim();
+      const photoH = remark ? imgH - 7 : imgH; // room for 2 remark lines under the caption
 
       // Draw photo container border
       doc.setDrawColor(226, 232, 240);
@@ -149,16 +151,16 @@ export const generateInspectionPhotosPDF = async (images = [], call = {}) => {
           const base64Img = await loadImageData(photoSrc);
           if (base64Img) {
             const format = base64Img.startsWith('data:image/png') ? 'PNG' : 'JPEG';
-            doc.addImage(base64Img, format, x + 1, y + 1, imgW - 2, imgH - 2, undefined, 'NONE');
+            doc.addImage(base64Img, format, x + 1, y + 1, imgW - 2, photoH - 2, undefined, 'NONE');
           } else {
             doc.setFontSize(8);
             doc.setTextColor(148, 163, 184);
-            doc.text('[Image not accessible]', x + cellW / 2, y + imgH / 2, { align: 'center' });
+            doc.text('[Image not accessible]', x + cellW / 2, y + photoH / 2, { align: 'center' });
           }
         } catch (imgErr) {
           doc.setFontSize(8);
           doc.setTextColor(148, 163, 184);
-          doc.text('[Image error]', x + cellW / 2, y + imgH / 2, { align: 'center' });
+          doc.text('[Image error]', x + cellW / 2, y + photoH / 2, { align: 'center' });
         }
       }
 
@@ -167,13 +169,24 @@ export const generateInspectionPhotosPDF = async (images = [], call = {}) => {
       doc.setFontSize(7.5);
       doc.setTextColor(30, 41, 59);
       const safeLabel = doc.splitTextToSize(photoLabel, cellW - 4)[0] || photoLabel;
-      doc.text(safeLabel, x + 2, y + imgH + 4);
+      doc.text(safeLabel, x + 2, y + photoH + 4);
 
       if (timestamp) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(6.5);
         doc.setTextColor(100, 116, 139);
-        doc.text(String(timestamp), x + 2, y + imgH + 8);
+        doc.text(String(timestamp), x + 2, y + photoH + 8);
+      }
+
+      // IE remark (max 2 lines) under the caption; photos without a remark keep the full image height
+      if (remark) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.setTextColor(15, 23, 42);
+        const lines = doc.splitTextToSize(`Remark: ${remark}`, cellW - 4);
+        const shown = lines.slice(0, 2);
+        if (lines.length > 2) shown[1] = `${shown[1].replace(/.{0,1}$/, '')}…`;
+        doc.text(shown, x + 2, y + photoH + 11.5);
       }
     }
   }

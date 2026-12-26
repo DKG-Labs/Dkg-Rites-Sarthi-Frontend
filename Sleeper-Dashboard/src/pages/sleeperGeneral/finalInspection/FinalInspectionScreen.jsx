@@ -11,6 +11,8 @@ import { createPortal } from 'react-dom';
 import IECalibrationView from '../../../features/calibration/IECalibrationView';
 import { getQtyUomRule, roundQty, parseQty, computeAcceptedQty, sanitizeQtyInput } from '../../../utils/uomQuantity';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../../utils/caseRioCheck';
+import Notification from '../../../components/Notification';
+import { photosMissingRemark } from '../../../components/PhotoRemarkInput';
 
 const PoVerificationSkeleton = ({ onBack }) => (
     <div className="verification-modal-page skeleton-screen-wrapper">
@@ -129,6 +131,7 @@ const FinalInspectionScreen = ({ call, onBack }) => {
     // Batch and Sleeper Data
     const [batches, setBatches] = useState([]);
     const [capturedImages, setCapturedImages] = useState([]);
+    const [photoRemarkNotice, setPhotoRemarkNotice] = useState(''); // toast when a photo has no remark
 
     const [expandedBatches, setExpandedBatches] = useState({});
     const [activeAction, setActiveAction] = useState(null); // 'rejection' or 'et'
@@ -1360,6 +1363,13 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                     setActiveActionLoading(null);
                     return;
                 }
+                // Every inspection photo needs an IE remark (printed under it in the case-letter photo PDF)
+                const photosWithoutRemark = photosMissingRemark(capturedImages);
+                if (photosWithoutRemark.length) {
+                    setPhotoRemarkNotice(`Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}.`);
+                    setActiveActionLoading(null);
+                    return;
+                }
             }
 
             // 1. Save all inspection data
@@ -1891,6 +1901,7 @@ const FinalInspectionScreen = ({ call, onBack }) => {
 
     return (
         <div className="inspection-screen">
+            <Notification message={photoRemarkNotice} type="error" autoClose onClose={() => setPhotoRemarkNotice('')} />
             <header className="inspection-header">
                 <div className="header-left">
                     <button className="back-icon-btn" onClick={onBack} title="Back to Dashboard">
@@ -2377,6 +2388,11 @@ const FinalInspectionScreen = ({ call, onBack }) => {
                                 onClick={() => {
                                     if (!capturedImages || capturedImages.length < 5) {
                                         alert(`❌ At least 5 inspection photos are required to finish the inspection (Currently: ${capturedImages?.length || 0})`);
+                                        return;
+                                    }
+                                    const photosWithoutRemark = photosMissingRemark(capturedImages);
+                                    if (photosWithoutRemark.length) {
+                                        setPhotoRemarkNotice(`Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}.`);
                                         return;
                                     }
                                     setShowCallResultModal(true);

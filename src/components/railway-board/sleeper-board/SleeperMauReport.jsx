@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import reportService from '../../../services/reportService';
 import FormulaTip from '../../common/FormulaTip';
+import { useTableControls, TableFilterBar } from '../common/TableControls';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import './SleeperSummary.css';
@@ -277,7 +278,6 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
     const [batchProgress, setBatchProgress] = useState(0);
     const [mauData, setMauData] = useState(propMauData || []);
     const [loading, setLoading] = useState(propLoading || false);
-    const [searchTerm, setSearchTerm] = useState('');
     const [sortConfig, setSortConfig] = useState({ key: 'sno', direction: 'asc' });
 
     const handleSort = (key) => {
@@ -345,12 +345,13 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
         return 0;
     });
 
-    // Filtered data based on search
-    const filteredData = sortedData.filter(plant =>
-        (plant.plantName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (plant.zonalRailway || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (plant.rio || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    // Zone / RIO / search from the shared Railway Board controls; this report keeps its own zone-aware sort
+    const table = useTableControls(sortedData, {
+        zoneKey: 'zonalRailway',
+        rioKey: 'rio',
+        searchKeys: ['plantName', 'zonalRailway', 'rio'],
+    });
+    const filteredData = table.rows;
 
     // Zone-wise grouping: plants of a zone together, followed by a zone sub-total row, then a grand total.
     // Zones are ordered A→Z (Z→A when sorting by Zonal Railway descending); plants keep the chosen sort.
@@ -530,17 +531,10 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
                             variant="green"
                             onClick={handleBatchPrint}
                         />
-                        <input
-                            type="text"
-                            placeholder="Search Plant..."
-                            className="prof-search"
-                            style={{ height: '36px', fontSize: '13px' }}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
                     </div>
                 </div>
 
+                <TableFilterBar controls={table} placeholder="Search plant, zone, RIO..." />
                 <FormulaTip />
                 <div className="table-responsive prof-card sleeper-mau-scroll">
                     {loading ? (

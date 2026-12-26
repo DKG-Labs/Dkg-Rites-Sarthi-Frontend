@@ -14,6 +14,7 @@ import { fetchCallLetterDetails } from '../../call-desk-module/src/services/call
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import { Snackbar, Alert } from '@mui/material';
 import './DownloadIcAnnexures.css';
+import SleeperCallAnnexuresModal from './sleeper-annexures/SleeperCallAnnexuresModal';
 
 const formatPoNumber = (record) => {
     if (!record) return '';
@@ -119,6 +120,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
     });
     const { setSelectedCall } = useInspection();
     const [annexurePageModal, setAnnexurePageModal] = useState({ isOpen: false, callNo: '' });
+    const [sleeperAnnexureModal, setSleeperAnnexureModal] = useState({ isOpen: false, callNo: '', record: null });
 
     // 2. Local Filters state
     const [stageFilter, setStageFilter] = useState(defaultStage);
@@ -541,6 +543,11 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
             if (moduleType === 'ERC') {
                 setSelectedCall({ call_no: callNo });
                 setAnnexurePageModal({ isOpen: true, callNo });
+                return;
+            }
+            // Sleeper: system ITP & annexures built from the call's inspection records, same as ERC
+            if (moduleType === 'SLEEPER') {
+                setSleeperAnnexureModal({ isOpen: true, callNo, record });
                 return;
             }
             try {
@@ -1189,6 +1196,14 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
             )}
 
             {/* System Annexures Modal for ERC */}
+            {sleeperAnnexureModal.isOpen && (
+                <SleeperCallAnnexuresModal
+                    isOpen={sleeperAnnexureModal.isOpen}
+                    callNo={sleeperAnnexureModal.callNo}
+                    record={sleeperAnnexureModal.record}
+                    onClose={() => setSleeperAnnexureModal({ isOpen: false, callNo: '', record: null })}
+                />
+            )}
             {annexurePageModal.isOpen && (
                 <div style={{
                     position: 'fixed', inset: 0, zIndex: 9999,

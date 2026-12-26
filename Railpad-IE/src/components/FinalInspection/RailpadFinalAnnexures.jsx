@@ -64,7 +64,7 @@ const RitesHeader = ({ ncr, thickness, pageNo, sheetName }) => (
           <div className="rpa-rites-en">RITES LTD (QA DIVISION)</div>
         </td>
         <td className="rpa-rites-center">
-          <div className="rpa-rites-title">INSPECTION &amp; TEST PLAN</div>
+          <div className="rpa-rites-title">निरीक्षण एवं जाँच योजना INSPECTION &amp; TEST PLAN</div>
           <div className="rpa-rites-stage">Rail Pad-Final</div>
           {sheetName && <div className="rpa-rites-sheet">{sheetName}</div>}
           <div className="rpa-rites-product">{padProduct(ncr, thickness)}</div>
@@ -277,7 +277,7 @@ export const RailpadSheets = ({ data, annexures, edits = {} }) => {
         </>
       )}
       <div className="rpa-sheet-footer">
-        <span>This is System Generated Report</span>
+        <span>This report is SARTHI System Generated Report</span>
         <span>{data.header.ieName}</span>
       </div>
     </div>
@@ -362,7 +362,7 @@ export const sheetsToPdf = async (pages, ieName) => {
       pdf.setFont('helvetica', 'bolditalic');
       pdf.setFontSize(8);
       pdf.setTextColor(0, 0, 0);
-      pdf.text('This is System Generated Report', margin, ph - margin - 5);
+      pdf.text('This report is SARTHI System Generated Report', margin, ph - margin - 5);
       if (ieName) pdf.text(String(ieName), pw - margin, ph - margin - 8, { align: 'right' });
       if (end < canvas.height && tableX) {
         // Table continues on the next page: close it with a bottom line here

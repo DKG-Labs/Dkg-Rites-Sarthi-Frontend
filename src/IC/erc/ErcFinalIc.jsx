@@ -400,7 +400,7 @@ const ErcFinalIc = ({ data = {}, isEditing = false, isBusy = false, onFieldChang
             </div>
             <div className="text-right leading-tight">
               <div className="text-[9.5px] font-bold">निरंतरता पत्रक शामिल</div>
-              <div className="text-[8.5px] font-bold">Contains 0 Continuation Sheets</div>
+              <div className="text-[8.5px] font-bold">Contains {(data?.continuationSheets || 0)} Continuation {(data?.continuationSheets || 0) === 1 ? 'Sheet' : 'Sheets'}</div>
             </div>
           </div>
         </div>

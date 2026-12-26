@@ -313,7 +313,7 @@ const RailpadFinalIc = ({ data = {}, isEditing = false, isBusy = false, isViewOn
           fontWeight: 'bold'
         }}>
           <div>निरंतरता पत्रक शामिल</div>
-          <div style={{ fontSize: '7.5px' }}>Contains 0 Continuation Sheets</div>
+          <div style={{ fontSize: '7.5px' }}>Contains {data?.continuationSheets || 0} Continuation Sheets</div>
         </div>
       </div>
 

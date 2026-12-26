@@ -13,6 +13,7 @@ import { saveInspectionInitiation } from '../services/vendorInspectionService';
 import { performTransitionAction } from '../services/workflowService';
 import { getStoredUser } from '../services/authService';
 import { normalizeErcType } from '../utils/ercUtils';
+import { photosMissingRemark } from '../components/PhotoRemarkInput';
 import ImageCaptureComponent from '../components/ImageCaptureComponent';
 import CallResultDispatchModal from '../components/CallResultDispatchModal';
 import PauseInspectionModal from '../components/PauseInspectionModal';
@@ -1650,6 +1651,11 @@ const RawMaterialDashboard = ({ call, onBack, onNavigateToSubModule, onHeatsChan
     }
     if (capturedImages.length > 10) {
       return { canFinish: false, reason: `Maximum of 10 inspection images allowed (Currently: ${capturedImages.length})` };
+    }
+    // Every inspection photo needs an IE remark (printed under it in the case-letter photo PDF)
+    const photosWithoutRemark = photosMissingRemark(capturedImages);
+    if (photosWithoutRemark.length) {
+      return { canFinish: false, reason: `Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}` };
     }
 
     return { canFinish: true, reason: '' };

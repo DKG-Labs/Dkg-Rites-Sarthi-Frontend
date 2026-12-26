@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import ProcessLineToggle from '../components/ProcessLineToggle';
 import ProcessSubmoduleNav from '../components/ProcessSubmoduleNav';
 import { formatPoNoWithSerial, getHourLabels } from '../utils/helpers';
-import { DIE_CHECK_OPTIONS, dieCheckStorageKey, dieGridOk, staticPayloadKey } from '../utils/processDieCheck';
+import { DIE_CHECK_OPTIONS, dieGridOk, staticPayloadKey } from '../utils/processDieCheck';
 import {
   getStaticCheckByPoLine,
   saveStaticPeriodicCheck
@@ -62,7 +62,7 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
     reheatingFurnace: true,
     quenchingTime: true,
     forgingDie: true,
-    dieHourly: Array(8).fill(''), // per shift hour: OK / NOT OK / NO PRODUCTION
+    dieHourly: Array(8).fill(''), // per shift hour: OK / NOT OK; empty = no production
     dieRemarks: '',
     oilTankCounter: 45000,
     cleaningDone: false,
@@ -195,11 +195,10 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
   const allChecksPassed =
     current.shearingPress && current.forgingPress && current.reheatingFurnace && current.quenchingTime && forgingDieOk;
 
-  // Keep the grid and the full Static Check payload where the Process Dashboard reads them: it validates the
-  // grid and saves this payload to the server at Shift Completed / Finish Inspection (like the 8 Hr Grid)
+  // Keep the full Static Check payload where the Process Dashboard reads it: saved to the server at
+  // Shift Completed / Finish Inspection (like the 8 Hr Grid). Empty hours = no production.
   useEffect(() => {
     if (!inspectionCallNo) return;
-    localStorage.setItem(dieCheckStorageKey(inspectionCallNo, activeLine, shift), JSON.stringify(dieHourly));
     localStorage.setItem(staticPayloadKey(inspectionCallNo, activeLine, shift), JSON.stringify({
       inspectionCallNo,
       poNo,
@@ -402,7 +401,7 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
             </div>
             {/* Forging Die condition: hour-wise like the 8 Hr Grid (100%) */}
             <div className="die-grid">
-              <div className="die-grid-title">Is Forging Die in Good Condition? (Hour-wise, 100%) <span className="required">*</span></div>
+              <div className="die-grid-title">Is Forging Die in Good Condition? (Hour-wise, 100%) <small style={{ fontWeight: 'normal', color: '#64748b' }}>— leave an hour empty if there was no production</small></div>
               <div className="die-grid-scroll">
                 <table className="die-grid-table">
                   <thead>
@@ -413,12 +412,12 @@ const ProcessStaticPeriodicCheckPage = ({ call, onBack, selectedLines = [], lotN
                       {hourLabels.map((h, i) => (
                         <td key={i}>
                           <select
-                            className={`form-control die-grid-select${dieHourly[i] === 'NOT OK' ? ' is-not-ok' : ''}${!dieHourly[i] ? ' is-empty' : ''}`}
+                            className={`form-control die-grid-select${dieHourly[i] === 'NOT OK' ? ' is-not-ok' : ''}`}
                             value={dieHourly[i] || ''}
                             onChange={(e) => setDieHour(i, e.target.value)}
                             aria-label={`Forging die condition ${h}`}
                           >
-                            <option value="">Select</option>
+                            <option value="">— No production —</option>
                             {DIE_CHECK_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </select>
                         </td>

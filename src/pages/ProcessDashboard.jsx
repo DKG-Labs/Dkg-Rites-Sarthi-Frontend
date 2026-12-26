@@ -1,7 +1,8 @@
 /* eslint-disable unicode-bom */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { formatDate, getHourLabels, formatPoNoWithSerial } from '../utils/helpers';
-import { readDieGrid, isDieGridComplete, readStaticPayload } from '../utils/processDieCheck';
+import { readStaticPayload } from '../utils/processDieCheck';
+import { photosMissingRemark } from '../components/PhotoRemarkInput';
 import { saveStaticPeriodicCheck } from '../services/processMaterialService';
 import { getAllProcessData, saveToLocalStorage, loadFromLocalStorage, loadGridDataForLine } from '../services/processLocalStorageService';
 import { fetchProcessInitiationData } from '../services/processInitiationDataService';
@@ -3318,8 +3319,6 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     return Object.values(grouped);
   }, [manufacturingLines, localProductionLines, call]);
 
-  // Before Shift Completed / Finish Inspection: shift remark entered and the hour-wise Forging Die
-  // condition (Static Check) filled for every line with a call. Kept in a ref so handlers always see current values.
   // Saves each line's Static Check (incl. hour-wise Forging Die grid) at Shift Completed / Finish Inspection
   const saveStaticChecksRef = useRef(async () => {});
   saveStaticChecksRef.current = async (userId) => {
@@ -3331,18 +3330,15 @@ const ProcessDashboard = ({ call, onBack, onNavigateToSubModule, productionLines
     }
   };
 
+  // Before Shift Completed / Finish Inspection: the shift remark and a remark for every inspection photo must be
+  // entered. Kept in a ref so the handlers always see the current values.
   const closeCheckRef = useRef(() => null);
   closeCheckRef.current = () => {
     if (!String(finalInspectionRemarks || '').trim()) {
       return 'Remarks are required: enter the shift remark (it is shown in the Process Inspection Register).';
     }
-    const missing = (localProductionLines || [])
-      .map((line, i) => ({ callNo: line?.icNumber, lineKey: `Line-${i + 1}` }))
-      .filter(l => l.callNo && !isDieGridComplete(readDieGrid(l.callNo, l.lineKey, shift)))
-      .map(l => l.lineKey);
-    return missing.length
-      ? `Static Check: record the Forging Die condition (OK / Not OK / No Production) for at least one hour on ${missing.join(', ')}.`
-      : null;
+    const missing = photosMissingRemark(capturedImages);
+    return missing.length ? `Enter a remark for inspection photo #${missing.join(', #')}.` : null;
   };
 
   /**

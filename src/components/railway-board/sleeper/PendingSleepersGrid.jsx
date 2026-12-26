@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { sleeperRefKey } from './sleeperRef';
+import { useTableControls, SortTh } from '../common/TableControls';
 import '../../rejection-scrapping/RejectionScrapping.css';
 import './SleeperLedger.css';
 
@@ -30,7 +31,7 @@ export default function PendingSleepersGrid({ sleepers, loading, selectable = fa
   const reasons = useMemo(() => uniq(all.map(s => s.reason)), [all]);
   const shifts = useMemo(() => uniq(all.map(s => s.shift)), [all]);
 
-  const filtered = useMemo(() => {
+  const filteredRows = useMemo(() => {
     const q = search.trim().toUpperCase();
     return all.filter(s => {
       if (q && !`${s.sleeperNo || ''} ${s.batchNo || ''}`.toUpperCase().includes(q)) return false;
@@ -43,6 +44,10 @@ export default function PendingSleepersGrid({ sleepers, loading, selectable = fa
       return true;
     });
   }, [all, search, type, stage, reason, shift, from, to]);
+  // Column sort (shared Railway Board control) on top of this grid's own filters
+  const table = useTableControls(filteredRows);
+  const filtered = table.rows;
+  const stageOf = React.useCallback((s) => s.stageLabel || s.stage, []);
 
   useEffect(() => { setPage(1); }, [search, type, stage, reason, shift, from, to, pageSize, sleepers]);
 
@@ -124,14 +129,14 @@ export default function PendingSleepersGrid({ sleepers, loading, selectable = fa
                   />
                 </th>
               )}
-              <th>Date of Rejection</th>
-              <th>Shift</th>
-              <th>Batch No.</th>
-              <th>Sleeper ID</th>
-              <th>Sleeper Type</th>
-              <th>Inspection Stage</th>
-              <th>Reason for Rejection</th>
-              <th>Added By</th>
+              <SortTh controls={table} sortKey="rejectionDate">Date of Rejection</SortTh>
+              <SortTh controls={table} sortKey="shift">Shift</SortTh>
+              <SortTh controls={table} sortKey="batchNo">Batch No.</SortTh>
+              <SortTh controls={table} sortKey="sleeperNo">Sleeper ID</SortTh>
+              <SortTh controls={table} sortKey="sleeperType">Sleeper Type</SortTh>
+              <SortTh controls={table} sortKey={stageOf}>Inspection Stage</SortTh>
+              <SortTh controls={table} sortKey="reason">Reason for Rejection</SortTh>
+              <SortTh controls={table} sortKey="addedBy">Added By</SortTh>
             </tr>
           </thead>
           <tbody>

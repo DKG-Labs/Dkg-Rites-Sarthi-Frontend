@@ -6,5 +6,4 @@
 .die-grid-table th { padding: 6px 4px; font-size: 12px; font-weight: 600; color: #475569; text-align: center; white-space: nowrap; }
 .die-grid-table td { padding: 4px; }
 .die-grid-select { width: 100%; min-height: 40px; font-size: 13px; }
-.die-grid-select.is-empty { border-color: #f59e0b; }
 .die-grid-select.is-not-ok { border-color: #ef4444; color: #b91c1c; }

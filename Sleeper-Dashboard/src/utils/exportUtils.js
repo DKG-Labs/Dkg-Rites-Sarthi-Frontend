@@ -4,15 +4,10 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
 /**
- * Exports a DOM element to A4 PDF.
- * Uses the same print-ready layout as window.print()
- * element: DOM node (should be .certificate-print-wrapper)
- * filename: string
+ * Renders every `.certificate-page` inside element (IC page 1, page 2 = inspection photo) onto its own A4 page.
+ * The IC page keeps the Sleeper print padding; the photo page has its own layout.
  */
-export async function exportToPdf(element, filename = "certificate.pdf") {
-  if (!element) return;
-
-  // Wait for all fonts to be ready
+async function buildCertificatePdf(element) {
   if (document.fonts && document.fonts.ready) {
     try {
       await document.fonts.ready;
@@ -22,122 +17,73 @@ export async function exportToPdf(element, filename = "certificate.pdf") {
   }
   await new Promise((resolve) => setTimeout(resolve, 300));
 
-  // Find the actual certificate page inside the wrapper
-  const certificatePage = element.querySelector('.certificate-page') || element;
-
-  // Capture with optimized settings for A4 (Scale 2 for crisp print quality)
-  const canvas = await html2canvas(certificatePage, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    scrollY: 0,
-    scrollX: 0,
-    onclone: (clonedDoc) => {
-      const hostStyles = document.querySelectorAll('style, link[rel="stylesheet"]');
-      hostStyles.forEach((styleTag) => {
-        try {
-          clonedDoc.head.appendChild(styleTag.cloneNode(true));
-        } catch (e) {
-          // Ignore if already present
-        }
-      });
-
-      const clonedElement = clonedDoc.querySelector('.certificate-page') || clonedDoc.querySelector('.sleeper-ic-page') || clonedDoc.body;
-      clonedElement.style.width = '210mm';
-      clonedElement.style.maxWidth = '210mm';
-      clonedElement.style.margin = '0 auto';
-      clonedElement.style.padding = '0mm 7mm 8mm 7mm';
-      clonedElement.style.boxSizing = 'border-box';
-      clonedElement.style.backgroundColor = '#ffffff';
-    },
-    removeContainer: true,
-  });
-
-  const imgData = canvas.toDataURL("image/jpeg", 0.80);
-  const pdf = new jsPDF({
-    orientation: "p",
-    unit: "mm",
-    format: "a4",
-    compress: true
-  });
-
+  const pages = Array.from(element.querySelectorAll('.certificate-page'));
+  const targets = pages.length ? pages : [element];
+  const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
   const pdfWidth = pdf.internal.pageSize.getWidth();
   const pdfHeight = pdf.internal.pageSize.getHeight();
 
-  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-  pdf.save(filename);
+  for (let i = 0; i < targets.length; i++) {
+    const canvas = await html2canvas(targets[i], {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      scrollY: 0,
+      scrollX: 0,
+      onclone: (clonedDoc, clonedTarget) => {
+        const hostStyles = document.querySelectorAll('style, link[rel="stylesheet"]');
+        hostStyles.forEach((styleTag) => {
+          try {
+            clonedDoc.head.appendChild(styleTag.cloneNode(true));
+          } catch (e) {
+            // Ignore if already present
+          }
+        });
+        const clonedElement = clonedTarget || clonedDoc.querySelector('.sleeper-ic-page') || clonedDoc.body;
+        clonedElement.style.width = '210mm';
+        clonedElement.style.maxWidth = '210mm';
+        clonedElement.style.margin = '0 auto';
+        if (!clonedElement.classList.contains('ic-photo-page')) clonedElement.style.padding = '0mm 7mm 8mm 7mm';
+        clonedElement.style.boxSizing = 'border-box';
+        clonedElement.style.backgroundColor = '#ffffff';
+      },
+      removeContainer: true,
+    });
+    if (i > 0) pdf.addPage("a4", "p");
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.80), "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
+  }
+  return pdf;
 }
 
 /**
- * Captures a DOM element and returns an A4 PDF as a Base64 string.
- * Optionally downloads the PDF if a filename is provided.
- * Used for E-Sign flow where the frontend provides the layout.
+ * Exports a DOM element to an A4 PDF (one PDF page per `.certificate-page`).
+ * element: DOM node (should be .certificate-print-wrapper)
+ */
+export async function exportToPdf(element, filename = "certificate.pdf") {
+  if (!element) return;
+  (await buildCertificatePdf(element)).save(filename);
+}
+
+/**
+ * Captures a DOM element and returns an A4 PDF (one page per `.certificate-page`) as a Base64 string.
+ * Optionally downloads the PDF if a filename is provided. Used for the E-Sign flow.
  */
 export async function generatePdfBase64(element, filename = null) {
   if (!element) return null;
-
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch (e) {
-      console.warn("Font readiness check failed:", e);
-    }
-  }
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
-  const certificatePage = element.querySelector('.certificate-page') || element;
-
-  const canvas = await html2canvas(certificatePage, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    scrollY: 0,
-    scrollX: 0,
-    onclone: (clonedDoc) => {
-      const hostStyles = document.querySelectorAll('style, link[rel="stylesheet"]');
-      hostStyles.forEach((styleTag) => {
-        try {
-          clonedDoc.head.appendChild(styleTag.cloneNode(true));
-        } catch (e) {
-          // Ignore if already present
-        }
-      });
-
-      const clonedElement = clonedDoc.querySelector('.certificate-page') || clonedDoc.querySelector('.sleeper-ic-page') || clonedDoc.body;
-      clonedElement.style.width = '210mm';
-      clonedElement.style.maxWidth = '210mm';
-      clonedElement.style.margin = '0 auto';
-      clonedElement.style.padding = '0mm 7mm 8mm 7mm';
-      clonedElement.style.boxSizing = 'border-box';
-      clonedElement.style.backgroundColor = '#ffffff';
-    },
-    removeContainer: true,
-  });
-
-  const imgData = canvas.toDataURL("image/jpeg", 0.80);
-  const pdf = new jsPDF({
-    orientation: "p",
-    unit: "mm",
-    format: "a4",
-    compress: true
-  });
-
-  const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-
-  pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight, undefined, "SLOW");
-
+  const pdf = await buildCertificatePdf(element);
   if (filename) {
     pdf.save(filename);
   }
-
-  const base64String = pdf.output('datauristring').split(',')[1].replace(/\s/g, '');
-  return base64String;
+  return pdf.output('datauristring').split(',')[1].replace(/\s/g, '');
 }
+
+/** E-sign page list: every certificate page ("1" or "1,2"), signed at the same position on each page. */
+export const signAllPagesValue = (element) => {
+  const count = Math.max(1, element ? element.querySelectorAll('.certificate-page').length : 1);
+  return Array.from({ length: count }, (_, i) => i + 1).join(',');
+};
 
 /** Optional: export to PNG */
 export async function exportToImage(element, filename = "certificate.png") {

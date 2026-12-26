@@ -22,7 +22,8 @@ const RailpadItpSheet = ({ data, ncr, drawingNo, logoHeader, edits = {} }) => {
     <>
       {logoHeader}
       <div className="rpi-case">
-        <span>Case No.: <b>{data.callNo}</b></span>
+        <span>Call No.: <b>{data.callNo || '-'}</b></span>
+        <span>Case No.: <b>{data.ibsCaseNo || '-'}</b></span>
         <span>Book No: <b>{header.bookNo}</b></span>
         <span>Set No: <b>{header.setNo}</b></span>
       </div>

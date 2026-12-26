@@ -4,9 +4,9 @@ import reportService from '../../services/reportService';
 import Pagination from '../Pagination';
 import { extractVendorName } from '../../utils/helpers';
 import './PoWiseMonthlyReport.css';
+import { useTableControls, TableFilterBar, SortTh } from './common/TableControls';
 
 const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -146,26 +146,18 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
         }
     }, [data, onZonesUpdate]);
 
+    // RIO / search / sort from the shared Railway Board table controls (zone comes from the dashboard filter)
+    const table = useTableControls(data, {
+        rioKey: 'rio',
+        searchKeys: ['zonalRailway', 'vendor', 'poNumber', 'typeOfErc', 'specification'],
+    });
+
     // Group data by zonalRailway
     const groupedData = React.useMemo(() => {
         // Filter by search query and zone
-        const filtered = data.filter(item => {
-            // Zone Filter
-            if (selectedZone && selectedZone !== 'all') {
-                if ((item.zonalRailway || '').trim() !== selectedZone.trim()) {
-                    return false;
-                }
-            }
-
-            // Search Query Filter
-            if (!searchQuery) return true;
-            const q = searchQuery.toLowerCase();
-            return (
-                (item.zonalRailway || '').toLowerCase().includes(q) ||
-                (item.vendor || '').toLowerCase().includes(q) ||
-                (item.poNumber || '').toLowerCase().includes(q)
-            );
-        });
+        // Zone from the dashboard filter; RIO, search and sort order from the table controls
+        const filtered = table.rows.filter(item =>
+            !selectedZone || selectedZone === 'all' || (item.zonalRailway || '').trim() === selectedZone.trim());
 
         // Group by zonalRailway
         const groups = {};
@@ -224,7 +216,7 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                 subTotal,
             };
         });
-    }, [data, searchQuery, selectedZone]);
+    }, [table.rows, selectedZone]);
 
     // Format PO Date
     const formatPoDate = (dateStr) => {
@@ -433,15 +425,6 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                     <p className="pwmr-subtitle">{getSubtitle()}</p>
                 </div>
                 <div className="pwmr-actions">
-                    <div className="pwmr-search-wrapper">
-                        <i className="fa-solid fa-magnifying-glass"></i>
-                        <input 
-                            type="text" 
-                            placeholder="Search Zonal Railway or Vendor..." 
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
                     <button className="pwmr-export-btn" onClick={handleExportExcel} disabled={data.length === 0}>
                         <i className="fa-solid fa-file-excel"></i> Export Excel
                     </button>
@@ -464,6 +447,7 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                 </div>
             ) : (
                 <>
+                    <TableFilterBar controls={table} placeholder="Search Zonal Railway, Vendor, PO..." />
                     {hasOverflow && (
                         <div
                             ref={topScrollRef}
@@ -483,17 +467,17 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                         <thead>
                             <tr>
                                 <th rowSpan="3" className="sticky-col col-sno">S.No.</th>
-                                <th rowSpan="3" className="sticky-col col-railway">Zonal Railway</th>
-                                <th rowSpan="3" className="sticky-col col-vendor">Vendor</th>
+                                <SortTh controls={table} sortKey="zonalRailway" rowSpan="3" className="sticky-col col-railway">Zonal Railway</SortTh>
+                                <SortTh controls={table} sortKey="vendor" rowSpan="3" className="sticky-col col-vendor">Vendor</SortTh>
                                 <th rowSpan="3" className="col-type">Type of ERCs<br/>(eg. ERC MK-V)</th>
-                                <th rowSpan="3">P.O. No. & Date</th>
+                                <SortTh controls={table} sortKey="poNumber" rowSpan="3">P.O. No. & Date</SortTh>
                                 <th rowSpan="3" style={{ minWidth: '180px' }}>Specification (T-31-2025- Sixth Revision/ T-31-2021) Mention the specification</th>
-                                <th rowSpan="3" style={{ minWidth: '130px' }}>Total P.O. Quantity for Process Inspection</th>
+                                <SortTh controls={table} sortKey="poQty" rowSpan="3" style={{ minWidth: '130px' }}>Total P.O. Quantity for Process Inspection</SortTh>
                                 <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity Inspected in Process inspection</th>
                                 <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity Accepted in Process inspection</th>
                                 <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity offered for final inspection</th>
-                                <th rowSpan="3" style={{ minWidth: '110px' }}>No. of IC Issued for this PO</th>
-                                <th rowSpan="3" style={{ minWidth: '140px' }}>IC Issued Qty. (Accepted in Final inspection)</th>
+                                <SortTh controls={table} sortKey="noOfIcIssued" rowSpan="3" style={{ minWidth: '110px' }}>No. of IC Issued for this PO</SortTh>
+                                <SortTh controls={table} sortKey="finalAcceptedQty" rowSpan="3" style={{ minWidth: '140px' }}>IC Issued Qty. (Accepted in Final inspection)</SortTh>
                                 <th rowSpan="3" style={{ minWidth: '130px' }}>Last Date of IC Issued for final inspection</th>
                                 <th colSpan="24" className="rejection-main-header">No. of ERC rejected & reasons for rejection</th>
                                 <th rowSpan="3">Remarks, if any</th>

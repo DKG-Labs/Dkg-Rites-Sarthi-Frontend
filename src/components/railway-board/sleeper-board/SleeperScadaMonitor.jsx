@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Select } from 'antd';
 import './SleeperSummary.css';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SCADA_MANUFACTURERS = [
 { label: 'Patil Rail Infrastructure Pvt. Ltd.', value: 'PRIL' },
@@ -200,6 +201,8 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
     const [line, setLine] = useState('');
     const [stage, setStage] = useState('');
     const [data, setData] = useState([]);
+    // Search / sort within the loaded page of SCADA rows (shared Railway Board controls)
+    const table = useTableControls(data);
     const [hasMore, setHasMore] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -596,19 +599,20 @@ const SleeperScadaMonitor = ({ selectedProduct }) => {
                 </div>
             ) : data.length > 0 ? (
                 <div className="prof-card" style={{ background: '#fff', padding: '0', borderRadius: '16px', border: '1px solid #d1fae5', overflow: 'hidden' }}>
+                    <TableFilterBar controls={table} placeholder="Search batch, sleeper, value on this page..." style={{ margin: 0, borderRadius: 0, border: 'none', borderBottom: '1px solid #d1fae5' }} />
                     <div style={{ overflow: 'auto', maxHeight: '600px' }}>
                         <table className="prof-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                             <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                                 <tr>
                                     {columns.map(col => (
-                                        <th key={col} style={{ background: '#166534', color: '#ffffff', padding: '16px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'left', fontWeight: '800', borderBottom: '1px solid #14532d', position: 'sticky', top: 0, zIndex: 10 }}>
+                                        <SortTh controls={table} sortKey={col} key={col} style={{ background: '#166534', color: '#ffffff', padding: '16px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'left', fontWeight: '800', borderBottom: '1px solid #14532d', position: 'sticky', top: 0, zIndex: 10 }}>
                                             {COLUMN_LABELS[col] || COLUMN_LABELS[col.toLowerCase()] || col}
-                                        </th>
+                                        </SortTh>
                                     ))}
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.map((row, idx) => (
+                                {table.rows.map((row, idx) => (
                                     <tr key={idx} style={{ background: idx % 2 === 0 ? '#fff' : '#f9fafb', borderBottom: '1px solid #f1f5f9', transition: 'background 0.2s' }}>
                                         {columns.map(col => {
                                             const toleranceStyle = getCellToleranceStyle(stage, col, row[col], row);

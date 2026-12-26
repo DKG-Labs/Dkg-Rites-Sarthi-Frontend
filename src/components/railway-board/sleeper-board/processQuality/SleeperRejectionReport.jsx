@@ -4,6 +4,7 @@ import { jsPDF } from 'jspdf';
 import PptxGenJS from 'pptxgenjs';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { DEFECTS, fmtMonth, fmtPct, fmtQty, plantLabel } from './sleeperProcessQualityUtils';
+import { useTableControls, SortTh } from '../../common/TableControls';
 
 const REPORT_ID = 'sppq-report-content';
 const COLORS = ['#0f172a', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
@@ -12,6 +13,7 @@ const COLORS = ['#0f172a', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'];
 const SleeperRejectionReport = ({ row, data, loading, error, onBack }) => {
     const [exporting, setExporting] = useState(false);
     const [exportError, setExportError] = useState(null);
+    const table = useTableControls(data);
     const fileName = `Sleeper_Process_Quality_${(row.plantName || row.plantId).replace(/\s+/g, '_')}`;
 
     const pieData = DEFECTS
@@ -138,14 +140,14 @@ const SleeperRejectionReport = ({ row, data, loading, error, onBack }) => {
                                 <table className="piq-monthly-table">
                                     <thead>
                                         <tr>
-                                            <th className="text-left">Month</th>
-                                            <th className="text-right">Inspected (Nos.)</th>
-                                            <th className="text-right">Rejected (Nos.)</th>
-                                            <th className="text-right">% Rej</th>
+                                            <SortTh controls={table} sortKey="month" className="text-left">Month</SortTh>
+                                            <SortTh controls={table} sortKey="inspected" className="text-right">Inspected (Nos.)</SortTh>
+                                            <SortTh controls={table} sortKey="rejected" className="text-right">Rejected (Nos.)</SortTh>
+                                            <SortTh controls={table} sortKey="rejectionPercent" className="text-right">% Rej</SortTh>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {data.map(m => (
+                                        {table.rows.map(m => (
                                             <tr key={m.month}>
                                                 <td className="piq-month-cell">{fmtMonth(m.month)}</td>
                                                 <td className="text-right font-medium text-slate-700">{fmtQty(m.inspected)}</td>

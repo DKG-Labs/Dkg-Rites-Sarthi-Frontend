@@ -52,6 +52,7 @@ import SleeperAnomalyDiagnostics from './sleeper-anomaly/SleeperAnomalyDiagnosti
 import DownloadIcAnnexures from './DownloadIcAnnexures';
 import ProductionRejectionTrendModal from './ProductionRejectionTrendModal';
 import ProcessInspectionQualityTable from './erc-board/ProcessInspectionQualityTable';
+import { useTableControls, TableFilterBar } from './common/TableControls';
 
 const { Option } = Select;
 
@@ -726,18 +727,23 @@ const ProfessionalCardSection = ({
         }
     }, [drilldownManufacturer]);
 
-    // States for Reports Searching & Sorting
-    const [mprSearch, setMprSearch] = useState('');
-    const [mprSort, setMprSort] = useState({ key: null, direction: 'asc' });
-    const [mauSearch, setMauSearch] = useState('');
-    const [mauSort, setMauSort] = useState({ key: null, direction: 'asc' });
-    const [mpiaSearch, setMpiaSearch] = useState('');
-    const [mpiaSort, setMpiaSort] = useState({ key: null, direction: 'asc' });
+    // Reports: Zone / RIO / search / sort from the shared Railway Board table controls
+    const mprBase = React.useMemo(() => (mprData || []).filter(item => !(item.poNumber || '').toLowerCase().includes('dummy')), [mprData]);
+    const mprTable = useTableControls(mprBase, {
+        zoneKey: 'rly',
+        rioKey: 'rio',
+        searchKeys: ['rly', 'poNumber', (r) => formatPoDate(r.poDate), 'manufacturer'],
+    });
+    const mauTable = useTableControls(mauData, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['manufacturer', 'rio', 'uom'] });
+    const mpiaTable = useTableControls(mpiaData, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['manufacture'] });
+    const mprSort = mprTable.sort;
+    const mauSort = mauTable.sort;
+    const mpiaSort = mpiaTable.sort;
 
-    // Reset pages to 0 when search query changes
-    useEffect(() => { setMprPage(0); }, [mprSearch, setMprPage]);
-    useEffect(() => { setMauPage(0); }, [mauSearch, setMauPage]);
-    useEffect(() => { setMpiaPage(0); }, [mpiaSearch, setMpiaPage]);
+    // Reset pages to 0 when the filters change
+    useEffect(() => { setMprPage(0); }, [mprTable.search, mprTable.zone, mprTable.rio, setMprPage]);
+    useEffect(() => { setMauPage(0); }, [mauTable.search, mauTable.zone, mauTable.rio, setMauPage]);
+    useEffect(() => { setMpiaPage(0); }, [mpiaTable.search, mpiaTable.zone, mpiaTable.rio, setMpiaPage]);
 
     const [isPreparingBatchPdf, setIsPreparingBatchPdf] = useState(false);
     const [batchReportData, setBatchReportData] = useState(null);
@@ -768,93 +774,24 @@ const ProfessionalCardSection = ({
     }, [batchReportData]);
 
     // States for Performance Matrix Filtering & Sorting
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [perfFilterIe, setPerfFilterIe] = useState('all');
     const [perfFilterStage, setPerfFilterStage] = useState('all');
 
+    const perfBase = React.useMemo(() => (perfData || []).filter(d =>
+        (perfFilterIe === 'all' || d.username === perfFilterIe) && (perfFilterStage === 'all' || d.stage === perfFilterStage)), [perfData, perfFilterIe, perfFilterStage]);
+    const perfTable = useTableControls(perfBase, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['manufacturerName', 'rio', 'username', 'stage'] });
+
     // Reset performance page when filters change
-    useEffect(() => { setPerfPage(0); }, [perfFilterIe, perfFilterStage, setPerfPage]);
+    useEffect(() => { setPerfPage(0); }, [perfFilterIe, perfFilterStage, perfTable.search, perfTable.zone, perfTable.rio, setPerfPage]);
 
     // Filtered & Sorted MPR Data
-    const displayMprData = React.useMemo(() => {
-        let result = [...(mprData || [])].filter(item => !(item.poNumber || '').toLowerCase().includes('dummy'));
-        if (mprSearch) {
-            const query = mprSearch.toLowerCase();
-            result = result.filter(item =>
-                (item.rly || '').toLowerCase().includes(query) ||
-                (item.poNumber || '').toLowerCase().includes(query) ||
-                (formatPoDate(item.poDate)).toLowerCase().includes(query) ||
-                (item.manufacturer || '').toLowerCase().includes(query)
-            );
-        }
-        if (mprSort.key) {
-            result.sort((a, b) => {
-                const aVal = a[mprSort.key];
-                const bVal = b[mprSort.key];
-                if (typeof aVal === 'number' && typeof bVal === 'number') {
-                    return mprSort.direction === 'asc' ? aVal - bVal : bVal - aVal;
-                }
-                const aStr = (aVal || '').toString().toLowerCase();
-                const bStr = (bVal || '').toString().toLowerCase();
-                if (aStr < bStr) return mprSort.direction === 'asc' ? -1 : 1;
-                if (aStr > bStr) return mprSort.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return result;
-    }, [mprData, mprSearch, mprSort]);
+    const displayMprData = mprTable.rows;
 
     // Filtered & Sorted MAU Data
-    const displayMauData = React.useMemo(() => {
-        let result = [...(mauData || [])];
-        if (mauSearch) {
-            const query = mauSearch.toLowerCase();
-            result = result.filter(item =>
-                (item.manufacturer || '').toLowerCase().includes(query)
-            );
-        }
-        if (mauSort.key) {
-            result.sort((a, b) => {
-                const aVal = a[mauSort.key];
-                const bVal = b[mauSort.key];
-                if (typeof aVal === 'number' && typeof bVal === 'number') {
-                    return mauSort.direction === 'asc' ? aVal - bVal : bVal - aVal;
-                }
-                const aStr = (aVal || '').toString().toLowerCase();
-                const bStr = (bVal || '').toString().toLowerCase();
-                if (aStr < bStr) return mauSort.direction === 'asc' ? -1 : 1;
-                if (aStr > bStr) return mauSort.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return result;
-    }, [mauData, mauSearch, mauSort]);
+    const displayMauData = mauTable.rows;
 
     // Filtered & Sorted MPIA Data
-    const displayMpiaData = React.useMemo(() => {
-        let result = [...(mpiaData || [])];
-        if (mpiaSearch) {
-            const query = mpiaSearch.toLowerCase();
-            result = result.filter(item =>
-                (item.manufacture || '').toLowerCase().includes(query)
-            );
-        }
-        if (mpiaSort.key) {
-            result.sort((a, b) => {
-                const aVal = a[mpiaSort.key];
-                const bVal = b[mpiaSort.key];
-                if (typeof aVal === 'number' && typeof bVal === 'number') {
-                    return mpiaSort.direction === 'asc' ? aVal - bVal : bVal - aVal;
-                }
-                const aStr = (aVal || '').toString().toLowerCase();
-                const bStr = (bVal || '').toString().toLowerCase();
-                if (aStr < bStr) return mpiaSort.direction === 'asc' ? -1 : 1;
-                if (aStr > bStr) return mpiaSort.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return result;
-    }, [mpiaData, mpiaSearch, mpiaSort]);
+    const displayMpiaData = mpiaTable.rows;
 
     // Calculated data for charts
 
@@ -894,46 +831,10 @@ const ProfessionalCardSection = ({
             .map(d => d.name);
     }, [paretoAnalysisData]);
 
-    const handleSort = (key) => {
-        let direction = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
-        }
-        setSortConfig({ key, direction });
-    };
+    const handleMprSort = mprTable.toggleSort;
+    const handleMauSort = mauTable.toggleSort;
+    const handleMpiaSort = mpiaTable.toggleSort;
 
-    const handleMprSort = (key) => {
-        let direction = 'asc';
-        if (mprSort.key === key && mprSort.direction === 'asc') {
-            direction = 'desc';
-        }
-        setMprSort({ key, direction });
-    };
-
-    const handleMauSort = (key) => setMauSort({ key, direction: mauSort.key === key && mauSort.direction === 'asc' ? 'desc' : 'asc' });
-    const handleMpiaSort = (key) => setMpiaSort({ key, direction: mpiaSort.key === key && mpiaSort.direction === 'asc' ? 'desc' : 'asc' });
-
-    const getSortedData = (data) => {
-        if (!sortConfig.key || !data) return data;
-        return [...(data || [])].sort((a, b) => {
-            let aValue = a[sortConfig.key];
-            let bValue = b[sortConfig.key];
-
-            // Handle numeric values
-            const numA = parseFloat(aValue);
-            const numB = parseFloat(bValue);
-            if (!isNaN(numA) && !isNaN(numB)) {
-                return sortConfig.direction === 'asc' ? numA - numB : numB - numA;
-            }
-
-            // Handle strings
-            aValue = (aValue || '').toString().toLowerCase();
-            bValue = (bValue || '').toString().toLowerCase();
-            if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-            if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
-            return 0;
-        });
-    };
 
 
     const renderSortIcon = (key, config) => {
@@ -1000,11 +901,7 @@ const ProfessionalCardSection = ({
         const uniqueIes = [...new Set((perfData || []).map(d => d.username))].filter(Boolean).sort();
         const uniqueStages = [...new Set((perfData || []).map(d => d.stage))].filter(Boolean).sort();
 
-        const filteredPerfRecords = (perfData || []).filter(d => {
-            const matchIe = perfFilterIe === 'all' || d.username === perfFilterIe;
-            const matchStage = perfFilterStage === 'all' || d.stage === perfFilterStage;
-            return matchIe && matchStage;
-        });
+        const filteredPerfRecords = perfTable.rows;
 
         return (
             <div className="tab-body-wrapper fade-in">
@@ -1901,7 +1798,7 @@ const ProfessionalCardSection = ({
                                             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                                 <ExportButton
                                                     onClick={() => downloadExcel(
-                                                        getSortedData(filteredPerfRecords),
+                                                        filteredPerfRecords,
                                                         [
                                                             { label: 'MANUFACTURER', key: 'manufacturerName' },
                                                             { label: 'RIO', key: 'rio' },
@@ -1925,23 +1822,24 @@ const ProfessionalCardSection = ({
                                                 </select>
                                             </div>
                                         </div>
+                                        <TableFilterBar controls={perfTable} placeholder="Search manufacturer, RIO, IE, stage..." />
                                         <div className="table-responsive">
                                             <table className="prof-table">
                                                 <thead>
                                                     <tr>
-                                                        <th onClick={() => handleSort('id')}># {renderSortIcon('id', sortConfig)}</th>
-                                                        <th onClick={() => handleSort('manufacturerName')}>MANUFACTURER {renderSortIcon('manufacturerName', sortConfig)}</th>
-                                                        <th onClick={() => handleSort('rio')}>RIO {renderSortIcon('rio', sortConfig)}</th>
-                                                        <th onClick={() => handleSort('username')}>IE {renderSortIcon('username', sortConfig)}</th>
-                                                        <th onClick={() => handleSort('stage')}>STAGE {renderSortIcon('stage', sortConfig)}</th>
-                                                        <th className="text-right" onClick={() => handleSort('inspectedQty')} style={{ cursor: 'pointer' }}>INSPECTED {renderSortIcon('inspectedQty', sortConfig)}</th>
-                                                        <th className="text-right" onClick={() => handleSort('acceptedQty')} style={{ cursor: 'pointer' }}>ACCEPTED {renderSortIcon('acceptedQty', sortConfig)}</th>
-                                                        <th className="text-right" onClick={() => handleSort('rejectedQty')} style={{ cursor: 'pointer' }}>REJECTED {renderSortIcon('rejectedQty', sortConfig)}</th>
-                                                        <th className="text-right" onClick={() => handleSort('rejectionPercentage')} style={{ cursor: 'pointer' }}>REJ % {renderSortIcon('rejectionPercentage', sortConfig)}</th>
+                                                        <th onClick={() => perfTable.toggleSort('id')}># {renderSortIcon('id', perfTable.sort)}</th>
+                                                        <th onClick={() => perfTable.toggleSort('manufacturerName')}>MANUFACTURER {renderSortIcon('manufacturerName', perfTable.sort)}</th>
+                                                        <th onClick={() => perfTable.toggleSort('rio')}>RIO {renderSortIcon('rio', perfTable.sort)}</th>
+                                                        <th onClick={() => perfTable.toggleSort('username')}>IE {renderSortIcon('username', perfTable.sort)}</th>
+                                                        <th onClick={() => perfTable.toggleSort('stage')}>STAGE {renderSortIcon('stage', perfTable.sort)}</th>
+                                                        <th className="text-right" onClick={() => perfTable.toggleSort('inspectedQty')} style={{ cursor: 'pointer' }}>INSPECTED {renderSortIcon('inspectedQty', perfTable.sort)}</th>
+                                                        <th className="text-right" onClick={() => perfTable.toggleSort('acceptedQty')} style={{ cursor: 'pointer' }}>ACCEPTED {renderSortIcon('acceptedQty', perfTable.sort)}</th>
+                                                        <th className="text-right" onClick={() => perfTable.toggleSort('rejectedQty')} style={{ cursor: 'pointer' }}>REJECTED {renderSortIcon('rejectedQty', perfTable.sort)}</th>
+                                                        <th className="text-right" onClick={() => perfTable.toggleSort('rejectionPercentage')} style={{ cursor: 'pointer' }}>REJ % {renderSortIcon('rejectionPercentage', perfTable.sort)}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {getSortedData(filteredPerfRecords).slice(perfPage * perfRowsPerPage, (perfPage + 1) * perfRowsPerPage).map((record, idx) => (
+                                                    {filteredPerfRecords.slice(perfPage * perfRowsPerPage, (perfPage + 1) * perfRowsPerPage).map((record, idx) => (
                                                         <tr key={idx} className={idx % 2 === 0 ? 'row-odd' : 'row-even'}>
                                                             <td>{(perfPage * perfRowsPerPage) + idx + 1}</td>
                                                             <td>{record.manufacturerName}</td>
@@ -2062,9 +1960,9 @@ const ProfessionalCardSection = ({
                                                                                 'PO_Wise_Monthly_Progress_Report'
                                                                             )}
                                                                         />
-                                                                        <input type="text" placeholder="Search..." className="prof-search" value={mprSearch} onChange={(e) => setMprSearch(e.target.value)} />
                                                                     </div>
                                                                 </div>
+                                                                <TableFilterBar controls={mprTable} placeholder="Search Rly, PO, Manufacturer..." />
                                                                 <div className="table-responsive">
                                                                     <table className="prof-table">
                                                                         <thead>
@@ -2150,9 +2048,9 @@ const ProfessionalCardSection = ({
                                                                                 'Monthly_Analysis_of_Units_Process_Inspection'
                                                                             )}
                                                                         />
-                                                                        <input type="text" placeholder="Search..." className="prof-search" value={mauSearch} onChange={(e) => setMauSearch(e.target.value)} />
                                                                     </div>
                                                                 </div>
+                                                                <TableFilterBar controls={mauTable} placeholder="Search Manufacturer, RIO..." />
                                                                 <div className="table-responsive">
                                                                     <table className="prof-table">
                                                                         <thead>
@@ -2479,9 +2377,9 @@ const ProfessionalCardSection = ({
                                                                                         }
                                                                                     }}
                                                                                 />
-                                                                                <input type="text" placeholder="Search..." className="prof-search" value={mpiaSearch} onChange={(e) => setMpiaSearch(e.target.value)} />
                                                                             </div>
                                                                         </div>
+                                                                        <TableFilterBar controls={mpiaTable} placeholder="Search Manufacturer..." />
                                                                         <div className="table-responsive">
                                                                             <table className="prof-table">
                                                                                 <thead>

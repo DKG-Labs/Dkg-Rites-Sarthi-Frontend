@@ -1,12 +1,12 @@
 import { API_BASE_URL, getAuthHeaders, handleResponse } from './apiConfig';
 import {
     getRmIcSaveChanges, getRmIcEditData, getFinalIcSaveChanges, getFinalIcEditData,
-    generateRawMaterialCertificate, generateFinalCertificate
+    generateRawMaterialCertificate, generateFinalCertificate, getProcessIcEditData, getProcessIcSaveChanges
 } from './certificateService';
 import {
     getMicrostructureTestByCall, getDepthOfDecarburizationByCall, getFreedomFromDefectsTestByCall
 } from './finalInspectionSubmoduleService';
-import { buildRawMaterialObservations, buildFinalObservations, rmIcStatement } from '../utils/itpObservations';
+import { buildRawMaterialObservations, buildFinalObservations, rmIcStatement, processIcStatement } from '../utils/itpObservations';
 import { getItpObservationEdits } from './itpObservationService';
 
 const firstFilled = (...vals) => vals.find(v => v !== null && v !== undefined && String(v).trim() !== '') ?? '';
@@ -54,6 +54,18 @@ const getRmIcBookSet = async (rmIcNo) => {
     const edit = await getRmIcEditData(rmIcNo).catch(() => null);
     if (edit?.bookNo || edit?.setNo) return edit;
     return (await getRmIcSaveChanges(rmIcNo).catch(() => null)) || {};
+};
+
+/** Process ICs linked to a final call: { icNo, icDate, bookNo, setNo } each (IC edit first, else save-changes draft). */
+const getProcessIcs = async (cert = {}) => {
+    const list = (v) => String(v || '').split(',').map(x => x.trim());
+    const nos = list(cert.processIcNo).filter(Boolean);
+    const dates = list(cert.processIcDates || cert.processIcDate);
+    return Promise.all(nos.map(async (icNo, i) => {
+        const edit = await getProcessIcEditData(icNo).catch(() => null);
+        const ic = (edit?.bookNo || edit?.setNo) ? edit : ((await getProcessIcSaveChanges(icNo).catch(() => null)) || {});
+        return { icNo, icDate: dates[i] || '', bookNo: ic.bookNo || '', setNo: ic.setNo || '' };
+    }));
 };
 
 /** IC preview data (place, dates, offered qty) for the call; {} when not available. */
@@ -117,8 +129,9 @@ const getItpHeader = async (call = {}) => {
     // Observation column: ER → Part A results; EF → Part B results + one RM IC statement for Part A
     let obs = {};
     if (results && isFinal) {
-        const rmIc = await getRmIcBookSet(cert.rmIcNo);
+        const [rmIc, processIcs] = await Promise.all([getRmIcBookSet(cert.rmIcNo), getProcessIcs(cert)]);
         obs = {
+            processStatement: processIcStatement(processIcs),
             partB: buildFinalObservations(results, lot),
             rmIcStatement: rmIcStatement({ rmIcNo: cert.rmIcNo, rmIcDate: cert.rmIcDate, bookNo: rmIc.bookNo, setNo: rmIc.setNo })
         };
@@ -132,13 +145,15 @@ const getItpHeader = async (call = {}) => {
     Object.entries(edits).forEach(([rowKey, text]) => {
         const [part, key] = rowKey.split('.');
         if (key && obs[part]) obs[part][key] = text;
-        else if (rowKey === 'rmIcStatement' && obs.rmIcStatement !== undefined) obs.rmIcStatement = text;
+        else if (['rmIcStatement', 'processStatement'].includes(rowKey) && obs[rowKey] !== undefined) obs[rowKey] = text;
     });
     return {
         itpStage,
         systemObservations,
         editedRows: Object.keys(edits),
         caseNo: callNo,
+        // IBS case no. of the call's PO: call row from the IC lists, else the IC preview
+        ibsCaseNo: firstFilled(...[call.ibsCaseNo, call.ibs_case_no, cert.ibsCaseNo].filter(v => v && v !== '-')),
         bookNo: ic?.bookNo || cert.bookNo || '',
         setNo: ic?.setNo || cert.setNo || '',
         // RM IC stores inspectionDate / visitsNo; Final IC stores datesOfInspection / noOfVisits

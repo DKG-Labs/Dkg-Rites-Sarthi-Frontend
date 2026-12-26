@@ -1645,7 +1645,7 @@ export const RailpadProcessAnnexureA = ({
                   display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '16px',
                   marginTop: '16px', fontWeight: '700', fontStyle: 'italic', color: '#000'
                 }}>
-                  <span>This is System Generated Report</span>
+                  <span>This report is SARTHI System Generated Report</span>
                   <span style={{ position: 'relative', top: '-8px' }}>{shiftIeNames(sheet)}</span>
                 </div>
               </div>

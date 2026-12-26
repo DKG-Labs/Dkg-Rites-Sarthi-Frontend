@@ -41,6 +41,7 @@ import ExcelLotImport from './ExcelLotImport';
 import { lotIdentity } from '../../utils/finalInspectionExcel/buildTemplate';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../utils/caseRioCheck';
 import LinkedCaseLetters from '../common/LinkedCaseLetters';
+import { photosMissingRemark } from '../PhotoRemarkInput';
 
 const HardnessCell = ({ value, onChange, min, max }) => {
   const [isEditing, setIsEditing] = React.useState(false);
@@ -2888,6 +2889,12 @@ const FinalInspectionDashboard = ({ call, onUpdateCall, onPauseComplete, specifi
 
       if (!capturedImages || capturedImages.length < 5) {
         showNotification(`At least 5 inspection images are required to finish inspection (Currently: ${capturedImages?.length || 0})`, 'error');
+        return;
+      }
+      // Every inspection photo needs an IE remark (printed under it in the case-letter photo PDF)
+      const photosWithoutRemark = photosMissingRemark(capturedImages);
+      if (photosWithoutRemark.length) {
+        showNotification(`Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}.`, 'error');
         return;
       }
 

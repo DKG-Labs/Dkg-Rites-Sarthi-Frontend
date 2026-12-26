@@ -45,6 +45,7 @@ export const mergeAnnexureResponses = (responses = []) => {
     [key, Object.fromEntries((rows || []).filter(r => r?.lotNo).map(r => [lotNames[String(r.lotNo)] || String(r.lotNo), r]))]));
   return {
     callNo: loaded[0].callNo,
+    ibsCaseNo: loaded.map(r => r.ibsCaseNo).find(Boolean) || '',
     lotNames,
     padType: loaded.map(r => r.padType).find(Boolean) || '',
     drawingNo: loaded.map(r => r.drawingNo).find(Boolean) || '',

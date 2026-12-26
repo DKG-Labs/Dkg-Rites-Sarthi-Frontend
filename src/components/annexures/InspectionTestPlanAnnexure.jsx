@@ -20,6 +20,14 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
   const naA = stage === 'EP' ? 'N/A' : '';
   const naB = stage === 'ER' || stage === 'EP' ? 'N/A' : '';
   const rmStatement = stage === 'EF' ? (data.observations?.rmIcStatement || '') : '';
+  // Part B (process): ER / EP → N/A; EF → linked process IC(s) + result (IE can edit)
+  const processObs = stage === 'EF' ? (data.observations?.processStatement || '') : 'N/A';
+  const RB_REF = '(Ref.: RB letter No. 2024/RS(G)/779/12 (E3482675) dated. 06.01.25 & RB letter No. 2024/RS(G)/779/12 (E3482675) dated 27.01.25 )';
+  const PROCESS_PARAMS = ['Checking of Length of cut bars, random (3 bars/Hr.)', 'Turning Length, random (3 bars/Hr.)',
+    'Turning Dia, random (3 bars/Hr.)', 'MPI Test, random (3 bars/Hr.)', 'Forging Temp. (N/A)', 'Checking of Die (100%)',
+    'Quenching Temperature & Duration (100%)', 'Quenching Hardness (2 ERCs/Hr., Random)',
+    'Tempering Temperature & Duration (100%)', 'Dimension Check (2 ERCs/Hr., Random)',
+    'Hardness of finished ERC (2 ERCs/Hr., Random)', 'Documentation (100%)'];
   // Observation = N/A for the other stage, else the saved inspection result (blank when not recorded)
   const obsA = (key) => naA || data.observations?.partA?.[key] || '';
   const obsB = (key) => naB || data.observations?.partB?.[key] || '';
@@ -50,8 +58,12 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
           {/* Case/Book/Set Numbers */}
           <div className="itp-info-row">
             <div className="itp-info-item">
+              <span className="itp-label">Call No.:</span>
+              <span className="itp-value">{data.caseNo || selectedCall?.call_no || '-'}</span>
+            </div>
+            <div className="itp-info-item">
               <span className="itp-label">Case No.:</span>
-              <span className="itp-value">{data.caseNo || ''}</span>
+              <span className="itp-value">{data.ibsCaseNo || '-'}</span>
             </div>
             <div className="itp-info-item">
               <span className="itp-label">Book No.:</span>
@@ -631,9 +643,9 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
       </div>
 
       {/* ========================================
-          PAGE 5 - Finished Product Tests (Part B)
+          PAGE 5 - Process Inspection (Part B)
           ======================================== */}
-      <div className="itp-page page-5">
+      <div className="itp-page page-process">
         <AnnexureHeader
           selectedCall={selectedCall}
           pageNo="5 of 19"
@@ -646,8 +658,48 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
         />
 
         <div className="itp-content">
+          <div className="itp-section-heading">B - Process Inspection: (Elastic Rail Clip)</div>
+          <table className="itp-table finished-product-table">
+            <thead>
+              <tr>
+                <th>S. No.</th>
+                <th>Parameter</th>
+                <th>Value Specified</th>
+                <th>Observation</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>(a)</td>
+                <td>{PROCESS_PARAMS.map((p, i) => <div key={p}>{i + 1}. {p}</div>)}</td>
+                <td><u>{RB_REF}</u></td>
+                <td style={{ whiteSpace: 'pre-line' }}>{processObs}</td>
+                <td><u>{RB_REF}</u></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ========================================
+          PAGE 6 - Finished Product Tests (Part C)
+          ======================================== */}
+      <div className="itp-page page-5">
+        <AnnexureHeader
+          selectedCall={selectedCall}
+          pageNo="6 of 19"
+          productName={productName}
+          showPrepared
+          productSub={stageTitle}
+          preparedBy="KJM"
+          checkedBy="CSR"
+          approvedBy="GM(I)/WR"
+        />
+
+        <div className="itp-content">
           {/* Section Title */}
-          <div className="itp-section-heading">B - Finished Product: (Elastic Rail Clip)</div>
+          <div className="itp-section-heading">C - Finished Product: (Elastic Rail Clip)</div>
 
           {/* Finished Product Tests Table */}
           <table className="itp-table finished-product-table">
@@ -706,7 +758,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
       <div className="itp-page page-6">
         <AnnexureHeader
           selectedCall={selectedCall}
-          pageNo="6 of 19"
+          pageNo="7 of 19"
           productName={productName}
           showPrepared
           productSub={stageTitle}
@@ -840,7 +892,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
       <div className="itp-page page-7">
         <AnnexureHeader
           selectedCall={selectedCall}
-          pageNo="7 of 19"
+          pageNo="8 of 19"
           productName={productName}
           showPrepared
           productSub={stageTitle}
@@ -936,7 +988,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
       <div className="itp-page page-8">
         <AnnexureHeader
           selectedCall={selectedCall}
-          pageNo="8 of 19"
+          pageNo="9 of 19"
           productName={productName}
           showPrepared
           productSub={stageTitle}

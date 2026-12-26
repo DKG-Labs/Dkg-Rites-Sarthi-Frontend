@@ -25,6 +25,8 @@ import PauseInspectionModal from '../components/PauseInspectionModal';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../utils/caseRioCheck';
 import "./FinalProductDashboard.css";
 import LinkedCaseLetters from '../components/common/LinkedCaseLetters';
+import Notification from '../components/Notification';
+import { photosMissingRemark } from '../components/PhotoRemarkInput';
 
 // Reason options for withheld inspection
 const WITHHELD_REASONS = [
@@ -40,6 +42,7 @@ const DASHBOARD_DRAFT_KEY = 'fp_dashboard_draft_';
 
 export default function FinalProductDashboard({ onBack, onNavigateToSubModule }) {
   const { selectedCall, getFpCachedData, updateFpDashboardDataCache, capturedImages, setCapturedImages } = useInspection();
+  const [photoRemarkNotice, setPhotoRemarkNotice] = useState(''); // toast when a photo has no remark
 
   // State for live data
   const [poData, setPoData] = useState(null);
@@ -1543,6 +1546,12 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
       alert(`❌ Maximum of 10 inspection images allowed (Currently: ${capturedImages.length})`);
       return;
     }
+    // Every inspection photo needs an IE remark (printed under it in the case-letter photo PDF)
+    const photosWithoutRemark = photosMissingRemark(capturedImages);
+    if (photosWithoutRemark.length) {
+      setPhotoRemarkNotice(`Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}.`);
+      return;
+    }
 
     setShowFinishConfirm(true);
   };
@@ -1925,6 +1934,7 @@ export default function FinalProductDashboard({ onBack, onNavigateToSubModule })
   /* -------------------- MAIN JSX -------------------- */
   return (
     <div className="fp-container">
+      <Notification message={photoRemarkNotice} type="error" autoClose onClose={() => setPhotoRemarkNotice('')} />
       {/* BREADCRUMB */}
       <div className="fp-breadcrumb">
         <span className="fp-link" onClick={onBack}>

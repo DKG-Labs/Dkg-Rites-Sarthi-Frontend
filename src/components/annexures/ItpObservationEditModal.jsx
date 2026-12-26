@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { saveItpObservationEdits } from '../../services/itpObservationService';
 import './ItpObservationEditModal.css';
 
-// Row labels of the ERC ITP Observation column (Part A raw material, Part B finished product)
+// Row labels of the ERC ITP Observation column (Part A raw material, Part C finished product; key partB)
 const LABELS = {
   partA: {
     visual: '(a) Visual', chemical: '(b) Chemical composition', inclusion: '(c) Inclusion rating', grainSize: '(d) Grain size',
@@ -16,17 +16,18 @@ const LABELS = {
   }
 };
 
-/** Rows that can be edited for the ITP stage: Part A (ER) or Part B + RM IC statement (EF). */
+/** Rows that can be edited for the ITP stage: Part A (ER) or Part C + RM IC and process statements (EF). */
 const editableRows = (system = {}) => {
   const rows = [];
   ['partA', 'partB'].forEach(part => Object.keys(system[part] || {}).forEach(key =>
-    rows.push({ rowKey: `${part}.${key}`, label: `${part === 'partA' ? 'Part A' : 'Part B'} ${LABELS[part]?.[key] || key}` })));
+    rows.push({ rowKey: `${part}.${key}`, label: `${part === 'partA' ? 'Part A' : 'Part C'} ${LABELS[part]?.[key] || key}` })));
+  if (system.processStatement !== undefined) rows.unshift({ rowKey: 'processStatement', label: 'Part B Process inspection (process IC + result)' });
   if (system.rmIcStatement !== undefined) rows.unshift({ rowKey: 'rmIcStatement', label: 'Part A Raw material IC statement' });
   return rows;
 };
 
 const valueOf = (obs = {}, rowKey) => {
-  if (rowKey === 'rmIcStatement') return obs.rmIcStatement || '';
+  if (rowKey === 'rmIcStatement' || rowKey === 'processStatement') return obs[rowKey] || '';
   const [part, key] = rowKey.split('.');
   return obs[part]?.[key] || '';
 };

@@ -2,6 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import './SleeperSummary.css';
 import { API_ENDPOINTS, getAuthHeaders, handleResponse } from '../../../services/apiConfig';
 import { extractVendorName, downloadCrisPoDocument } from '../../../utils/helpers';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
+
+const vendorNameOf = (po) => extractVendorName(po.vendor || '');
 
 let cachedSleeperLifecycle_PO = null;
 let lastRefreshTick_SleeperLifecycle = -1;
@@ -20,69 +23,15 @@ const SleeperLifecycle = ({ refreshTick }) => {
     const [level4Data, setLevel4Data] = useState({});
     const [level5Data, setLevel5Data] = useState({});
 
-    // Sort & Search State
-    const [searchTerm, setSearchTerm] = useState('');
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
     const [downloadingPo, setDownloadingPo] = useState(null);
 
-    const handleSort = (key) => {
-        let direction = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
-        }
-        setSortConfig({ key, direction });
-    };
-
-    const filteredAndSortedPoData = useMemo(() => {
-        let result = poData.filter(po => !(po.poNo || '').toLowerCase().includes('dummy'));
-        
-        // 1. Filter by search term
-        if (searchTerm) {
-            const lowerSearch = searchTerm.trim().toLowerCase();
-            result = result.filter(po => 
-                String(po.poNo || '').toLowerCase().includes(lowerSearch) ||
-                String(po.vendor || '').toLowerCase().includes(lowerSearch) ||
-                extractVendorName(po.vendor || '').toLowerCase().includes(lowerSearch) ||
-                String(po.rly || '').toLowerCase().includes(lowerSearch)
-            );
-        }
-
-        // 2. Sort data
-        if (sortConfig.key !== null) {
-            result.sort((a, b) => {
-                let valA = a[sortConfig.key];
-                let valB = b[sortConfig.key];
-
-                if (sortConfig.key === 'vendor') {
-                    valA = extractVendorName(valA || '');
-                    valB = extractVendorName(valB || '');
-                }
-
-                // Handle date sorting
-                if (sortConfig.key === 'poDate') {
-                    valA = valA ? new Date(valA) : new Date(0);
-                    valB = valB ? new Date(valB) : new Date(0);
-                }
-
-                // Handle strings
-                if (typeof valA === 'string') {
-                    valA = valA.toLowerCase();
-                }
-                if (typeof valB === 'string') {
-                    valB = valB.toLowerCase();
-                }
-
-                if (valA < valB) {
-                    return sortConfig.direction === 'asc' ? -1 : 1;
-                }
-                if (valA > valB) {
-                    return sortConfig.direction === 'asc' ? 1 : -1;
-                }
-                return 0;
-            });
-        }
-        return result;
-    }, [poData, searchTerm, sortConfig]);
+    // Zone / search / sort from the shared Railway Board controls (dummy POs are never shown)
+    const realPoData = useMemo(() => poData.filter(po => !(po.poNo || '').toLowerCase().includes('dummy')), [poData]);
+    const table = useTableControls(realPoData, {
+        zoneKey: 'rly',
+        searchKeys: ['poNo', 'vendor', vendorNameOf, 'rly'],
+    });
+    const filteredAndSortedPoData = table.rows;
 
     // Date Filters State (Defaulting to 4 years to capture all POs)
     const [startDate, setStartDate] = useState("2022-05-04");
@@ -226,45 +175,22 @@ const SleeperLifecycle = ({ refreshTick }) => {
             <div className="prof-card mb">
                 <div className="sec-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>Sleeper PO Lifecycle Tracking</span>
-                    <input 
-                        type="text" 
-                        placeholder="Search PO, Vendor, Rly..." 
-                        className="prof-search" 
-                        style={{ height: '36px', fontSize: '13px' }} 
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
                 </div>
+                <TableFilterBar controls={table} placeholder="Search PO, Vendor, Rly..." />
 
                 <div className="table-responsive">
                     <table className="prof-table">
                         <thead>
                             <tr>
                                 <th style={{ width: '40px' }}></th>
-                                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('rly')}>
-                                    RLY {sortConfig.key === 'rly' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('poNo')}>
-                                    PO NO. {sortConfig.key === 'poNo' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('poDate')}>
-                                    PO DATE {sortConfig.key === 'poDate' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th className="col-vendor" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('vendor')}>
-                                    VENDOR {sortConfig.key === 'vendor' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th className="text-right" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('poQty')}>
-                                    PO QTY {sortConfig.key === 'poQty' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th className="text-right" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('accQty')}>
-                                    ACC QTY {sortConfig.key === 'accQty' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th className="text-right" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('balQty')}>
-                                    BAL QTY {sortConfig.key === 'balQty' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
-                                <th className="text-right" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('rejPct')}>
-                                    REJ % {sortConfig.key === 'rejPct' ? (sortConfig.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-                                </th>
+                                <SortTh controls={table} sortKey="rly">RLY</SortTh>
+                                <SortTh controls={table} sortKey="poNo">PO NO.</SortTh>
+                                <SortTh controls={table} sortKey="poDate">PO DATE</SortTh>
+                                <SortTh controls={table} sortKey={vendorNameOf} className="col-vendor">VENDOR</SortTh>
+                                <SortTh controls={table} sortKey="poQty" className="text-right">PO QTY</SortTh>
+                                <SortTh controls={table} sortKey="accQty" className="text-right">ACC QTY</SortTh>
+                                <SortTh controls={table} sortKey="balQty" className="text-right">BAL QTY</SortTh>
+                                <SortTh controls={table} sortKey="rejPct" className="text-right">REJ %</SortTh>
                             </tr>
                         </thead>
                         <tbody>

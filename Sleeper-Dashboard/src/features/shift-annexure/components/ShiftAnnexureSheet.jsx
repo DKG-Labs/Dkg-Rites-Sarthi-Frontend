@@ -30,7 +30,7 @@ const SheetRow = ({ row }) => (
 );
 
 /** One sheet (date + shift + location) in the RITES Process Inspection Order for Sleeper format. */
-const ShiftAnnexureSheet = ({ sheet, meta }) => {
+const ShiftAnnexureSheet = ({ sheet, meta, specification = SPECIFICATION }) => {
     const rows = useMemo(() => buildSheetRows(sheet), [sheet]);
     const place = [meta?.companyName, meta?.value].filter(Boolean).join(' - ') || EMPTY_CELL;
     return (
@@ -58,7 +58,7 @@ const ShiftAnnexureSheet = ({ sheet, meta }) => {
             </div>
             <div className="sa-specs-box">
                 <div className="sa-specs-left">{LETTER_REFERENCE}</div>
-                <div className="sa-specs-right">{SPECIFICATION}</div>
+                <div className="sa-specs-right">{specification}</div>
             </div>
             <div className="sa-table-scroll">
                 <table className="sa-annexure-table">

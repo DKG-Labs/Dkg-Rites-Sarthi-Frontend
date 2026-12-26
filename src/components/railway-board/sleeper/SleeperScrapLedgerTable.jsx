@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PendingSleepersGrid from './PendingSleepersGrid';
+import { useTableControls, SortTh } from '../common/TableControls';
 import SleeperEntryDetailModal from './SleeperEntryDetailModal';
 import { AuthedImg, deleteSleeperScrapVerification } from '../../../services/sleeperScrapService';
 import '../../rejection-scrapping/RejectionScrapping.css';
@@ -8,6 +9,12 @@ import './SleeperLedger.css';
 const ALL_COLUMNS   = ['Type', 'Date', 'Shift', 'Unit / Line / Shed', 'Stage', 'Batch', 'Sleeper IDs', 'Rejected', 'Disposed', 'Balance', 'IE Name', 'SV ID', 'Photos', 'Actions'];
 const DISPOSAL_COLS = ['Type', 'Date', 'Shift', 'Unit / Line / Shed', 'Batch', 'Sleeper IDs', 'Disposed', 'Balance', 'IE Name', 'SV ID', 'Photos', 'Actions'];
 const PAGE_SIZES = [10, 20, 30];
+// Sort field of each sortable column (Sleeper IDs, Photos and Actions are not sortable)
+const SORT_KEYS = {
+  Type: 'rowType', Date: 'entryDate', Shift: 'shift', 'Unit / Line / Shed': 'unitLineShedNo', Stage: 'stageOfInspection',
+  Batch: 'batchNo', Rejected: 'rejectedQty', Disposed: 'scrappedQty', Balance: 'pendingBalance', 'IE Name': 'ieName',
+  'SV ID': 'scrapVerificationId',
+};
 const MAX_CHIPS = 3;
 
 const RowTypeBadge = ({ type, onClick }) => (
@@ -68,7 +75,7 @@ export default function SleeperScrapLedgerTable({
   const COLUMNS = readOnly ? baseCols.filter(c => c !== 'Actions') : baseCols;
 
   const all = useMemo(() => rows || [], [rows]);
-  const filteredRows = useMemo(() => {
+  const ledgerRows = useMemo(() => {
     const bq = batchQ.trim().toUpperCase();
     const sq = sleeperQ.trim().toUpperCase();
     return all.filter(r => {
@@ -82,6 +89,9 @@ export default function SleeperScrapLedgerTable({
       return true;
     });
   }, [all, typeFilter, batchQ, sleeperQ, from, to]);
+  // Column sort (shared Railway Board control) on top of the ledger's own filters
+  const table = useTableControls(ledgerRows);
+  const filteredRows = table.rows;
 
   useEffect(() => { setPage(1); }, [rows, pageSize, typeFilter, batchQ, sleeperQ, from, to]);
 
@@ -166,7 +176,9 @@ export default function SleeperScrapLedgerTable({
           <div className="rs-table-wrap">
             <table className="rs-table">
               <thead>
-                <tr>{COLUMNS.map(h => <th key={h}>{h}</th>)}</tr>
+                <tr>{COLUMNS.map(h => (SORT_KEYS[h]
+                  ? <SortTh controls={table} sortKey={SORT_KEYS[h]} key={h}>{h}</SortTh>
+                  : <th key={h}>{h}</th>))}</tr>
               </thead>
               <tbody>
                 {loading ? (

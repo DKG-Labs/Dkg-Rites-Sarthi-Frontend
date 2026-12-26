@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './SleeperSummary.css';
 import reportService from '../../../services/reportService';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SleeperLwclReport = () => {
     const [filters, setFilters] = useState({
@@ -14,6 +15,7 @@ const SleeperLwclReport = () => {
     const [batches, setBatches] = useState([]);
     const [reportData, setReportData] = useState([]);
     const [loading, setLoading] = useState(false);
+    const table = useTableControls(reportData, { searchKeys: ['stageName', 'quantity', 'date', 'remarks'] });
 
     // Fetch manufacturers on mount
     useEffect(() => {
@@ -159,18 +161,19 @@ const SleeperLwclReport = () => {
                 <div className="lwcl-results fade-in">
                     <div className="prof-card">
                         <h4 className="card-title-sm mb-4">Tracking Closed Loop Lifecycle</h4>
+                        <TableFilterBar controls={table} placeholder="Search stage, date, remarks..." />
                         <div className="timeline-container">
                             <table className="prof-table sm">
                                 <thead>
                                     <tr>
-                                        <th>INSPECTION / PRODUCTION STAGE</th>
-                                        <th className="text-right">QUANTITY</th>
-                                        <th>DATE</th>
-                                        <th>REMARKS / RESULT</th>
+                                        <SortTh controls={table} sortKey="stageName">INSPECTION / PRODUCTION STAGE</SortTh>
+                                        <SortTh controls={table} sortKey="quantity" className="text-right">QUANTITY</SortTh>
+                                        <SortTh controls={table} sortKey="date">DATE</SortTh>
+                                        <SortTh controls={table} sortKey="remarks">REMARKS / RESULT</SortTh>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {reportData.map((d, i) => (
+                                    {table.rows.map((d, i) => (
                                         <tr key={i} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
                                             <td className="font-medium text-slate-700">{d.stageName}</td>
                                             <td className="text-right text-blue-600 font-bold">{d.quantity}</td>

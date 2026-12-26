@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import reportService from '../../../services/reportService';
 import FormulaTip from '../../common/FormulaTip';
 import '../sleeper-board/SleeperSummary.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 /**
  * Monthly Analysis of Process Inspection (Rail Pad, Railway Board → Reports).
@@ -47,7 +48,6 @@ const RailPadProcessMauReport = ({ fromDate, toDate, onData }) => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
     const reqSeq = useRef(0);
     // Latest onData callback (Monthly Report KPI cards), read through a ref so it never triggers a refetch
     const onDataRef = useRef(onData);
@@ -88,12 +88,12 @@ const RailPadProcessMauReport = ({ fromDate, toDate, onData }) => {
         };
     }, [fromDate, toDate]);
 
-    const filtered = useMemo(() => {
-        const q = searchTerm.trim().toLowerCase();
-        return data.filter(r => !q
-            || String(r.plantName || '').toLowerCase().includes(q)
-            || String(r.companyName || '').toLowerCase().includes(q));
-    }, [data, searchTerm]);
+    const table = useTableControls(data, {
+        zoneKey: (r) => r.zone || r.zonalRailway,
+        rioKey: 'rio',
+        searchKeys: ['plantName', 'companyName', 'plantId'],
+    });
+    const filtered = table.rows;
     const total = useMemo(() => sumRows(filtered), [filtered]);
     const uprLabel = `Qty under process as on ${asOn} (Nos.)`;
 
@@ -169,17 +169,10 @@ const RailPadProcessMauReport = ({ fromDate, toDate, onData }) => {
                     >
                         <i className="fa-solid fa-file-excel" /> Download Excel
                     </button>
-                    <input
-                        type="text"
-                        placeholder="Search vendor / plant"
-                        className="prof-search"
-                        style={{ height: '36px', fontSize: '13px' }}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
                 </div>
             </div>
 
+            <TableFilterBar controls={table} placeholder="Search vendor / plant..." />
             <FormulaTip />
             <div className="table-responsive prof-card sleeper-mau-scroll">
                 {loading ? (
@@ -191,17 +184,17 @@ const RailPadProcessMauReport = ({ fromDate, toDate, onData }) => {
                         <thead>
                             <tr>
                                 <th rowSpan={2}>S.NO.</th>
-                                <th rowSpan={2}>VENDOR</th>
-                                <th rowSpan={2} className="mau-plant">RAIL PAD PLANT</th>
+                                <SortTh controls={table} sortKey="companyName" rowSpan={2}>VENDOR</SortTh>
+                                <SortTh controls={table} sortKey="plantName" rowSpan={2} className="mau-plant">RAIL PAD PLANT</SortTh>
                                 <th colSpan={4} style={grpTh} data-tip="Production verification from 1 April up to the period end">{fyLabel.toUpperCase()}</th>
                                 <th colSpan={4} style={grpTh} data-tip="Production verification in the selected period">{periodLabel.toUpperCase()}</th>
-                                <th rowSpan={2} style={grpTh} data-tip={UPR_TIP}>{uprLabel.toUpperCase()}</th>
+                                <SortTh controls={table} sortKey="qtyUnderProcess" rowSpan={2} style={grpTh} data-tip={UPR_TIP}>{uprLabel.toUpperCase()}</SortTh>
                             </tr>
                             <tr>
                                 {['fy', 'month'].flatMap(p => COLS.map((c, i) => (
-                                    <th key={`${p}${c.key}`} data-tip={c.tip.replace('{P}', WINDOW[p])} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
+                                    <SortTh controls={table} sortKey={`${p}${c.key}`} key={`${p}${c.key}`} data-tip={c.tip.replace('{P}', WINDOW[p])} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
                                         {c.label.toUpperCase()}
-                                    </th>
+                                    </SortTh>
                                 )))}
                             </tr>
                         </thead>

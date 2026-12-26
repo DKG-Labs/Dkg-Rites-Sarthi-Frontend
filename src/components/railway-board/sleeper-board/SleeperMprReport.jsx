@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import './SleeperSummary.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SleeperMprReport = ({ mprData = [], loading = false }) => {
     // Helper to format manufacturer name (take the first part before ~)
@@ -10,50 +11,10 @@ const SleeperMprReport = ({ mprData = [], loading = false }) => {
 
     const data = useMemo(() => Array.isArray(mprData) ? mprData : [], [mprData]);
 
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-
-    const requestSort = (key) => {
-        let direction = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
-        }
-        setSortConfig({ key, direction });
-    };
-
-    const sortedData = useMemo(() => {
-        let sortableItems = [...data];
-        if (sortConfig.key !== null) {
-            sortableItems.sort((a, b) => {
-                let aValue = a[sortConfig.key];
-                let bValue = b[sortConfig.key];
-
-                // Formatting before sort if necessary
-                if (sortConfig.key === 'manufacturer') {
-                    aValue = formatManufacturer(aValue) || '';
-                    bValue = formatManufacturer(bValue) || '';
-                } else if (typeof aValue === 'string') {
-                    aValue = aValue.toLowerCase();
-                    bValue = (bValue || '').toLowerCase();
-                }
-
-                if (aValue < bValue) {
-                    return sortConfig.direction === 'asc' ? -1 : 1;
-                }
-                if (aValue > bValue) {
-                    return sortConfig.direction === 'asc' ? 1 : -1;
-                }
-                return 0;
-            });
-        }
-        return sortableItems;
-    }, [data, sortConfig]);
-
-    const getSortIndicator = (key) => {
-        if (sortConfig.key !== key) {
-            return <span style={{ opacity: 0.3, marginLeft: '4px', fontSize: '10px' }}>↕</span>;
-        }
-        return sortConfig.direction === 'asc' ? <span style={{ marginLeft: '4px', fontSize: '12px' }}>↑</span> : <span style={{ marginLeft: '4px', fontSize: '12px' }}>↓</span>;
-    };
+    const table = useTableControls(data, {
+        zoneKey: 'rly',
+        searchKeys: ['rly', 'poNo', (r) => formatManufacturer(r.manufacturer), 'uom'],
+    });
 
     if (loading) {
         return (
@@ -74,9 +35,10 @@ const SleeperMprReport = ({ mprData = [], loading = false }) => {
                     <button className="btn-export" style={{ padding: '8px 16px', background: '#1e293b', color: 'white', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>
                         📥 Export Excel
                     </button>
-                    <input type="text" placeholder="Search PO, Rly..." className="prof-search" style={{ height: '36px', fontSize: '13px' }} />
                 </div>
             </div>
+
+            <TableFilterBar controls={table} placeholder="Search PO, Rly, manufacturer..." />
 
             {/* The long list scrolls inside its own box so the sticky header stays at the top of the table */}
             <div className="table-responsive prof-card" style={{ maxHeight: '70vh', overflowY: 'auto', padding: 0 }}>
@@ -84,19 +46,19 @@ const SleeperMprReport = ({ mprData = [], loading = false }) => {
                     <thead>
                         <tr>
                             <th>S.NO.</th>
-                            <th onClick={() => requestSort('rly')} style={{ cursor: 'pointer' }}>RLY {getSortIndicator('rly')}</th>
-                            <th onClick={() => requestSort('poNo')} style={{ cursor: 'pointer' }}>PO NUMBER {getSortIndicator('poNo')}</th>
-                            <th onClick={() => requestSort('manufacturer')} style={{ cursor: 'pointer' }}>MANUFACTURER {getSortIndicator('manufacturer')}</th>
-                            <th onClick={() => requestSort('uom')} style={{ cursor: 'pointer' }}>UOM {getSortIndicator('uom')}</th>
-                            <th onClick={() => requestSort('poQty')} className="text-right" style={{ cursor: 'pointer' }}>PO QTY {getSortIndicator('poQty')}</th>
-                            <th onClick={() => requestSort('dispatchedInPeriod')} className="text-right" style={{ cursor: 'pointer' }}>ACCEPTED QTY {getSortIndicator('dispatchedInPeriod')}</th>
-                            <th onClick={() => requestSort('totalDispatched')} className="text-right" style={{ cursor: 'pointer' }}>TOTAL ACCEPTED {getSortIndicator('totalDispatched')}</th>
-                            <th onClick={() => requestSort('balance')} className="text-right" style={{ cursor: 'pointer' }}>BALANCE {getSortIndicator('balance')}</th>
+                            <SortTh controls={table} sortKey="rly">RLY</SortTh>
+                            <SortTh controls={table} sortKey="poNo">PO NUMBER</SortTh>
+                            <SortTh controls={table} sortKey="manufacturer">MANUFACTURER</SortTh>
+                            <SortTh controls={table} sortKey="uom">UOM</SortTh>
+                            <SortTh controls={table} sortKey="poQty" className="text-right">PO QTY</SortTh>
+                            <SortTh controls={table} sortKey="dispatchedInPeriod" className="text-right">ACCEPTED QTY</SortTh>
+                            <SortTh controls={table} sortKey="totalDispatched" className="text-right">TOTAL ACCEPTED</SortTh>
+                            <SortTh controls={table} sortKey="balance" className="text-right">BALANCE</SortTh>
                         </tr>
                     </thead>
                     <tbody>
-                        {sortedData.length > 0 ? (
-                            sortedData.map((row, idx) => (
+                        {table.rows.length > 0 ? (
+                            table.rows.map((row, idx) => (
                                 <tr key={row.id || idx} className={idx % 2 === 0 ? 'row-odd' : 'row-even'}>
                                     <td>{idx + 1}</td>
                                     <td><span className="prof-badge" style={{ background: '#f1f5f9', color: '#475569' }}>{row.rly}</span></td>
@@ -130,21 +92,21 @@ const SleeperMprReport = ({ mprData = [], loading = false }) => {
                     <div className="text-center">
                         <div style={{ color: '#64748b', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total PO Qty</div>
                         <div style={{ fontSize: '20px', fontWeight: '700', color: '#1e293b' }}>
-                            {data.reduce((acc, curr) => acc + (curr.poQty || 0), 0).toLocaleString()}
+                            {table.rows.reduce((acc, curr) => acc + (curr.poQty || 0), 0).toLocaleString()}
                         </div>
                     </div>
                     <div style={{ width: '1px', height: '30px', background: '#cbd5e1' }}></div>
                     <div className="text-center">
                         <div style={{ color: '#64748b', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Accepted</div>
                         <div style={{ fontSize: '20px', fontWeight: '700', color: '#10b981' }}>
-                            {data.reduce((acc, curr) => acc + (curr.totalDispatched || 0), 0).toLocaleString()}
+                            {table.rows.reduce((acc, curr) => acc + (curr.totalDispatched || 0), 0).toLocaleString()}
                         </div>
                     </div>
                     <div style={{ width: '1px', height: '30px', background: '#cbd5e1' }}></div>
                     <div className="text-center">
                         <div style={{ color: '#64748b', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Overall Balance</div>
                         <div style={{ fontSize: '20px', fontWeight: '700', color: '#3b82f6' }}>
-                            {data.reduce((acc, curr) => acc + (curr.balance || 0), 0).toLocaleString()}
+                            {table.rows.reduce((acc, curr) => acc + (curr.balance || 0), 0).toLocaleString()}
                         </div>
                     </div>
                 </div>

@@ -3,11 +3,11 @@ import { ExportButton, downloadExcel } from '../SharedComponents';
 import Pagination from '../../Pagination';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const COLS = 9;
 
 const RailPadPerformance = ({ perfData, loading, error }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -32,12 +32,9 @@ const RailPadPerformance = ({ perfData, loading, error }) => {
         rejPct: Number(row.rejectionPercentage ?? row.rejPct ?? 0)
     })) : [];
 
-    useEffect(() => { setPage(0); }, [searchQuery, perfData]);
-
-    const q = searchQuery.toLowerCase();
-    const filteredData = performanceData.filter(r =>
-        !q || r.plant.toLowerCase().includes(q) || r.ieName.toLowerCase().includes(q) || r.rio.toLowerCase().includes(q)
-    );
+    const table = useTableControls(performanceData, { rioKey: 'rio', searchKeys: ['plant', 'ieName', 'rio', 'stage'] });
+    const filteredData = table.rows;
+    useEffect(() => { setPage(0); }, [table.search, table.rio, perfData]);
     const pageStart = page * rowsPerPage;
     const pagedData = filteredData.slice(pageStart, pageStart + rowsPerPage);
 
@@ -90,19 +87,6 @@ const RailPadPerformance = ({ perfData, loading, error }) => {
                 <div className="piq-controls-row">
                     <div className="piq-filters-inline"></div>
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search plant / IE / RIO..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
                         <ExportButton onClick={handleExport} label="Download Excel" />
                     </div>
                 </div>
@@ -138,7 +122,8 @@ const RailPadPerformance = ({ perfData, loading, error }) => {
                     </div>
 
                     {/* Main Table */}
-                    <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
+                    <TableFilterBar controls={table} placeholder="Search Plant / IE / RIO..." style={{ marginTop: '12px' }} />
+            <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
                         {loading && (
                             <div className="rpq-loading-overlay" role="status" aria-live="polite">
                                 <div className="rpq-loading-card" style={{ marginTop: '170px' }}>
@@ -168,14 +153,14 @@ const RailPadPerformance = ({ perfData, loading, error }) => {
                             <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                                 <tr>
                                     <th style={{ ...thBase, width: '48px' }}>#</th>
-                                    <th style={{ ...thBase, textAlign: 'left' }}>Manufacturing Plant</th>
-                                    <th style={thBase}>RIO</th>
-                                    <th style={{ ...thBase, textAlign: 'left' }}>Inspecting Engineer (IE)</th>
-                                    <th style={thBase}>Stage</th>
-                                    <th style={thBlue}>Inspected <small>(Pcs)</small></th>
-                                    <th style={thGreen}>Accepted <small>(Pcs)</small></th>
-                                    <th style={thRed}>Rejected <small>(Pcs)</small></th>
-                                    <th style={thOrange}>Rejection %</th>
+                                    <SortTh controls={table} sortKey="plant" style={{ ...thBase, textAlign: 'left' }}>Manufacturing Plant</SortTh>
+                                    <SortTh controls={table} sortKey="rio" style={thBase}>RIO</SortTh>
+                                    <SortTh controls={table} sortKey="ieName" style={{ ...thBase, textAlign: 'left' }}>Inspecting Engineer (IE)</SortTh>
+                                    <SortTh controls={table} sortKey="stage" style={thBase}>Stage</SortTh>
+                                    <SortTh controls={table} sortKey="inspected" style={thBlue}>Inspected <small>(Pcs)</small></SortTh>
+                                    <SortTh controls={table} sortKey="accepted" style={thGreen}>Accepted <small>(Pcs)</small></SortTh>
+                                    <SortTh controls={table} sortKey="rejected" style={thRed}>Rejected <small>(Pcs)</small></SortTh>
+                                    <SortTh controls={table} sortKey="rejPct" style={thOrange}>Rejection %</SortTh>
                                 </tr>
                             </thead>
                             <tbody>

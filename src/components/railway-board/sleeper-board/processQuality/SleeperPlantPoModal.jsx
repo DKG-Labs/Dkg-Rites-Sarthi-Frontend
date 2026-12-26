@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import reportService from '../../../../services/reportService';
 import { fmtQty, plantLabel, unwrapList } from './sleeperProcessQualityUtils';
+import { useTableControls, TableFilterBar, SortTh } from '../../common/TableControls';
 
 const ModalLoading = ({ text }) => (
     <div className="piq-loading-state"><div className="piq-spinner"></div><p>{text}</p></div>
@@ -20,6 +21,8 @@ const SleeperPlantPoModal = ({ plant, onClose }) => {
     const [calls, setCalls] = useState([]);
     const [callsLoading, setCallsLoading] = useState(false);
     const [callsError, setCallsError] = useState(null);
+    const poTable = useTableControls(poList, { searchKeys: ['poNumber', 'poDate'] });
+    const callTable = useTableControls(calls, { searchKeys: ['callNo', 'callDate', 'desiredDate', 'stage', 'status', 'placeOfInspection'] });
 
     useEffect(() => {
         let active = true;
@@ -62,16 +65,17 @@ const SleeperPlantPoModal = ({ plant, onClose }) => {
                     <div className="piq-modal-body">
                         {poLoading ? <ModalLoading text="Loading PO details..." /> : poError ? <ModalError text={poError} /> : (
                             <div className="table-responsive">
+                                <TableFilterBar controls={poTable} placeholder="Search PO number, date..." />
                                 <table className="piq-modal-table piq-po-details-table">
                                     <thead>
                                         <tr>
-                                            <th className="text-left">PO Number / Sr. & PO Date</th>
-                                            <th className="text-right">PO Quantity (PO unit)</th>
-                                            <th className="text-center">Open Inspection Calls</th>
+                                            <SortTh controls={poTable} sortKey="poNumber" className="text-left">PO Number / Sr. & PO Date</SortTh>
+                                            <SortTh controls={poTable} sortKey="poQuantity" className="text-right">PO Quantity (PO unit)</SortTh>
+                                            <SortTh controls={poTable} sortKey="openInspectionCalls" className="text-center">Open Inspection Calls</SortTh>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {poList.map(po => (
+                                        {poTable.rows.map(po => (
                                             <tr key={po.poNumber}>
                                                 <td>
                                                     <div className="text-blue-700 font-bold">{po.poNumber}</div>
@@ -88,7 +92,7 @@ const SleeperPlantPoModal = ({ plant, onClose }) => {
                                                 </td>
                                             </tr>
                                         ))}
-                                        {poList.length === 0 && (
+                                        {poTable.rows.length === 0 && (
                                             <tr><td colSpan="3" className="p-8 text-center text-slate-400 italic">No PO records found for this plant.</td></tr>
                                         )}
                                     </tbody>
@@ -118,20 +122,21 @@ const SleeperPlantPoModal = ({ plant, onClose }) => {
                         <div className="piq-submodal-body">
                             {callsLoading ? <ModalLoading text="Loading open calls..." /> : callsError ? <ModalError text={callsError} /> : (
                                 <div className="table-responsive">
+                                    <TableFilterBar controls={callTable} placeholder="Search call, status, place..." />
                                     <table className="piq-modal-table">
                                         <thead>
                                             <tr>
-                                                <th>Call Number</th>
-                                                <th>Call Date</th>
-                                                <th>Desired Date</th>
-                                                <th className="text-right">Offered Qty</th>
-                                                <th>Stage</th>
-                                                <th>Status</th>
-                                                <th>Place of Inspection</th>
+                                                <SortTh controls={callTable} sortKey="callNo">Call Number</SortTh>
+                                                <SortTh controls={callTable} sortKey="callDate">Call Date</SortTh>
+                                                <SortTh controls={callTable} sortKey="desiredDate">Desired Date</SortTh>
+                                                <SortTh controls={callTable} sortKey="offeredQty" className="text-right">Offered Qty</SortTh>
+                                                <SortTh controls={callTable} sortKey="stage">Stage</SortTh>
+                                                <SortTh controls={callTable} sortKey="status">Status</SortTh>
+                                                <SortTh controls={callTable} sortKey="placeOfInspection">Place of Inspection</SortTh>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {calls.map(call => (
+                                            {callTable.rows.map(call => (
                                                 <tr key={call.callNo}>
                                                     <td className="font-bold text-blue-700">{call.callNo}</td>
                                                     <td className="text-slate-600">{call.callDate}</td>
@@ -142,7 +147,7 @@ const SleeperPlantPoModal = ({ plant, onClose }) => {
                                                     <td className="text-slate-600 font-medium">{call.placeOfInspection}</td>
                                                 </tr>
                                             ))}
-                                            {calls.length === 0 && (
+                                            {callTable.rows.length === 0 && (
                                                 <tr><td colSpan="7" className="p-8 text-center text-slate-400 italic">No open inspection calls found for this PO.</td></tr>
                                             )}
                                         </tbody>

@@ -4,6 +4,7 @@ import Pagination from '../../Pagination';
 import reportService from '../../../services/reportService';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const COLS = 6;
 
@@ -16,7 +17,6 @@ const toPct = (v) => {
 const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
     const [loading, setLoading] = useState(false);
     const [reportData, setReportData] = useState([]);
-    const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -48,11 +48,9 @@ const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
         fetchReportData();
     }, [startDate, endDate, refreshTick]);
 
-    useEffect(() => { setPage(0); }, [searchQuery, startDate, endDate, refreshTick]);
-
-    const filteredData = reportData.filter(r =>
-        !searchQuery || (r.manufacture || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const table = useTableControls(reportData, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['manufacture'] });
+    const filteredData = table.rows;
+    useEffect(() => { setPage(0); }, [table.search, table.zone, table.rio, startDate, endDate, refreshTick]);
     const pageStart = page * rowsPerPage;
     const pagedData = filteredData.slice(pageStart, pageStart + rowsPerPage);
 
@@ -118,19 +116,6 @@ const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
                         </div>
                     </div>
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search manufacturer / plant..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
                         <ExportButton label="Download Summary" onClick={handleExport} />
                     </div>
                 </div>
@@ -154,6 +139,7 @@ const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
             </div>
 
             {/* Main Table */}
+            <TableFilterBar controls={table} placeholder="Search Manufacturer / Plant..." style={{ marginTop: '12px' }} />
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
                 {loading && (
                     <div className="rpq-loading-overlay" role="status" aria-live="polite">
@@ -184,11 +170,11 @@ const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
                     <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                         <tr>
                             <th style={{ ...thBase, width: '56px' }}>S.No.</th>
-                            <th style={{ ...thBase, textAlign: 'left' }}>Manufacturer &amp; Plant</th>
-                            <th style={thBlue}>Total Inspected <small>(Nos.)</small></th>
-                            <th style={thGreen}>Total Accepted <small>(Nos.)</small></th>
-                            <th style={thRed}>Total Rejected <small>(Nos.)</small></th>
-                            <th style={thOrange}>Rejection %</th>
+                            <SortTh controls={table} sortKey="manufacture" style={{ ...thBase, textAlign: 'left' }}>Manufacturer &amp; Plant</SortTh>
+                            <SortTh controls={table} sortKey="totalInspected" style={thBlue}>Total Inspected <small>(Nos.)</small></SortTh>
+                            <SortTh controls={table} sortKey="totalAccepted" style={thGreen}>Total Accepted <small>(Nos.)</small></SortTh>
+                            <SortTh controls={table} sortKey="totalRejected" style={thRed}>Total Rejected <small>(Nos.)</small></SortTh>
+                            <SortTh controls={table} sortKey="rejectionPercent" style={thOrange}>Rejection %</SortTh>
                         </tr>
                     </thead>
                     <tbody>

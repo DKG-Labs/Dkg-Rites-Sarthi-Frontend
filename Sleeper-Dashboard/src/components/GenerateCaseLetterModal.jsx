@@ -16,6 +16,7 @@ import {
 
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
 import { CASE_LETTER_ESIGN_STAGES, esignAndSaveCaseLetter } from '../utils/caseLetterEsign';
+import { buildSleeperItpPdf, buildSleeperAnnexuresPdf } from '../utils/sleeperAnnexurePdf';
 
 
 // Master document definitions for Sleeper module matching Excel matrix (25 items)
@@ -41,8 +42,8 @@ export const SLEEPER_DOC_DEFINITIONS = [
   { srNo: 19, key: 'PHOTO_PDF', name: 'Photo pdf', currentSource: 'System Generated', finalSource: 'System Generated', isAutoFetch: true, isSystem: true, remarks: '6 pic on page' },
   { srNo: 20, key: 'RM_IC_HTS_WIRE', name: 'RM IC HTS Wire', currentSource: 'Upload PDF', finalSource: 'System Generated', isAutoFetch: false, isSystem: false, isDisabled: true, remarks: 'To be Developed' },
   { srNo: 21, key: 'RM_IC_SGCI_INSERT', name: 'RM IC SGCI Insert', currentSource: 'Upload PDF', finalSource: 'System Generated', isAutoFetch: false, isSystem: false, isDisabled: true, remarks: 'To be Developed' },
-  { srNo: 22, key: 'RELEVANT_ANNEXURES', name: 'Relevant Annexures as per stage of inspection (Critical & General Dimension Report, Visual Check Report, FTC, SBT(MR, MF) Test)', currentSource: 'Autofetched', finalSource: 'Auto Generated', isAutoFetch: true, isSystem: true },
-  { srNo: 23, key: 'ITP', name: 'Inspection Test Plan (ITP) / Annexure (IE needs to upload in addition to System Generated Annexures)', currentSource: 'Upload PDF', finalSource: 'Uploaded by IE', isItp: true, isMandatory: true, isAutoFetch: false, isSystem: false, remarks: 'Mandatory' },
+  { srNo: 22, key: 'RELEVANT_ANNEXURES', name: 'Relevant Annexures as per stage of inspection (Critical & General Dimension Report, Visual Check Report, FTC, SBT(MR, MF) Test)', currentSource: 'Autofetched', finalSource: 'Auto Generated (IE upload replaces it)', isAutoFetch: true, isSystem: true, allowUploadOverride: true },
+  { srNo: 23, key: 'ITP', name: 'Inspection Test Plan (ITP) / Annexure (IE needs to upload in addition to System Generated Annexures)', currentSource: 'Autofetched', finalSource: 'Auto Generated (IE upload replaces it)', isItp: true, isMandatory: true, isAutoFetch: true, isSystem: true, allowUploadOverride: true, remarks: 'Mandatory' },
   { srNo: 24, key: 'ANNEXURE_TO_IC', name: 'Annexure to IC', currentSource: 'Upload PDF', finalSource: 'System Generated', isAutoFetch: false, isSystem: false },
   { srNo: 25, key: 'IC', name: 'Inspection Certificate IC', currentSource: 'Auto-Fetched', finalSource: 'System Generated', isAutoFetch: true, isSystem: true }
 ];
@@ -447,6 +448,9 @@ const GenerateCaseLetterModal = ({
       }
     })();
 
+    // ITP (SR 23): system-generated from the call's records; an IE upload replaces it
+    registerLazy('ITP', () => buildSleeperItpPdf(call, cNo));
+
     // 4. Fetch Relevant Annexures (SR 22)
     (async () => {
       setLoadingItems(prev => ({ ...prev, RELEVANT_ANNEXURES: true }));
@@ -467,10 +471,11 @@ const GenerateCaseLetterModal = ({
               return resp.blob();
             });
           } else {
-            setFetchFailed(prev => ({ ...prev, RELEVANT_ANNEXURES: true }));
+            registerLazy('RELEVANT_ANNEXURES', () => buildSleeperAnnexuresPdf(call, cNo));
           }
         } else {
-          setFetchFailed(prev => ({ ...prev, RELEVANT_ANNEXURES: true }));
+          // No annexure uploaded on record: the system-generated annexures A–H and 1–4 are used
+          registerLazy('RELEVANT_ANNEXURES', () => buildSleeperAnnexuresPdf(call, cNo));
         }
       } catch (annexErr) {
         console.warn('Relevant Annexures fetch error:', annexErr);
@@ -988,7 +993,7 @@ const GenerateCaseLetterModal = ({
                     // 2. Not fetched by system
                     // 3. Not currently loading
                     // 4. User already uploaded OR it's a manual upload doc (!doc.isAutoFetch) OR auto-fetch failed
-                    const canUpload = !doc.isDisabled && !isFetched && !isLoadingThis && (uploaded || !doc.isAutoFetch || isFailed);
+                    const canUpload = !doc.isDisabled && !isLoadingThis && (doc.allowUploadOverride || (!isFetched && (uploaded || !doc.isAutoFetch || isFailed)));
 
                     return (
                       <tr
@@ -1143,7 +1148,7 @@ const GenerateCaseLetterModal = ({
                               }}>
                                 Fetching...
                               </span>
-                            ) : isFetched ? (
+                            ) : isFetched && !doc.allowUploadOverride ? (
                               /* Documents fetched from system should not provide a replace button */
                               null
                             ) : canUpload ? (
@@ -1714,7 +1719,6 @@ const GenerateCaseLetterModal = ({
           </div>
         </div>
       )}
-
     </div>
   );
 };

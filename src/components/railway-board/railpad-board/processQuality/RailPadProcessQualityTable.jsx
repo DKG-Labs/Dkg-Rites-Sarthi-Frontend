@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import reportService from '../../../../services/reportService';
 import { ExportButton, ExportPdfButton, downloadExcel, downloadPdf } from '../../SharedComponents';
 import Pagination from '../../../Pagination';
 import RailPadPlantPoModal from './RailPadPlantPoModal';
 import RailPadRejectionReport from './RailPadRejectionReport';
 import { DEFECTS, fmtPct, fmtQty, rowKey, unwrapList } from './railPadProcessQualityUtils';
+import { useTableControls, TableFilterBar, SortTh } from '../../common/TableControls';
 
 const COLUMNS = [
     { key: 'companyName', label: 'Vendor / Plant Name', align: 'left' },
@@ -39,8 +40,6 @@ const SkeletonRows = () => (
 );
 
 const RailPadProcessQualityTable = ({ rows, loading, fromDate, toDate }) => {
-    const [searchQuery, setSearchQuery] = useState('');
-    const [sortConfig, setSortConfig] = useState({ key: 'companyName', direction: 'asc' });
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
     const [poPlant, setPoPlant] = useState(null);
@@ -68,24 +67,14 @@ const RailPadProcessQualityTable = ({ rows, loading, fromDate, toDate }) => {
         }
     };
 
-    const handleSort = (key) => setSortConfig(prev => ({
-        key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
-    }));
-
-    const sortIcon = (key) => {
-        if (sortConfig.key !== key) return <i className="fa-solid fa-sort sort-neutral"></i>;
-        return <i className={`fa-solid fa-sort-${sortConfig.direction === 'asc' ? 'up' : 'down'} sort-active`}></i>;
-    };
-
-    const filtered = useMemo(() => {
-        const q = searchQuery.toLowerCase().trim();
-        const list = rows.filter(r => !q || `${r.plantName} ${r.companyName}`.toLowerCase().includes(q));
-        const { key, direction } = sortConfig;
-        const dir = direction === 'asc' ? 1 : -1;
-        return [...list].sort((a, b) => (typeof a[key] === 'string'
-            ? (a[key] || '').localeCompare(b[key] || '')
-            : Number(a[key] || 0) - Number(b[key] || 0)) * dir);
-    }, [rows, searchQuery, sortConfig]);
+    const table = useTableControls(rows, {
+        zoneKey: (r) => r.zone || r.zonalRailway,
+        rioKey: 'rio',
+        searchKeys: ['plantName', 'companyName'],
+        defaultSort: { key: 'companyName', direction: 'asc' },
+    });
+    const filtered = table.rows;
+    useEffect(() => { setPage(0); }, [table.search, table.zone, table.rio]);
 
     const paginated = useMemo(
         () => filtered.slice(page * rowsPerPage, (page + 1) * rowsPerPage),
@@ -117,17 +106,6 @@ const RailPadProcessQualityTable = ({ rows, loading, fromDate, toDate }) => {
                     <span className="piq-badge">{filtered.length} Plants</span>
                 </div>
                 <div className="piq-actions-inline">
-                    <div className="piq-search-box">
-                        <i className="fa-solid fa-search piq-search-icon"></i>
-                        <input
-                            type="text"
-                            placeholder="Search by plant / company..."
-                            className="piq-search-input"
-                            value={searchQuery}
-                            onChange={(e) => { setSearchQuery(e.target.value); setPage(0); }}
-                        />
-                        {searchQuery && <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>}
-                    </div>
                     <ExportButton
                         disabled={loading || filtered.length === 0}
                         onClick={() => downloadExcel(filtered, EXPORT_HEADERS, 'RailPad_Process_Inspection_Quality', exportTitle)}
@@ -139,14 +117,16 @@ const RailPadProcessQualityTable = ({ rows, loading, fromDate, toDate }) => {
                 </div>
             </div>
 
+            <TableFilterBar controls={table} placeholder="Search by plant / company..." style={{ marginTop: '12px' }} />
+
             <div className="piq-table-wrapper">
                 <table className="piq-table">
                     <thead>
                         <tr>
                             {COLUMNS.map(c => (
-                                <th key={c.key} onClick={() => handleSort(c.key)} className={`text-${c.align}`} title={c.title}>
-                                    {c.label} {sortIcon(c.key)}
-                                </th>
+                                <SortTh controls={table} sortKey={c.key} key={c.key} className={`text-${c.align}`} title={c.title}>
+                                    {c.label}
+                                </SortTh>
                             ))}
                         </tr>
                     </thead>

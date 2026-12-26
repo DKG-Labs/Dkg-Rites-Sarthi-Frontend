@@ -3,6 +3,7 @@ import reportService from '../../../services/reportService';
 import Pagination from '../../Pagination';
 import { extractVendorName, downloadCrisPoDocument } from '../../../utils/helpers';
 import './RailPadLifecycle.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 let cachedRailpadLifecycle_PO = null;
 let lastRefreshTick_RailpadLifecycle = -1;
@@ -90,7 +91,6 @@ const RailPadLifecycle = ({ refreshTick }) => {
     const [loading, setLoading] = useState(true);
     const [loadingLevel2, setLoadingLevel2] = useState({});
     const [loadingLevel3, setLoadingLevel3] = useState({});
-    const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [downloadingPo, setDownloadingPo] = useState(null);
@@ -192,20 +192,18 @@ const RailPadLifecycle = ({ refreshTick }) => {
         }
     };
 
-    const filteredPoMasterData = poMasterData.filter(po => {
-        const isNotDummy = !(po.poNo || '').toLowerCase().includes('dummy');
-        const matchesSearch = (po.poNo && po.poNo.toLowerCase().includes(searchQuery.toLowerCase())) ||
-            (po.vendor && po.vendor.toLowerCase().includes(searchQuery.toLowerCase())) ||
-            (po.vendor && extractVendorName(po.vendor).toLowerCase().includes(searchQuery.toLowerCase())) ||
-            (po.rly && po.rly.toLowerCase().includes(searchQuery.toLowerCase())) ||
-            (po.railPadType && po.railPadType.toLowerCase().includes(searchQuery.toLowerCase()));
-        return isNotDummy && matchesSearch;
+    const realPoData = poMasterData.filter(po => !(po.poNo || '').toLowerCase().includes('dummy'));
+    const table = useTableControls(realPoData, {
+        zoneKey: 'rly',
+        rioKey: 'rio',
+        searchKeys: ['poNo', 'vendor', (po) => extractVendorName(po.vendor || ''), 'rly', 'railPadType', 'rio'],
     });
+    const filteredPoMasterData = table.rows;
 
-    // Reset page on search change
+    // Reset page when the filters change
     useEffect(() => {
         setCurrentPage(0);
-    }, [searchQuery]);
+    }, [table.search, table.zone, table.rio]);
 
     const start = currentPage * rowsPerPage;
     const end = Math.min(start + rowsPerPage, filteredPoMasterData.length);
@@ -241,19 +239,9 @@ const RailPadLifecycle = ({ refreshTick }) => {
                             <span className="rplc-sub">Expand a PO for its items, then an item for its inspection calls</span>
                         </div>
                     </div>
-                    <div className="rplc-search">
-                        <i className="fa-solid fa-magnifying-glass"></i>
-                        <input
-                            type="text"
-                            placeholder="Search PO, Vendor, Rly, Type..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                        {searchQuery && (
-                            <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">×</button>
-                        )}
-                    </div>
                 </div>
+
+                <TableFilterBar controls={table} placeholder="Search PO, Vendor, Rly, Type..." />
 
                 <div className="rplc-kpis">
                     {kpis.map(k => (
@@ -290,17 +278,17 @@ const RailPadLifecycle = ({ refreshTick }) => {
                             <thead>
                                 <tr>
                                     <th style={{ width: '40px' }}></th>
-                                    <th>Rly Short Name</th>
-                                    <th>PO Number</th>
-                                    <th>PO Date</th>
-                                    <th>Rail Pad Type</th>
-                                    <th>Vendor</th>
-                                    <th>RITES RIO</th>
-                                    <th className="text-right">Total PO Qty</th>
+                                    <SortTh controls={table} sortKey="rly">Rly Short Name</SortTh>
+                                    <SortTh controls={table} sortKey="poNo">PO Number</SortTh>
+                                    <SortTh controls={table} sortKey="poDate">PO Date</SortTh>
+                                    <SortTh controls={table} sortKey="railPadType">Rail Pad Type</SortTh>
+                                    <SortTh controls={table} sortKey="vendor">Vendor</SortTh>
+                                    <SortTh controls={table} sortKey="rio">RITES RIO</SortTh>
+                                    <SortTh controls={table} sortKey="totalQty" className="text-right">Total PO Qty</SortTh>
                                     <th className="text-right">Process Inspected</th>
                                     <th className="text-right">Process Accepted</th>
                                     <th className="text-right">Final Accepted (IC)</th>
-                                    <th className="text-right">Overall PO Balance</th>
+                                    <SortTh controls={table} sortKey="overallPoBalance" className="text-right">Overall PO Balance</SortTh>
                                 </tr>
                             </thead>
                             <tbody>

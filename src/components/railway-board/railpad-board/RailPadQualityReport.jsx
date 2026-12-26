@@ -6,6 +6,7 @@ import FormulaTip from '../../common/FormulaTip';
 import reportService from '../../../services/reportService';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 // Process rejection columns = IE production-verification dropdown reasons (Railpad-IE ProductionVerificationScreen)
 const PROCESS_REASON_COLS = [
@@ -96,12 +97,15 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
     // follow the dashboard's top date filter (From / To) whenever it changes
     useEffect(() => { if (fromDate) setStartDate(fromDate); }, [fromDate]);
     useEffect(() => { if (toDate) setEndDate(toDate); }, [toDate]);
-    const [searchQuery, setSearchQuery] = useState('');
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
     // back to first page whenever the result set changes
-    useEffect(() => { setPage(0); }, [selectedVendor, searchQuery, startDate, endDate, refreshTick]);
+    const vendorRows = reportData.filter(row => selectedVendor === 'All Manufacturers' ||
+        row.vendor?.toLowerCase().includes(selectedVendor.toLowerCase()) ||
+        row.vendorName?.toLowerCase().includes(selectedVendor.toLowerCase()));
+    const table = useTableControls(vendorRows, { zoneKey: 'zonalRailway', rioKey: 'rio', searchKeys: ['poNo', 'zonalRailway', 'vendor', 'typeOfRubberPad', 'specification'] });
+    useEffect(() => { setPage(0); }, [selectedVendor, table.search, table.zone, table.rio, startDate, endDate, refreshTick]);
 
     useEffect(() => {
         const fetchReportData = async () => {
@@ -150,16 +154,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
         }
     };
 
-    const filteredRecords = reportData.filter(row => {
-        const vendorMatch = selectedVendor === 'All Manufacturers' ||
-            row.vendor?.toLowerCase().includes(selectedVendor.toLowerCase()) ||
-            row.vendorName?.toLowerCase().includes(selectedVendor.toLowerCase());
-        const searchMatch = !searchQuery ||
-            row.poNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            row.zonalRailway?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            row.vendor?.toLowerCase().includes(searchQuery.toLowerCase());
-        return vendorMatch && searchMatch;
-    });
+    const filteredRecords = table.rows;
 
     const pageStart = page * rowsPerPage;
     const pagedRecords = filteredRecords.slice(pageStart, pageStart + rowsPerPage);
@@ -220,19 +215,6 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                     </div>
 
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search PO / Zone..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
                         <ExportButton onClick={handleExport} disabled={exporting || loading} label={exporting ? 'Preparing…' : 'Download Excel'} />
                         {exportError && (
                             <span role="alert" style={{ fontSize: '12px', color: '#b91c1c' }}>{exportError}</span>
@@ -242,6 +224,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
             </div>
 
             {/* Main Table */}
+            <TableFilterBar controls={table} placeholder="Search PO / Zone / Vendor..." style={{ marginTop: '12px' }} />
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto' }}>
                 {loading && (
                     <div className="rpq-loading-overlay" role="status" aria-live="polite">
@@ -273,17 +256,17 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                             {/* Row 1: Main groups */}
                             <tr>
                                 <th rowSpan="3" style={thBase}>S.No.</th>
-                                <th rowSpan="3" style={thBase}>Zonal Railway</th>
-                                <th rowSpan="3" style={thBase}>Vendor</th>
-                                <th rowSpan="3" style={{ ...thBase, width: '180px', minWidth: '150px', maxWidth: '200px', whiteSpace: 'normal' }}>Type of Rubber Pad</th>
-                                <th rowSpan="3" style={thBase}>P.O. No. &amp; Date</th>
-                                <th rowSpan="3" style={thBase}>Specification</th>
-                                <th rowSpan="3" style={thBase}>Total P.O. Qty</th>
+                                <SortTh controls={table} sortKey="zonalRailway" rowSpan="3" style={thBase}>Zonal Railway</SortTh>
+                                <SortTh controls={table} sortKey="vendor" rowSpan="3" style={thBase}>Vendor</SortTh>
+                                <SortTh controls={table} sortKey="typeOfRubberPad" rowSpan="3" style={{ ...thBase, width: '180px', minWidth: '150px', maxWidth: '200px', whiteSpace: 'normal' }}>Type of Rubber Pad</SortTh>
+                                <SortTh controls={table} sortKey="poNo" rowSpan="3" style={thBase}>P.O. No. &amp; Date</SortTh>
+                                <SortTh controls={table} sortKey="specification" rowSpan="3" style={thBase}>Specification</SortTh>
+                                <SortTh controls={table} sortKey="totalPoQty" rowSpan="3" style={thBase}>Total P.O. Qty</SortTh>
                                 <th colSpan="4" style={thGreen}>Process Inspection</th>
                                 <th colSpan="5" style={thBlue}>Final Inspection</th>
                                 <th colSpan={1 + PROCESS_REASON_COLS.length + FINAL_TEST_COLS.length} style={thOrange}>No. of Rubber Pads Rejected &amp; Reasons for Rejection</th>
                                 <th rowSpan="3" style={thBase}>Remarks</th>
-                                <th rowSpan="3" style={thBase}>%age Rejection</th>
+                                <SortTh controls={table} sortKey="rejectionPercent" rowSpan="3" style={thBase}>%age Rejection</SortTh>
                             </tr>
                             {/* Row 2: Sub-groups */}
                             <tr>

@@ -8,6 +8,7 @@ import PptxGenJS from 'pptxgenjs';
 import { PieChart, Pie, Cell } from 'recharts';
 import './ProcessInspectionQualityTable.css';
 import { MpiaReportPage } from '../ProfessionalCardSection';
+import { useTableControls, TableFilterBar } from '../common/TableControls';
 
 // Reusable Drilldown Report Page Component
 export const ProcessQualityReportPage = ({ manufacturer, data, summaryRow }) => {
@@ -245,12 +246,19 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
     const [error, setError] = useState(null);
 
     // Search and Sort
-    const [searchQuery, setSearchQuery] = useState('');
-    const [sortConfig, setSortConfig] = useState({ key: 'manufacturerName', direction: 'asc' });
 
     // Pagination
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
+
+    // Zone / RIO / search / sort from the shared Railway Board table controls
+    const table = useTableControls(tableData, {
+        zoneKey: (r) => r.zone || r.zonalRailway,
+        rioKey: 'rio',
+        searchKeys: ['manufacturerName'],
+        defaultSort: { key: 'manufacturerName', direction: 'asc' },
+    });
+    const sortConfig = table.sort;
 
     // Modal 1: Manufacturer PO Details Modal
     const [selectedManufacturerForPo, setSelectedManufacturerForPo] = useState(null);
@@ -476,14 +484,7 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
     }, [batchReportData]);
 
     // Sorting Logic
-    const handleSort = (key) => {
-        setSortConfig((prev) => {
-            if (prev.key === key) {
-                return { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
-            }
-            return { key, direction: 'asc' };
-        });
-    };
+    const handleSort = (key) => table.toggleSort(key);
 
     const renderSortIcon = (key) => {
         if (sortConfig.key !== key) {
@@ -494,27 +495,8 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
             : <i className="fa-solid fa-sort-down sort-active"></i>;
     };
 
-    // Filter & Sort Data
-    const filteredAndSortedData = useMemo(() => {
-        let list = [...tableData];
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase().trim();
-            list = list.filter(row => (row.manufacturerName || '').toLowerCase().includes(q));
-        }
-        list.sort((a, b) => {
-            const valA = a[sortConfig.key];
-            const valB = b[sortConfig.key];
-            if (typeof valA === 'string' && typeof valB === 'string') {
-                return sortConfig.direction === 'asc'
-                    ? valA.localeCompare(valB)
-                    : valB.localeCompare(valA);
-            }
-            const numA = Number(valA || 0);
-            const numB = Number(valB || 0);
-            return sortConfig.direction === 'asc' ? numA - numB : numB - numA;
-        });
-        return list;
-    }, [tableData, searchQuery, sortConfig]);
+    const filteredAndSortedData = table.rows;
+    useEffect(() => { setPage(0); }, [table.search, table.zone, table.rio]);
 
     const paginatedData = useMemo(() => {
         const start = page * rowsPerPage;
@@ -644,22 +626,6 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
                     </div>
 
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search by Manufacturer..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setPage(0);
-                                }}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
 
                         <ExportButton
                             label="Download Summary"
@@ -692,6 +658,8 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
                     <i className="fa-solid fa-triangle-exclamation mr-2"></i> {error}
                 </div>
             )}
+
+            <TableFilterBar controls={table} placeholder="Search by Manufacturer..." style={{ marginTop: '12px' }} />
 
             {/* Main Table */}
             <div className={`piq-table-wrapper ${batchReportData ? 'no-print' : ''}`}>

@@ -345,7 +345,7 @@ const SleeperFinalIc = ({
           fontWeight: 'bold'
         }}>
           <div style={{ fontSize: '9.5px' }}>निरंतरता पत्रक शामिल</div>
-          <div style={{ fontSize: '8.5px' }}>Contains 0 Continuation Sheets</div>
+          <div style={{ fontSize: '8.5px' }}>Contains {data?.continuationSheets || 0} Continuation Sheets</div>
         </div>
       </div>
 

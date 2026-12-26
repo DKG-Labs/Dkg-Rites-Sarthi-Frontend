@@ -27,10 +27,11 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 // eslint-disable-next-line no-unused-vars
 import MergeTypeRoundedIcon from '@mui/icons-material/MergeTypeRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import CircularProgress from '@mui/material/CircularProgress';
 import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
+import { CASE_LETTER_ESIGN_STAGES, esignAndSaveCaseLetter } from '../utils/caseLetterEsign';
+import CornerToast from './common/CornerToast';
 
 
 // Master document definitions matching the exact 17-item specification for ERC
@@ -587,7 +588,8 @@ const GenerateCaseLetterModal = ({
                 ...img,
                 url,
                 caption: img.caption || img.label || 'Inspection Photo',
-                timestamp: img.timestamp || img.createdAt || ''
+                timestamp: img.timestamp || img.createdAt || '',
+                remarks: img.remarks || ''  // IE remark printed under the photo
               };
             });
 
@@ -1089,10 +1091,13 @@ const GenerateCaseLetterModal = ({
         return;
       }
 
-      const res = await saveCaseLetter(formData);
+      // ER / EF / SF / RPF: saved only after the IE's digital signature (pages after the IC), compressed before signing
+      const needsEsign = CASE_LETTER_ESIGN_STAGES.includes(stage);
+      if (needsEsign) setSuccessMessage('Preparing the case letter for e-sign. Connect the USB token and enter the PIN when asked.');
+      const res = needsEsign ? await esignAndSaveCaseLetter(formData) : await saveCaseLetter(formData);
       if (res && res.status === 'success') {
         setSavedCaseLetter(res.data);
-        setSuccessMessage(`Case Letter for call ${callNo} has been merged and saved successfully!`);
+        setSuccessMessage(`Case Letter for call ${callNo} has been ${needsEsign ? 'e-signed' : 'merged'} and saved successfully!`);
         if (onCaseLetterSaved) {
           onCaseLetterSaved(res.data);
         }
@@ -1101,7 +1106,8 @@ const GenerateCaseLetterModal = ({
       }
     } catch (err) {
       console.error('Save Case Letter error:', err);
-      setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
+      setSuccessMessage('');
+      if (!err?.shownByBridge) setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -1177,89 +1183,47 @@ const GenerateCaseLetterModal = ({
         
         {/* MODAL HEADER */}
         <div style={{
-          padding: '18px 24px',
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          color: '#ffffff',
+          padding: '16px 24px',
+          background: '#ffffff',
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'space-between',
-          borderBottom: '1px solid #334155'
+          gap: '16px',
+          borderBottom: '1px solid #e2e8f0'
         }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{
-                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                color: '#ffffff',
-                padding: '4px 10px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '700',
-                letterSpacing: '0.5px'
-              }}>
-                {moduleType} • {stage}
-              </span>
-              <h2 style={{ fontSize: '19px', fontWeight: '700', margin: 0, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <PictureAsPdfRoundedIcon style={{ color: '#60a5fa', fontSize: '24px' }} />
-                Upload/ Generate Inspection Call Documents
-              </h2>
-            </div>
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>
-              Call No: <strong style={{ color: '#e2e8f0' }}>{callNo}</strong> | 
-              PO No: <strong style={{ color: '#e2e8f0' }}>{poNumber}</strong> | 
-              IC No: <strong style={{ color: '#e2e8f0' }}>{icNumber}</strong> | 
-              Vendor: <strong style={{ color: '#e2e8f0' }}>{vendorName}</strong>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>{({ ERC: 'ERC', RAILPAD: 'Rail Pad', SLEEPER: 'Sleeper' })[moduleType] || moduleType} · {stage}</div>
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: '2px 0 0', color: '#0f172a' }}>
+              Inspection call documents
+            </h2>
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b', display: 'flex', flexWrap: 'wrap', columnGap: '16px', rowGap: '2px' }}>
+              <span>Call No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{callNo}</span></span>
+              <span>PO No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{poNumber}</span></span>
+              <span>IC No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{icNumber}</span></span>
+              <span>Vendor <span style={{ color: '#0f172a', fontWeight: 500 }}>{vendorName}</span></span>
             </p>
           </div>
 
           <button
+            type="button"
             disabled={merging || saving}
             onClick={onClose}
+            aria-label="Close"
+            title={merging || saving ? 'Please wait, operation in progress' : 'Close'}
             style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: 'none',
-              borderRadius: '50%',
-              width: '36px',
-              height: '36px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              cursor: merging || saving ? 'not-allowed' : 'pointer',
-              opacity: merging || saving ? 0.4 : 1,
-              fontSize: '18px',
-              transition: 'background 0.2s'
+              background: 'transparent', border: '1px solid #e2e8f0', borderRadius: '8px',
+              width: '36px', height: '36px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#475569', fontSize: '18px', lineHeight: 1,
+              cursor: merging || saving ? 'not-allowed' : 'pointer', opacity: merging || saving ? 0.4 : 1
             }}
-            onMouseEnter={e => {
-              if (!merging && !saving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
-            }}
-            onMouseLeave={e => {
-              if (!merging && !saving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-            }}
-            title={merging || saving ? 'Please wait, operation in progress...' : 'Close Modal'}
           >
-            <CloseRoundedIcon fontSize="small" />
+            ×
           </button>
         </div>
 
-        {/* NOTIFICATIONS */}
-        {errorMessage && (
-          <div style={{
-            background: '#fef2f2', color: '#991b1b',
-            borderLeft: '4px solid #ef4444',
-            padding: '10px 24px', fontSize: '13px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '8px'
-          }}>
-            <span>⚠️</span> <span>{errorMessage}</span>
-          </div>
-        )}
-        {successMessage && (
-          <div style={{
-            background: '#f0fdf4', color: '#166534',
-            borderLeft: '4px solid #22c55e',
-            padding: '10px 24px', fontSize: '13px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '8px'
-          }}>
-            <span>✅</span> <span>{successMessage}</span>
-          </div>
-        )}
+        {/* NOTIFICATIONS: top-right toasts */}
+        <CornerToast message={errorMessage} tone="error" onClose={() => setErrorMessage('')} />
+        {!errorMessage && <CornerToast message={successMessage} tone="success" onClose={() => setSuccessMessage('')} />}
 
         {/* MODAL BODY (TWO COLUMN LAYOUT) */}
         <div style={{
@@ -1300,7 +1264,7 @@ const GenerateCaseLetterModal = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>📋</span> Required Document Matrix ({docList.length} Items)
+                  Required document matrix ({docList.length} Items)
                 </h3>
                 <span style={{ fontSize: '12px', color: '#64748b' }}>
                   Accepted format: PDF only. Max size: {moduleType === 'SLEEPER' ? '50 MB' : '20 MB'} for ITP/Annexure, 3 MB for other documents.
@@ -1839,19 +1803,18 @@ const GenerateCaseLetterModal = ({
             width: '90%', maxWidth: '1050px', height: '88vh',
             display: 'flex', flexDirection: 'column', overflow: 'hidden'
           }}>
-            <div style={{
-              padding: '12px 20px', background: '#0f172a', color: '#ffffff',
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-            }}>
-              <span style={{ fontWeight: '700', fontSize: '14px' }}>{viewingDocTitle}</span>
+            <div style={{ padding: '12px 16px 12px 20px', background: '#ffffff', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#0f172a', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={viewingDocTitle}>{viewingDocTitle}</h3>
               <button
+                type="button"
+                aria-label="Close preview"
                 onClick={() => {
                   URL.revokeObjectURL(viewingDocUrl);
                   setViewingDocUrl(null);
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#ffffff', fontSize: '18px', cursor: 'pointer' }}
+                style={{ width: '32px', height: '32px', background: 'transparent', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '18px', lineHeight: 1, cursor: 'pointer' }}
               >
-                ✕
+                ×
               </button>
             </div>
             <iframe
@@ -1921,7 +1884,7 @@ const GenerateCaseLetterModal = ({
                   boxShadow: '0 4px 6px -1px rgba(5, 150, 105, 0.2)'
                 }}
               >
-                Yes, Save Case Letter
+                {CASE_LETTER_ESIGN_STAGES.includes(stage) ? 'Yes, E-sign & Save' : 'Yes, Save Case Letter'}
               </button>
             </div>
           </div>

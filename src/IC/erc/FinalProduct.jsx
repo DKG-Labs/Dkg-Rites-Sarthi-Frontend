@@ -11,6 +11,10 @@ import {
 import { formatDate } from "../../utils/helpers";
 import ErcFinalIc from "./ErcFinalIc";
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../utils/exportUtils";
+import { signPagesValue } from "./icPagination";
+import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
+import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { uploadSignedCertificate, saveFinalIcEditData, getFinalIcEditData, saveFinalIcSaveChanges, getFinalIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
 import { performTransitionAction } from "../../services/workflowService";
 import { getCurrentUserId } from "../../services/workflowApiService";
@@ -500,6 +504,17 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
   };
 
   const [data, setData] = useState(transformCallToIC(call));
+  // IC inspection photo: saved one (from server) and the not-yet-saved one picked in the pop-up
+  const [icPhoto, setIcPhoto] = useState(null);
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const photoIcNo = data?.certificateNo || call?.icNo || call?.call_no;
+  useEffect(() => {
+    let alive = true;
+    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
+    return () => { alive = false; };
+  }, [photoIcNo]);
 
   useEffect(() => {
     const initializeData = async () => {
@@ -623,6 +638,18 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
       });
+      // IC inspection photo is stored with Save Changes (required before E SIGN)
+      if (pendingPhoto) {
+        const photoIcNumber = data.certificateNo || call.icNo || call.call_no;
+        await saveIcPhoto({
+          icNumber: photoIcNumber, product: 'ERC', callNo: call.call_no,
+          base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
+          latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
+        });
+        setIcPhoto(await getIcPhoto(photoIcNumber));
+        clearIcPhotoDraft(photoIcNo);
+        setPendingPhoto(null);
+      }
       setNotification({ open: true, message: "Changes saved successfully as draft!", severity: 'success' });
       setIsEditing(false);
     } catch (error) {
@@ -808,7 +835,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
             <attribute name='type'>pdf</attribute>
           </file>
           <pdf>
-            <page>1</page>
+            <page>${signPagesValue(printAreaRef.current ? printAreaRef.current.querySelectorAll(".certificate-page").length : 1)}</page>
             <cood>${sigCoords.cood}</cood>
             <size>${sigCoords.size}</size>
           </pdf>
@@ -926,6 +953,14 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
           >
             {isEditing ? "Save Changes" : "✎ Edit"}
           </button>
+          <button
+              onClick={() => setShowPhotoModal(true)}
+              className="btn btn-outline"
+              disabled={isESigning}
+              title="One inspection image per IC, printed on page 2; saved with Save Changes"
+            >
+              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
+            </button>
           {isEditing && (
             <button
               onClick={handleCancelChanges}
@@ -940,7 +975,8 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
             color="success" 
             size="small" 
             onClick={handleESign}
-            disabled={isESigning || isEditing}
+            disabled={isESigning || isEditing || !icPhoto}
+            title={!icPhoto ? 'Upload the inspection image (Edit → Upload Image → Save Changes) before E-Signing' : ''}
             startIcon={isESigning ? <CircularProgress size={20} color="inherit" /> : null}
           >
             {isESigning ? "SIGNING..." : "✒ E SIGN"}
@@ -958,7 +994,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
       <div className="certificate-print-wrapper" ref={printAreaRef}>
         <div className="certificate-page">
           <ErcFinalIc 
-            data={data} 
+            data={{ ...data, continuationSheets: 0 }} 
             isEditing={isEditing} 
             isBusy={isESigning} 
             onFieldChange={handleFieldChange} 
@@ -966,7 +1002,20 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
             bookSetValidation={bookSetValidation}
           />
         </div>
+        <IcPhotoPage photo={pendingPhoto || icPhoto} />
       </div>
+      <IcPhotoUploadModal
+        open={showPhotoModal}
+        initial={pendingPhoto || icPhoto}
+        onClose={() => setShowPhotoModal(false)}
+        onDone={(photo) => {
+          setPendingPhoto(photo);
+          saveIcPhotoDraft(photoIcNo, photo);
+          setShowPhotoModal(false);
+          setIsEditing(true); // Save Changes stores the image
+          setNotification({ open: true, message: 'Image added. Click Save Changes to store it.', severity: 'info' });
+        }}
+      />
 
       <Snackbar
         open={notification.open}

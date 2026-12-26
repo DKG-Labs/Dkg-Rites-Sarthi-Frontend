@@ -61,7 +61,7 @@ const AnnexureHeader = ({
               </td>
  
              <td className="header-center-cell">
-               <div className="header-title">INSPECTION & TEST PLAN</div>
+               <div className="header-title">निरीक्षण एवं जाँच योजना INSPECTION & TEST PLAN</div>
                <div className="header-product">{productName || selectedCall?.product_type || 'ELASTIC RAIL CLIP MK-III/MK-V'}</div>
                {productSub && <div className="header-product header-product-sub">{productSub}</div>}
                

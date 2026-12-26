@@ -327,7 +327,7 @@ const ProcessInspectionAnnexure = ({ data = [], selectedCall }) => {
 
           {/* Footer like the Rail Pad annexures: system note left, IE of the shift right (slightly higher) */}
           <div className="pi-sheet-footer">
-            <span>This is System Generated Report</span>
+            <span>This report is SARTHI System Generated Report</span>
             <span>{entry.inspectingEngineerName || ''}</span>
           </div>
         </AnnexureLayout>

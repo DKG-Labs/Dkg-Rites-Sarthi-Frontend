@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import PhotoRemarkInput from './PhotoRemarkInput';
+import { stampGeoOnImage } from '../utils/geoStamp';
 import { API_BASE_URL } from '../services/api';
 
 /**
@@ -117,13 +119,23 @@ const ImageCaptureComponent = ({
 
     files.forEach(file => {
       const reader = new FileReader();
-      reader.onloadend = () => {
+      reader.onloadend = async () => {
+        const takenAt = new Date();
+        const latitude = location?.latitude ?? null;
+        const longitude = location?.longitude ?? null;
+        // Burn latitude / longitude and IST time into the photo so the geo-tag travels with the image
+        let stamped = reader.result;
+        try {
+          stamped = await stampGeoOnImage(reader.result, { latitude, longitude, date: takenAt });
+        } catch (err) {
+          console.warn('Could not stamp location on image:', err);
+        }
         const newImage = {
-          base64Data: reader.result,
-          latitude: location.latitude,
-          longitude: location.longitude,
-          timestamp: new Date().toISOString(),
-          preview: reader.result
+          base64Data: stamped,
+          latitude,
+          longitude,
+          timestamp: takenAt.toISOString(),
+          preview: stamped
         };
         newImages.push(newImage);
         loadedCount++;
@@ -135,6 +147,7 @@ const ImageCaptureComponent = ({
     });
 
     e.target.value = null;
+    getLocation(); // refresh the position for the next capture
   };
 
   const removeImage = (index) => {
@@ -925,6 +938,14 @@ const ImageCaptureComponent = ({
                           {img.latitude ? `${Number(img.latitude).toFixed(4)}, ${Number(img.longitude).toFixed(4)}` : 'No GPS'}
                         </span>
                       </div>
+                    </div>
+                    {/* IE remark for this photo (mandatory, max 200) — printed under the photo in the case-letter photo PDF */}
+                    <div style={{ padding: '0 8px 8px' }}>
+                      <PhotoRemarkInput
+                        value={img.remarks || ''}
+                        index={idx}
+                        onChange={(text) => onImagesChange(images.map((im, i) => (i === idx ? { ...im, remarks: text } : im)))}
+                      />
                     </div>
                   </div>
                 );

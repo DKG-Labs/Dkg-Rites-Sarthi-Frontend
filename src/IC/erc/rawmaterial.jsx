@@ -9,6 +9,9 @@ import {
     Box
 } from "@mui/material";
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../utils/exportUtils";
+import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
+import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { uploadSignedCertificate, saveRmIcEditData, getRmIcEditData, saveRmIcSaveChanges, getRmIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
 import { performTransitionAction } from "../../services/workflowService";
 import { getCurrentUserId } from "../../services/workflowApiService";
@@ -382,6 +385,17 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           updatedBy: getCurrentUserId()?.toString()
       };
       await saveRmIcSaveChanges(payloadToSave);
+      // IC inspection photo is stored with Save Changes (required before E SIGN)
+      if (pendingPhoto) {
+        await saveIcPhoto({
+          icNumber: photoIcNo, product: 'ERC', callNo: call.call_no,
+          base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
+          latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
+        });
+        setIcPhoto(await getIcPhoto(photoIcNo));
+        clearIcPhotoDraft(photoIcNo);
+        setPendingPhoto(null);
+      }
       setNotification({ open: true, message: "Changes saved successfully as draft!", severity: 'success' });
       setIsEditing(false);
     } catch (error) {
@@ -418,6 +432,18 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
   };
 
   const dataToPass = editableData || transformCallToIC(call, poDetails);
+
+  // IC inspection photo: saved one (from server) and the not-yet-saved one picked in the pop-up
+  const [icPhoto, setIcPhoto] = useState(null);
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const photoIcNo = dataToPass.certificateNo || call?.icNo || call?.call_no;
+  useEffect(() => {
+    let alive = true;
+    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
+    return () => { alive = false; };
+  }, [photoIcNo]);
   // Pages of the IC: one per group of up to 5 heats (a saved draft may not carry them, so rebuild from the call)
   const rmIcPages = (() => {
     const pages = dataToPass.clearedQtyPages || transformCallToIC(call, poDetails).clearedQtyPages;
@@ -719,6 +745,16 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           >
             {isEditing ? "Save Changes" : "Edit Certificate"}
           </Button>
+          <Button
+              variant="outlined"
+              color="secondary"
+              size="small"
+              onClick={() => setShowPhotoModal(true)}
+              disabled={isESigning}
+              title="One inspection image per IC, printed on the next page; saved with Save Changes"
+            >
+              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
+            </Button>
           {isEditing && (
             <Button
               variant="outlined"
@@ -735,7 +771,8 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
             color="success" 
             size="small" 
             onClick={handleESign} 
-            disabled={isESigning || isEditing}
+            disabled={isESigning || isEditing || !icPhoto}
+            title={!icPhoto ? 'Upload the inspection image (Edit Certificate → Upload Image → Save Changes) before E-Signing' : ''}
             startIcon={isESigning ? <CircularProgress size={20} color="inherit" /> : null}
           >
             {isESigning ? "SIGNING..." : "✒ E SIGN"}
@@ -757,8 +794,8 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcRmIC
               data={rmIcPages.length > 1
-                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}`, continuationSheets: rmIcPages.length - 1 }
-                : dataToPass}
+                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}`, continuationSheets: idx }
+                : { ...dataToPass, continuationSheets: 0 }}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}
               isBusy={isESigning}
@@ -769,7 +806,20 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
             />
           </div>
         ))}
+        <IcPhotoPage photo={pendingPhoto || icPhoto} />
       </div>
+      <IcPhotoUploadModal
+        open={showPhotoModal}
+        initial={pendingPhoto || icPhoto}
+        onClose={() => setShowPhotoModal(false)}
+        onDone={(photo) => {
+          setPendingPhoto(photo);
+          saveIcPhotoDraft(photoIcNo, photo);
+          setShowPhotoModal(false);
+          setIsEditing(true); // Save Changes stores the image
+          setNotification({ open: true, message: 'Image added. Click Save Changes to store it.', severity: 'info' });
+        }}
+      />
 
       <Snackbar
         open={notification.open}

@@ -204,3 +204,17 @@ export const buildFinalObservations = ({
 /** Part A statement on a Final call (ITP Part B condition 3): one line for the whole page. */
 export const rmIcStatement = ({ rmIcNo, rmIcDate, bookNo, setNo } = {}) =>
     `Raw material inspected vide RM IC No. ${rmIcNo || BLANK} dated ${rmIcDate || BLANK}, Book No. ${bookNo || BLANK}, Set No. ${setNo || BLANK}.`;
+
+/** Part B (process) response on a Final call when all process inspection was OK (ITP condition "If all OK"). */
+export const PROCESS_OK_RESPONSE = 'ERC checked as per PIO & Found satisfactory.';
+
+/**
+ * Part B (process) observation on a Final call: the process IC(s) linked to the final call, then the "all OK"
+ * response. The IE edits it to the partially OK / not OK response when that applies.
+ * @param ics [{ icNo, icDate, bookNo, setNo }]
+ */
+export const processIcStatement = (ics = []) => {
+    const list = ics.length ? ics : [{}];
+    const lines = list.map(ic => `Process IC No. ${ic.icNo || BLANK} dated ${ic.icDate || BLANK}, Book No. ${ic.bookNo || BLANK}, Set No. ${ic.setNo || BLANK}`);
+    return `Process inspected vide ${lines.join('; ')}. ${PROCESS_OK_RESPONSE}`;
+};

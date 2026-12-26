@@ -12,6 +12,9 @@ import {
 import { formatDate } from "../../utils/helpers";
 import ErcProcessIc from "./ErcProcessIc";
 import { exportToPdf } from "../../utils/exportUtils";
+import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
+import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { splitBalanced } from "./icPagination";
 import { uploadSignedCertificate, saveProcessIcEditData, getProcessIcEditData, saveProcessIcSaveChanges, getProcessIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
 import { fetchPoDataForSections } from "../../services/poDataService";
@@ -231,6 +234,18 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
     });
   };
   const dataToPass = editableData || transformCallToIC(call);
+
+  // IC inspection photo: saved one (from server) and the not-yet-saved one picked in the pop-up
+  const [icPhoto, setIcPhoto] = useState(null);
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const photoIcNo = dataToPass.certificateNo || call?.icNo || call?.call_no;
+  useEffect(() => {
+    let alive = true;
+    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
+    return () => { alive = false; };
+  }, [photoIcNo]);
   // Pages of the IC: more than 5 lots → one page per balanced group of lots (6 → 3+3, 11 → 4+4+3)
   const processIcPages = (() => {
     const lots = Array.isArray(dataToPass.lots) ? dataToPass.lots : [];
@@ -283,6 +298,17 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           createdBy: getCurrentUserId()?.toString(),
           updatedBy: getCurrentUserId()?.toString()
       });
+      // IC inspection photo is stored with Save Changes (required before uploading the signed IC)
+      if (pendingPhoto) {
+        await saveIcPhoto({
+          icNumber: photoIcNo, product: 'ERC', callNo: call.call_no,
+          base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
+          latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
+        });
+        setIcPhoto(await getIcPhoto(photoIcNo));
+        clearIcPhotoDraft(photoIcNo);
+        setPendingPhoto(null);
+      }
       setNotification({ open: true, message: "Changes saved successfully as draft!", severity: 'success' });
       setIsEditing(false);
     } catch (error) {
@@ -653,6 +679,16 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           >
             {isEditing ? "Save Changes" : "Edit Certificate"}
           </Button>
+          <Button
+              variant="outlined"
+              color="secondary"
+              size="small"
+              onClick={() => setShowPhotoModal(true)}
+              disabled={isUploadingSigned}
+              title="One inspection image per IC, printed on the next page; saved with Save Changes"
+            >
+              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
+            </Button>
           {isEditing && (
             <Button
               variant="outlined"
@@ -664,14 +700,14 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
               Cancel Changes
             </Button>
           )}
-          <Tooltip title={!hasBookAndSetNo ? "Please enter Book No. and Set No. before uploading signed IC" : ""}>
+          <Tooltip title={!hasBookAndSetNo ? "Please enter Book No. and Set No. before uploading signed IC" : (!icPhoto ? "Upload the inspection image (Edit Certificate → Upload Image → Save Changes) first" : "")}>
             <span>
               <Button
                 variant="contained"
                 color="secondary"
                 size="small"
                 onClick={handleOpenUploadModal}
-                disabled={isEditing || isUploadingSigned || !hasBookAndSetNo}
+                disabled={isEditing || isUploadingSigned || !hasBookAndSetNo || !icPhoto}
                 sx={{ 
                   backgroundColor: '#6366f1', 
                   fontWeight: 700, 
@@ -710,7 +746,7 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
         {processIcPages.map((page, idx) => (
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcProcessIc
-              data={page ? { ...dataToPass, lotPage: page, pageLabel: `Page ${idx + 1} of ${processIcPages.length}`, continuationSheets: processIcPages.length - 1 } : dataToPass}
+              data={page ? { ...dataToPass, lotPage: page, pageLabel: `Page ${idx + 1} of ${processIcPages.length}`, continuationSheets: idx } : { ...dataToPass, continuationSheets: 0 }}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}
               isBusy={isUploadingSigned}
@@ -721,7 +757,20 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
             />
           </div>
         ))}
+        <IcPhotoPage photo={pendingPhoto || icPhoto} />
       </div>
+      <IcPhotoUploadModal
+        open={showPhotoModal}
+        initial={pendingPhoto || icPhoto}
+        onClose={() => setShowPhotoModal(false)}
+        onDone={(photo) => {
+          setPendingPhoto(photo);
+          saveIcPhotoDraft(photoIcNo, photo);
+          setShowPhotoModal(false);
+          setIsEditing(true); // Save Changes stores the image
+          setNotification({ open: true, message: 'Image added. Click Save Changes to store it.', severity: 'info' });
+        }}
+      />
 
       {/* Book Number Warning & Acknowledgment Modal */}
       {bookWarningModal.show && (

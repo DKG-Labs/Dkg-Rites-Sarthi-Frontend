@@ -15,6 +15,7 @@ import {
 } from '../services/caseLetterService';
 
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
+import { CASE_LETTER_ESIGN_STAGES, esignAndSaveCaseLetter } from '../utils/caseLetterEsign';
 
 
 // Master document definitions for Sleeper module matching Excel matrix (25 items)
@@ -422,7 +423,8 @@ const GenerateCaseLetterModal = ({
               ...img,
               url,
               caption: img.caption || img.label || 'Inspection Photo',
-              timestamp: img.timestamp || img.createdAt || ''
+              timestamp: img.timestamp || img.createdAt || '',
+              remarks: img.remarks || ''  // IE remark printed under the photo
             };
           });
 
@@ -733,10 +735,13 @@ const GenerateCaseLetterModal = ({
         return;
       }
 
-      const res = await saveCaseLetter(formData, trackUpload);
+      // ER / EF / SF / RPF: saved only after the IE's digital signature (pages after the IC), compressed before signing
+      const needsEsign = CASE_LETTER_ESIGN_STAGES.includes('SF');
+      if (needsEsign) setSuccessMessage('Preparing the case letter for e-sign. Connect the USB token and enter the PIN when asked.');
+      const res = needsEsign ? await esignAndSaveCaseLetter(formData) : await saveCaseLetter(formData, trackUpload);
       if (res && res.status === 'success') {
         setSavedCaseLetter(res.data);
-        setSuccessMessage(`Case Letter for call ${callNo} has been merged and saved successfully!`);
+        setSuccessMessage(`Case Letter for call ${callNo} has been ${needsEsign ? 'e-signed' : 'merged'} and saved successfully!`);
         if (onCaseLetterSaved) {
           onCaseLetterSaved(res.data);
         }
@@ -745,7 +750,8 @@ const GenerateCaseLetterModal = ({
       }
     } catch (err) {
       console.error('Save Case Letter error:', err);
-      setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
+      setSuccessMessage('');
+      if (!err?.shownByBridge) setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
     } finally {
       setUploadProgress(null);
       setSaving(false);
@@ -1543,46 +1549,22 @@ const GenerateCaseLetterModal = ({
             flexDirection: 'column',
             overflow: 'hidden'
           }}>
-            <div style={{
-              padding: '14px 20px',
-              background: '#0f172a',
-              color: '#ffffff',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700' }}>
-                📄 {viewingDocTitle}
-              </h3>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  onClick={() => window.open(viewingDocUrl, '_blank')}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.15)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '4px 10px',
-                    fontSize: '12px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Open in New Tab ↗
+            <div style={{ padding: '12px 16px 12px 20px', background: '#ffffff', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#0f172a', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={viewingDocTitle}>{viewingDocTitle}</h3>
+              <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                <button type="button" onClick={() => window.open(viewingDocUrl, '_blank')} style={{ height: '32px', padding: '0 12px', background: '#ffffff', color: '#334155', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer' }}>
+                  Open in new tab
                 </button>
                 <button
+                  type="button"
+                  aria-label="Close preview"
                   onClick={() => {
                     setViewingDocUrl(null);
                     setViewingDocTitle('');
                   }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#ffffff',
-                    fontSize: '18px',
-                    cursor: 'pointer'
-                  }}
+                  style={{ width: '32px', height: '32px', background: 'transparent', color: '#475569', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '18px', lineHeight: 1, cursor: 'pointer' }}
                 >
-                  ✕
+                  ×
                 </button>
               </div>
             </div>
@@ -1656,7 +1638,7 @@ const GenerateCaseLetterModal = ({
                   cursor: 'pointer'
                 }}
               >
-                Yes, Save Case Letter
+                {CASE_LETTER_ESIGN_STAGES.includes('SF') ? 'Yes, E-sign & Save' : 'Yes, Save Case Letter'}
               </button>
             </div>
           </div>

@@ -15,6 +15,7 @@ import CallResultDispatchModal from '../CallResultDispatchModal';
 import PauseInspectionModal from '../PauseInspectionModal';
 import { getCaseRioMismatch, formatCaseRioError, CaseRioBanner } from '../../utils/caseRioCheck';
 import './ProcessInspection.css';
+import { photosMissingRemark } from '../PhotoRemarkInput';
 
 // SVG Icons for clean, modern, zero-dependency rendering
 const ClipboardIcon = () => (
@@ -683,6 +684,12 @@ const RailpadProcessInspectionDashboard = ({ user, call, currentShift, onBack, o
 
       if (!capturedImages || capturedImages.length < 5) {
         showNotification(`At least 5 inspection images are required to finish inspection (Currently: ${capturedImages?.length || 0})`, 'error');
+        return;
+      }
+      // Every inspection photo needs an IE remark (printed under it in the case-letter photo PDF)
+      const photosWithoutRemark = photosMissingRemark(capturedImages);
+      if (photosWithoutRemark.length) {
+        showNotification(`Enter a remark for inspection photo #${photosWithoutRemark.join(', #')}.`, 'error');
         return;
       }
 

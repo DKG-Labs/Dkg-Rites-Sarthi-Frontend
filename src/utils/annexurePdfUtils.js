@@ -198,7 +198,8 @@ const addElementToPdf = async (element, pdf, options) => {
 
   const imgData = canvas.toDataURL("image/jpeg", 0.95);
   const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
+  // Keep a band at the bottom free for the stamped footer (sheets with their own footer use the full page)
+  const pdfHeight = pdf.internal.pageSize.getHeight() - (element.querySelector('.pi-sheet-footer') ? 0 : FOOTER_BAND_MM);
 
   const imgWidth = pdfWidth;
   const imgHeight = (canvas.height * pdfWidth) / canvas.width;
@@ -224,17 +225,20 @@ const addElementToPdf = async (element, pdf, options) => {
 export const resolveIeName = (call = {}) => String(call.ie_name || call.ieName || call.assignedIeName
   || call.assigned_ie_name || call.assignedToUserName || localStorage.getItem('userName') || '').trim();
 
-// Every page: "This is System Generated Report" bottom-left, IE name bottom-right
+// Bottom band (mm) kept clear of the page content for the footer below
+const FOOTER_BAND_MM = 14;
+
+// Every page: "This report is SARTHI System Generated Report" bottom-left, IE name bottom-right
 const stampFooter = (pdf, ieName = '') => {
-  pdf.setFont('helvetica', 'italic');
+  pdf.setFont('helvetica', 'bolditalic');
   pdf.setFontSize(8);
   pdf.setTextColor(0, 0, 0);
   for (let p = 1; p <= pdf.internal.getNumberOfPages(); p++) {
     pdf.setPage(p);
     const w = pdf.internal.pageSize.getWidth();
-    const y = pdf.internal.pageSize.getHeight() - 4;
-    pdf.text('This is System Generated Report', 8, y);
-    if (ieName) pdf.text(ieName, w - 8, y, { align: 'right' });
+    const y = pdf.internal.pageSize.getHeight() - 9; // raised off the page edge
+    pdf.text('This report is SARTHI System Generated Report', 10, y);
+    if (ieName) pdf.text(ieName, w - 10, y - 3, { align: 'right' }); // IE name a little higher than the note
   }
 };
 
@@ -287,7 +291,8 @@ export const captureElementToPdfBlob = async (element, options = {}) => {
       await addElementToPdf(element, pdf, options);
     }
 
-    stampFooter(pdf, options.ieName);
+    // Sheets that print their own footer (Process Inspection Register: shift IE) are not stamped again
+    if (!element.querySelector('.pi-sheet-footer')) stampFooter(pdf, options.ieName);
     console.log('[PDF Utility] Smart conversion complete.');
     return pdf.output('blob');
   } catch (error) {

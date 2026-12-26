@@ -174,3 +174,20 @@ export const deleteSavedCaseLetter = async (callNo) => {
 };
 
 
+
+// JSON body of a case-letter call; throws with the backend's message on failure
+const postForm = async (path, formData) => {
+  const res = await fetch(`${getBaseUrl()}/case-letter/${path}`, { method: 'POST', headers: getAuthHeaders(), body: formData });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.message || `Request failed: ${res.statusText}`);
+  return body;
+};
+
+/**
+ * E-sign step 1: merge + compress the case letter exactly as saving does (nothing stored).
+ * -> { pdfBase64, totalPages, icPages }
+ */
+export const prepareCaseLetterForSign = async (formData) => (await postForm('prepare-sign', formData))?.data || {};
+
+/** E-sign step 2: store the digitally signed case letter as received (no merge / compression). */
+export const saveSignedCaseLetter = (formData) => postForm('save-signed', formData);

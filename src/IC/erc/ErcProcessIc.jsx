@@ -405,7 +405,7 @@ const ErcProcessIC = ({ data = {}, isEditing = false, isBusy = false, onChange =
             </div>
             <div className="text-right leading-tight">
               <div className="text-[9.5px] font-bold">निरंतरता पत्रक शामिल</div>
-              <div className="text-[8.5px] font-bold">Contains {continuationSheets} Continuation Sheets</div>
+              <div className="text-[8.5px] font-bold">Contains {continuationSheets} Continuation {continuationSheets === 1 ? 'Sheet' : 'Sheets'}</div>
             </div>
           </div>
         </div>

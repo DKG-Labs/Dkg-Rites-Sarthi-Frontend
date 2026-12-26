@@ -2,7 +2,10 @@ import React, { useState, useEffect, useRef } from "react";
 import SleeperFinalIc from "./SleeperFinalIc";
 import { apiService, API_BASE_URL } from "../../../services/api";
 import { getStoredUser } from '../../../services/authService';
-import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../../utils/exportUtils";
+import { exportToPdf, generatePdfBase64, calculateSignatureCoords, signAllPagesValue } from "../../../utils/exportUtils";
+import IcPhotoUploadModal from "../../../components/ic/IcPhotoUploadModal";
+import IcPhotoPage from "../../../components/ic/IcPhotoPage";
+import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../../services/icPhotoService";
 import { 
   uploadSignedCertificate, 
   saveFinalIcEditData, 
@@ -307,6 +310,18 @@ export default function SleeperFinalProductCertificate() {
   };
 
   const [data, setData] = useState(() => transformCallToIC(call));
+
+  // IC inspection photo: saved one (from server) and the not-yet-saved one picked in the pop-up
+  const [icPhoto, setIcPhoto] = useState(null);
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const photoIcNo = data?.certificateNo || call?.certificateNo || call?.icNo || call?.requestId || call?.callNo || call?.call_no;
+  useEffect(() => {
+    let alive = true;
+    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
+    return () => { alive = false; };
+  }, [photoIcNo]);
 
   // Fetch IC data from backend and any draft edits
   useEffect(() => {
@@ -691,6 +706,17 @@ export default function SleeperFinalProductCertificate() {
         } catch (_) {}
       }
 
+      // IC inspection photo is stored with Save Changes (required before E SIGN)
+      if (pendingPhoto) {
+        await saveIcPhoto({
+          icNumber: photoIcNo, product: 'SLEEPER', callNo: call.requestId || call.callNo || call.call_no,
+          base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
+          latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
+        });
+        setIcPhoto(await getIcPhoto(photoIcNo));
+        clearIcPhotoDraft(photoIcNo);
+        setPendingPhoto(null);
+      }
       setNotification({ open: true, message: "Changes saved successfully as draft!", severity: 'success' });
       setIsEditing(false);
     } catch (e) {
@@ -773,7 +799,7 @@ export default function SleeperFinalProductCertificate() {
             <attribute name='type'>pdf</attribute>
           </file>
           <pdf>
-            <page>1</page>
+            <page>${signAllPagesValue(element)}</page>
             <cood>${sigCoords.cood}</cood>
             <size>${sigCoords.size}</size>
           </pdf>
@@ -797,7 +823,7 @@ export default function SleeperFinalProductCertificate() {
 
   const isBookNoPresent = Boolean(data.bookNo && String(data.bookNo).trim());
   const isSetNoPresent = Boolean(data.setNo && String(data.setNo).trim());
-  const isESignDisabled = isESigning || isEditing || !isBookNoPresent || !isSetNoPresent;
+  const isESignDisabled = isESigning || isEditing || !isBookNoPresent || !isSetNoPresent || !icPhoto;
 
   const handleESign = () => {
     if (isESignDisabled) return;
@@ -860,6 +886,22 @@ export default function SleeperFinalProductCertificate() {
           >
             {isEditing ? "Save Changes" : "✎ Edit"}
           </button>
+          <button
+              onClick={() => setShowPhotoModal(true)}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '4px',
+                border: '1px solid #7c3aed',
+                cursor: isESigning ? 'not-allowed' : 'pointer',
+                background: '#7c3aed',
+                color: 'white',
+                fontWeight: 'bold'
+              }}
+              disabled={isESigning}
+              title="One inspection image per IC, printed on the next page; saved with Save Changes"
+            >
+              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
+            </button>
           {isEditing && (
             <button
               onClick={() => setIsEditing(false)}
@@ -896,6 +938,7 @@ export default function SleeperFinalProductCertificate() {
             title={
               isEditing ? "Cannot sign while in Edit mode" :
               !isBookNoPresent || !isSetNoPresent ? "Book No. and Set No. are required for E-Sign" :
+              !icPhoto ? "Upload the inspection image (Edit → Upload Image → Save Changes) before E-Signing" :
               "Digitally sign Certificate"
             }
           >
@@ -922,7 +965,7 @@ export default function SleeperFinalProductCertificate() {
       <div className="certificate-print-wrapper" ref={printAreaRef} style={{ background: 'white', padding: '24px 32px', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
         <div className="certificate-page">
           <SleeperFinalIc 
-            data={data} 
+            data={{ ...data, continuationSheets: 0 }} 
             isEditing={isEditing} 
             isBusy={isESigning} 
             onFieldChange={handleFieldChange} 
@@ -930,7 +973,20 @@ export default function SleeperFinalProductCertificate() {
             bookSetValidation={bookSetValidation}
           />
         </div>
+        <IcPhotoPage photo={pendingPhoto || icPhoto} />
       </div>
+      <IcPhotoUploadModal
+        open={showPhotoModal}
+        initial={pendingPhoto || icPhoto}
+        onClose={() => setShowPhotoModal(false)}
+        onDone={(photo) => {
+          setPendingPhoto(photo);
+          saveIcPhotoDraft(photoIcNo, photo);
+          setShowPhotoModal(false);
+          setIsEditing(true); // Save Changes stores the image
+          setNotification({ open: true, message: 'Image added. Click Save Changes to store it.', severity: 'info' });
+        }}
+      />
 
       {/* Book Warning Confirmation Modal */}
       {bookWarningModal.show && (

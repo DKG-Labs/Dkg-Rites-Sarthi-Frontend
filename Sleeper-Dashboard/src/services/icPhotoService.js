@@ -1,12 +1,15 @@
 // IC inspection photo (one per IC): shown on page 2 of the IC; E-SIGN IC needs it saved first.
 import { api, API_BASE_URL } from './api';
 
+// The api client's interceptor already returns the response body ({ responseStatus, responseData })
+const dataOf = (body) => body?.responseData ?? body?.data?.responseData ?? null;
+
 /** Saved photo of the IC, or null. imageSrc is a full URL usable in <img>. */
 export const getIcPhoto = async (icNumber) => {
   if (!icNumber) return null;
   try {
     const res = await api.get('/ic-photo', { params: { icNumber } });
-    const photo = res.data?.responseData;
+    const photo = dataOf(res);
     return photo ? { ...photo, imageSrc: `${API_BASE_URL.replace(/\/api$/, '')}${photo.imageUrl}` } : null;
   } catch {
     return null;
@@ -17,7 +20,7 @@ export const getIcPhoto = async (icNumber) => {
 export const saveIcPhoto = async (payload) => {
   try {
     const res = await api.post('/ic-photo', payload);
-    return res.data?.responseData;
+    return dataOf(res);
   } catch (err) {
     throw new Error(err?.response?.data?.responseStatus?.message || 'Could not save the inspection image');
   }

@@ -144,7 +144,8 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
   const photoIcNo = data?.certificateNo || call?.callNo || call?.call_no || call?.requestId;
   useEffect(() => {
     let alive = true;
-    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    // Unsaved image survives a refresh until Save Changes; a change of IC key keeps the image already picked
+    setPendingPhoto(prev => loadIcPhotoDraft(photoIcNo) || prev);
     if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
     return () => { alive = false; };
   }, [photoIcNo]);
@@ -663,12 +664,15 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
       }
       // IC inspection photo is stored with Save Changes (required before E-SIGN IC)
       if (pendingPhoto) {
-        const saved = await saveIcPhoto({
-          icNumber: targetIcNo, product: 'RAILPAD', callNo,
+        await saveIcPhoto({
+          icNumber: photoIcNo, product: 'RAILPAD', callNo,
           base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
           latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
         });
-        setIcPhoto(await getIcPhoto(targetIcNo) || saved);
+        // Drop the local copy only once the server returns the saved photo, so the image is never lost
+        const savedPhoto = await getIcPhoto(photoIcNo);
+        if (!savedPhoto) throw new Error('The inspection image could not be confirmed. Please click Save Changes again.');
+        setIcPhoto(savedPhoto);
         clearIcPhotoDraft(photoIcNo);
         setPendingPhoto(null);
       }

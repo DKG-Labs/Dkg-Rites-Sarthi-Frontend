@@ -1,14 +1,7 @@
 // src/IC/erc/ProcessMaterialCertificate.jsx
 
 import React, { useRef, useState, useEffect } from "react";
-import { 
-    Button, 
-    CircularProgress, 
-    Snackbar, 
-    Alert,
-    Box,
-    Tooltip
-} from "@mui/material";
+import { CircularProgress, Snackbar, Alert, Box } from "@mui/material";
 import { formatDate } from "../../utils/helpers";
 import ErcProcessIc from "./ErcProcessIc";
 import { exportToPdf } from "../../utils/exportUtils";
@@ -22,6 +15,7 @@ import { performTransitionAction } from "../../services/workflowService";
 import { getCurrentUserId } from "../../services/workflowApiService";
 import { getStoredUser } from "../../services/authService";
 import reportService from "../../services/reportService";
+import IcToolbar from '../../components/ic/IcToolbar';
 
 
 export default function ProcessMaterialCertificate({ call = {}, onBack }) {
@@ -242,7 +236,8 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
   const photoIcNo = dataToPass.certificateNo || call?.icNo || call?.call_no;
   useEffect(() => {
     let alive = true;
-    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    // Unsaved image survives a refresh until Save Changes; a change of IC key keeps the image already picked
+    setPendingPhoto(prev => loadIcPhotoDraft(photoIcNo) || prev);
     if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
     return () => { alive = false; };
   }, [photoIcNo]);
@@ -305,7 +300,10 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
           base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
           latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
         });
-        setIcPhoto(await getIcPhoto(photoIcNo));
+        // Drop the local copy only once the server returns the saved photo, so the image is never lost
+        const savedPhoto = await getIcPhoto(photoIcNo);
+        if (!savedPhoto) throw new Error('The inspection image could not be confirmed. Please click Save Changes again.');
+        setIcPhoto(savedPhoto);
         clearIcPhotoDraft(photoIcNo);
         setPendingPhoto(null);
       }
@@ -645,91 +643,22 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
 
   return (
     <Box sx={{ padding: 3 }}>
-      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-        <Button
-          variant="outlined"
-          onClick={onBack}
-          sx={{
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            borderColor: '#cbd5e1',
-            fontWeight: 700,
-            fontSize: '0.8125rem',
-            px: 2.5,
-            py: 0.75,
-            borderRadius: '6px',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            textTransform: 'none',
-            '&:hover': {
-              backgroundColor: '#f8fafc',
-              borderColor: '#94a3b8',
-              color: '#0f172a',
-            }
-          }}
-        >
-          ← Back
-        </Button>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <Button
-            variant="outlined" 
-            color="primary" 
-            size="small" 
-            onClick={isEditing ? handleSaveChanges : () => setIsEditing(true)}
-            disabled={isUploadingSigned}
-          >
-            {isEditing ? "Save Changes" : "Edit Certificate"}
-          </Button>
-          <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              onClick={() => setShowPhotoModal(true)}
-              disabled={isUploadingSigned}
-              title="One inspection image per IC, printed on the next page; saved with Save Changes"
-            >
-              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
-            </Button>
-          {isEditing && (
-            <Button
-              variant="outlined"
-              color="error"
-              size="small"
-              onClick={handleCancelChanges}
-              disabled={isUploadingSigned}
-            >
-              Cancel Changes
-            </Button>
-          )}
-          <Tooltip title={!hasBookAndSetNo ? "Please enter Book No. and Set No. before uploading signed IC" : (!icPhoto ? "Upload the inspection image (Edit Certificate → Upload Image → Save Changes) first" : "")}>
-            <span>
-              <Button
-                variant="contained"
-                color="secondary"
-                size="small"
-                onClick={handleOpenUploadModal}
-                disabled={isEditing || isUploadingSigned || !hasBookAndSetNo || !icPhoto}
-                sx={{ 
-                  backgroundColor: '#6366f1', 
-                  fontWeight: 700, 
-                  px: 2,
-                  '&:hover': { backgroundColor: '#4f46e5' } 
-                }}
-              >
-                📤 Upload Signed IC
-              </Button>
-            </span>
-          </Tooltip>
-          <Button 
-            variant="outlined" 
-            color="primary" 
-            size="small" 
-            onClick={handleExport} 
-            disabled={isEditing || isUploadingSigned}
-          >
-            Export PDF
-          </Button>
-        </div>
-      </div>
+      <IcToolbar
+        onBack={onBack}
+        isEditing={isEditing}
+        busy={isUploadingSigned}
+        onEdit={() => setIsEditing(true)}
+        onSave={handleSaveChanges}
+        onCancel={handleCancelChanges}
+        onImage={() => setShowPhotoModal(true)}
+        hasImage={Boolean(icPhoto || pendingPhoto)}
+        pendingPhoto={pendingPhoto}
+        onExport={handleExport}
+        primary={{ label: 'Upload signed IC', icon: 'upload', onClick: handleOpenUploadModal,
+          disabled: isUploadingSigned || !hasBookAndSetNo || !icPhoto, busy: isUploadingSigned, busyLabel: 'Uploading…' }}
+        blocker={!hasBookAndSetNo ? 'Enter Book No. and Set No. to upload the signed IC'
+          : !icPhoto ? 'Save the inspection image to upload the signed IC' : ''}
+      />
 
       <Snackbar
         open={notification.open}

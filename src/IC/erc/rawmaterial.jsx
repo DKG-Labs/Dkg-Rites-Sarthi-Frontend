@@ -1,13 +1,7 @@
 // src/IC/erc/RawMaterialCertificate.jsx
 
 import React, { useRef, useState, useEffect } from "react";
-import { 
-    Button, 
-    CircularProgress,
-    Snackbar,
-    Alert,
-    Box
-} from "@mui/material";
+import { Snackbar, Alert, Box } from "@mui/material";
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../utils/exportUtils";
 import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
 import IcPhotoPage from "../../components/ic/IcPhotoPage";
@@ -21,6 +15,7 @@ import reportService from "../../services/reportService";
 import { fetchPoDataForSections } from "../../services/poDataService";
 import { normalizeErcType } from "../../utils/ercUtils";
 import { buildRmClearedQtyPages, signPagesValue } from "./icPagination";
+import IcToolbar from '../../components/ic/IcToolbar';
 
 // IC number in "RIO/call/IE" form: the backend certificate no. when it has that form, else the one the
 // Issuance list builds (RIO letter / call no / IE short name) — same as the Process IC. Diversion ICs
@@ -392,7 +387,10 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
           base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
           latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
         });
-        setIcPhoto(await getIcPhoto(photoIcNo));
+        // Drop the local copy only once the server returns the saved photo, so the image is never lost
+        const savedPhoto = await getIcPhoto(photoIcNo);
+        if (!savedPhoto) throw new Error('The inspection image could not be confirmed. Please click Save Changes again.');
+        setIcPhoto(savedPhoto);
         clearIcPhotoDraft(photoIcNo);
         setPendingPhoto(null);
       }
@@ -440,7 +438,8 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
   const photoIcNo = dataToPass.certificateNo || call?.icNo || call?.call_no;
   useEffect(() => {
     let alive = true;
-    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    // Unsaved image survives a refresh until Save Changes; a change of IC key keeps the image already picked
+    setPendingPhoto(prev => loadIcPhotoDraft(photoIcNo) || prev);
     if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
     return () => { alive = false; };
   }, [photoIcNo]);
@@ -711,83 +710,20 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
 
   return (
     <Box sx={{ padding: 3 }}>
-      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-        <Button
-          variant="outlined"
-          onClick={onBack}
-          sx={{
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            borderColor: '#cbd5e1',
-            fontWeight: 700,
-            fontSize: '0.8125rem',
-            px: 2.5,
-            py: 0.75,
-            borderRadius: '6px',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            textTransform: 'none',
-            '&:hover': {
-              backgroundColor: '#f8fafc',
-              borderColor: '#94a3b8',
-              color: '#0f172a',
-            }
-          }}
-        >
-          ← Back
-        </Button>
-        <div style={{ display: "flex", gap: 8 }}>
-          <Button
-            variant="outlined" 
-            color="primary" 
-            size="small" 
-            onClick={isEditing ? handleSaveChanges : () => setIsEditing(true)}
-            disabled={isESigning}
-          >
-            {isEditing ? "Save Changes" : "Edit Certificate"}
-          </Button>
-          <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              onClick={() => setShowPhotoModal(true)}
-              disabled={isESigning}
-              title="One inspection image per IC, printed on the next page; saved with Save Changes"
-            >
-              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
-            </Button>
-          {isEditing && (
-            <Button
-              variant="outlined"
-              color="error"
-              size="small"
-              onClick={handleCancelChanges}
-              disabled={isESigning}
-            >
-              Cancel Changes
-            </Button>
-          )}
-          <Button 
-            variant="contained" 
-            color="success" 
-            size="small" 
-            onClick={handleESign} 
-            disabled={isESigning || isEditing || !icPhoto}
-            title={!icPhoto ? 'Upload the inspection image (Edit Certificate → Upload Image → Save Changes) before E-Signing' : ''}
-            startIcon={isESigning ? <CircularProgress size={20} color="inherit" /> : null}
-          >
-            {isESigning ? "SIGNING..." : "✒ E SIGN"}
-          </Button>
-          <Button 
-            variant="contained" 
-            color="primary" 
-            size="small" 
-            onClick={handleExport} 
-            disabled={isESigning || isEditing}
-          >
-            Export PDF
-          </Button>
-        </div>
-      </div>
+      <IcToolbar
+        onBack={onBack}
+        isEditing={isEditing}
+        busy={isESigning}
+        onEdit={() => setIsEditing(true)}
+        onSave={handleSaveChanges}
+        onCancel={handleCancelChanges}
+        onImage={() => setShowPhotoModal(true)}
+        hasImage={Boolean(icPhoto || pendingPhoto)}
+        pendingPhoto={pendingPhoto}
+        onExport={handleExport}
+        primary={{ label: 'E-sign IC', icon: 'sign', onClick: handleESign, disabled: isESigning || !icPhoto, busy: isESigning, busyLabel: 'Signing…' }}
+        blocker={!icPhoto ? 'Save the inspection image to e-sign' : ''}
+      />
 
       <div className="certificate-print-wrapper" ref={printAreaRef}>
         {rmIcPages.map((pageQty, idx) => (

@@ -15,6 +15,21 @@ import {
 } from "../../../services/certificateService";
 import { getQtyUomRule } from "../../../utils/uomQuantity";
 
+// Line icons for the IC toolbar (16px, 1.5 stroke), same set as the Rail Pad / ERC IC
+const IC_ICON_PATHS = {
+  back: <><path d="M15 6l-6 6 6 6" /></>,
+  edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+  download: <><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></>,
+  sign: <><path d="M4 20c3-1 5-4 6-7l7-7 3 3-7 7c-3 1-6 3-7 6" /><path d="M14 6l4 4" /></>,
+  check: <><path d="M5 12.5l4.5 4.5L19 7.5" /></>,
+  close: <><path d="M6 6l12 12M18 6L6 18" /></>
+};
+const IcIcon = ({ name }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC_ICON_PATHS[name]}</svg>
+);
+
 // Formats a quantity exactly as stored (up to 3 decimals), dropping trailing zeros: 15.00 -> "15", 14.91 -> "14.91"
 const formatQty = (num) => {
     const n = parseFloat(num);
@@ -318,7 +333,8 @@ export default function SleeperFinalProductCertificate() {
   const photoIcNo = data?.certificateNo || call?.certificateNo || call?.icNo || call?.requestId || call?.callNo || call?.call_no;
   useEffect(() => {
     let alive = true;
-    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    // Unsaved image survives a refresh until Save Changes; a change of IC key keeps the image already picked
+    setPendingPhoto(prev => loadIcPhotoDraft(photoIcNo) || prev);
     if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
     return () => { alive = false; };
   }, [photoIcNo]);
@@ -713,7 +729,10 @@ export default function SleeperFinalProductCertificate() {
           base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
           latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
         });
-        setIcPhoto(await getIcPhoto(photoIcNo));
+        // Drop the local copy only once the server returns the saved photo, so the image is never lost
+        const saved = await getIcPhoto(photoIcNo);
+        if (!saved) throw new Error('The inspection image could not be confirmed. Please click Save Changes again.');
+        setIcPhoto(saved);
         clearIcPhotoDraft(photoIcNo);
         setPendingPhoto(null);
       }
@@ -868,99 +887,81 @@ export default function SleeperFinalProductCertificate() {
           }
         `}
       </style>
-      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-        <button onClick={handleBack} className="btn btn-outline" style={{ padding: '8px 16px', borderRadius: '4px', border: '1px solid #ccc', cursor: 'pointer', background: 'white' }}>← Back</button>
-        <div style={{ display: "flex", gap: 8, alignItems: 'center' }}>
-          <button
-            onClick={isEditing ? handleSaveChanges : () => setIsEditing(true)}
-            style={{ 
-              padding: '8px 16px', 
-              borderRadius: '4px', 
-              border: isEditing ? '1px solid #2563eb' : '1px solid #ccc', 
-              cursor: isESigning ? 'not-allowed' : 'pointer', 
-              background: isEditing ? '#2563eb' : 'white', 
-              color: isEditing ? 'white' : '#374151',
-              fontWeight: 'bold' 
-            }}
-            disabled={isESigning}
-          >
-            {isEditing ? "Save Changes" : "✎ Edit"}
-          </button>
-          <button
-              onClick={() => setShowPhotoModal(true)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '4px',
-                border: '1px solid #7c3aed',
-                cursor: isESigning ? 'not-allowed' : 'pointer',
-                background: '#7c3aed',
-                color: 'white',
-                fontWeight: 'bold'
-              }}
-              disabled={isESigning}
-              title="One inspection image per IC, printed on the next page; saved with Save Changes"
-            >
-              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
-            </button>
-          {isEditing && (
-            <button
-              onClick={() => setIsEditing(false)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '4px',
-                border: '1px solid #ef4444',
-                cursor: isESigning ? 'not-allowed' : 'pointer',
-                background: 'white',
-                color: '#ef4444',
-                fontWeight: 'bold'
-              }}
-              disabled={isESigning}
-            >
-              Cancel
-            </button>
-          )}
-          <button 
-            disabled={isESignDisabled}
-            onClick={handleESign}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '4px',
-              border: 'none',
-              background: isESignDisabled ? '#94a3b8' : '#15803d',
-              color: 'white',
-              cursor: isESignDisabled ? 'not-allowed' : 'pointer',
-              fontWeight: 'bold',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: isESignDisabled ? 'none' : '0 2px 4px rgba(21, 128, 61, 0.3)'
-            }}
-            title={
-              isEditing ? "Cannot sign while in Edit mode" :
-              !isBookNoPresent || !isSetNoPresent ? "Book No. and Set No. are required for E-Sign" :
-              !icPhoto ? "Upload the inspection image (Edit → Upload Image → Save Changes) before E-Signing" :
-              "Digitally sign Certificate"
-            }
-          >
-            {isESigning ? "SIGNING..." : "✒ E SIGN"}
-          </button>
-          <button 
-            onClick={handleExport} 
-            style={{ 
-              padding: '8px 16px', 
-              borderRadius: '4px', 
-              border: 'none', 
-              background: isESigning || isEditing ? '#94a3b8' : '#2563eb', 
-              color: 'white', 
-              cursor: isESigning || isEditing ? 'not-allowed' : 'pointer', 
-              fontWeight: 'bold' 
-            }}
-            disabled={isESigning || isEditing}
-          >
-            Export PDF
-          </button>
-        </div>
-      </div>
+      {/* IC toolbar (same as Rail Pad / ERC): one primary action, quiet outlined secondaries, line icons */}
+      <style>{`
+        .ic-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+        .ic-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ic-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; font: inherit;
+          font-size: 13.5px; font-weight: 500; border-radius: 8px; cursor: pointer; white-space: nowrap;
+          transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+        .ic-btn svg { flex: none; }
+        .ic-btn.secondary { color: #1f2937; background: #fff; border: 1px solid rgba(17, 24, 39, 0.16); }
+        .ic-btn.secondary:hover:not(:disabled) { background: #f6f7f9; border-color: rgba(17, 24, 39, 0.24); }
+        .ic-btn.primary { color: #fff; background: #1d4ed8; border: 1px solid #1d4ed8; }
+        .ic-btn.primary:hover:not(:disabled) { background: #1e40af; border-color: #1e40af; }
+        .ic-btn.danger { color: #b91c1c; background: #fff; border: 1px solid rgba(185, 28, 28, 0.3); }
+        .ic-btn.danger:hover:not(:disabled) { background: #fef2f2; }
+        .ic-btn:disabled { cursor: not-allowed; color: #9ca3af; background: #f3f4f6; border-color: #e5e7eb; }
+        .ic-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+        .ic-hint { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 20px; margin-bottom: 12px;
+          font-size: 12.5px; color: #6b7280; }
+        .ic-hint-dot { width: 6px; height: 6px; border-radius: 3px; background: #d97706; flex: none; }
+        .ic-spin { width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 7px;
+          animation: ic-spin 0.8s linear infinite; }
+        @keyframes ic-spin { to { transform: rotate(360deg); } }
+        @media (max-width: 640px) {
+          .ic-actions { width: 100%; }
+          .ic-actions .ic-btn { flex: 1 1 auto; justify-content: center; }
+          .ic-hint { justify-content: flex-start; }
+        }
+      `}</style>
+      {(() => {
+        const signBlocker = !isBookNoPresent || !isSetNoPresent ? 'Enter Book No. and Set No. to e-sign'
+          : !icPhoto ? 'Save the inspection image to e-sign' : '';
+        const imageLabel = icPhoto || pendingPhoto ? 'Change image' : 'Upload image';
+        return (
+          <div className="no-print">
+            <div className="ic-toolbar">
+              <button type="button" className="ic-btn secondary" onClick={handleBack}><IcIcon name="back" />Back to list</button>
+              <div className="ic-actions">
+                {!isEditing ? (
+                  <>
+                    <button type="button" className="ic-btn secondary" onClick={() => setIsEditing(true)} disabled={isESigning}>
+                      <IcIcon name="edit" />Edit
+                    </button>
+                    <button type="button" className="ic-btn secondary" onClick={() => setShowPhotoModal(true)} disabled={isESigning}>
+                      <IcIcon name="camera" />{imageLabel}
+                    </button>
+                    <button type="button" className="ic-btn secondary" onClick={handleExport} disabled={isESigning}>
+                      <IcIcon name="download" />Export PDF
+                    </button>
+                    <button type="button" className="ic-btn primary" onClick={handleESign} disabled={isESignDisabled}
+                      aria-describedby={signBlocker ? 'ic-sign-hint' : undefined}>
+                      {isESigning ? <><span className="ic-spin" aria-hidden="true" />Signing…</> : <><IcIcon name="sign" />E-sign IC</>}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="ic-btn secondary" onClick={() => setShowPhotoModal(true)} disabled={isESigning}>
+                      <IcIcon name="camera" />{imageLabel}
+                    </button>
+                    <button type="button" className="ic-btn danger" onClick={() => setIsEditing(false)} disabled={isESigning}>
+                      <IcIcon name="close" />Cancel
+                    </button>
+                    <button type="button" className="ic-btn primary" onClick={handleSaveChanges} disabled={isESigning}>
+                      <IcIcon name="check" />Save changes
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="ic-hint" id="ic-sign-hint" aria-live="polite">
+              {!isEditing && signBlocker && !isESigning && (<><span className="ic-hint-dot" aria-hidden="true" />{signBlocker}</>)}
+              {isEditing && pendingPhoto && (<><span className="ic-hint-dot" aria-hidden="true" />Inspection image added · save changes to keep it</>)}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="certificate-print-wrapper" ref={printAreaRef} style={{ background: 'white', padding: '24px 32px', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
         <div className="certificate-page">

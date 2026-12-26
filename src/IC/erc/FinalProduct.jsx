@@ -1,13 +1,7 @@
 // src/IC/erc/FinalProductCertificate.jsx
 
 import React, { useState, useEffect, useRef } from "react";
-import { 
-    Button, 
-    CircularProgress,
-    Snackbar,
-    Alert,
-    Box
-} from '@mui/material';
+import { Snackbar, Alert, Box } from "@mui/material";
 import { formatDate } from "../../utils/helpers";
 import ErcFinalIc from "./ErcFinalIc";
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../utils/exportUtils";
@@ -20,6 +14,7 @@ import { performTransitionAction } from "../../services/workflowService";
 import { getCurrentUserId } from "../../services/workflowApiService";
 import { getStoredUser } from "../../services/authService";
 import reportService from "../../services/reportService";
+import IcToolbar from '../../components/ic/IcToolbar';
 
 // IC number in "RIO/call/IE" form: the backend certificate no. when it has that form, else the one the
 // Issuance list builds (RIO letter / call no / IE short name) — same as the Process IC. Diversion ICs
@@ -511,7 +506,8 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
   const photoIcNo = data?.certificateNo || call?.icNo || call?.call_no;
   useEffect(() => {
     let alive = true;
-    setPendingPhoto(loadIcPhotoDraft(photoIcNo)); // unsaved image survives a refresh until Save Changes
+    // Unsaved image survives a refresh until Save Changes; a change of IC key keeps the image already picked
+    setPendingPhoto(prev => loadIcPhotoDraft(photoIcNo) || prev);
     if (photoIcNo) getIcPhoto(photoIcNo).then(p => { if (alive) setIcPhoto(p); });
     return () => { alive = false; };
   }, [photoIcNo]);
@@ -640,13 +636,15 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
       });
       // IC inspection photo is stored with Save Changes (required before E SIGN)
       if (pendingPhoto) {
-        const photoIcNumber = data.certificateNo || call.icNo || call.call_no;
         await saveIcPhoto({
-          icNumber: photoIcNumber, product: 'ERC', callNo: call.call_no,
+          icNumber: photoIcNo, product: 'ERC', callNo: call.call_no,
           base64Data: pendingPhoto.base64Data, remarks: pendingPhoto.remarks,
           latitude: pendingPhoto.latitude, longitude: pendingPhoto.longitude, capturedAt: pendingPhoto.capturedAt
         });
-        setIcPhoto(await getIcPhoto(photoIcNumber));
+        // Drop the local copy only once the server returns the saved photo, so the image is never lost
+        const savedPhoto = await getIcPhoto(photoIcNo);
+        if (!savedPhoto) throw new Error('The inspection image could not be confirmed. Please click Save Changes again.');
+        setIcPhoto(savedPhoto);
         clearIcPhotoDraft(photoIcNo);
         setPendingPhoto(null);
       }
@@ -921,75 +919,20 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
 
   return (
     <Box sx={{ padding: 3 }}>
-      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-        <Button
-          variant="outlined"
-          onClick={onBack}
-          sx={{
-            backgroundColor: '#ffffff',
-            color: '#334155',
-            borderColor: '#cbd5e1',
-            fontWeight: 700,
-            fontSize: '0.8125rem',
-            px: 2.5,
-            py: 0.75,
-            borderRadius: '6px',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-            textTransform: 'none',
-            '&:hover': {
-              backgroundColor: '#f8fafc',
-              borderColor: '#94a3b8',
-              color: '#0f172a',
-            }
-          }}
-        >
-          ← Back
-        </Button>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            onClick={isEditing ? handleSaveChanges : () => setIsEditing(true)}
-            className={isEditing ? "btn btn-primary" : "btn btn-outline"}
-            disabled={isESigning}
-          >
-            {isEditing ? "Save Changes" : "✎ Edit"}
-          </button>
-          <button
-              onClick={() => setShowPhotoModal(true)}
-              className="btn btn-outline"
-              disabled={isESigning}
-              title="One inspection image per IC, printed on page 2; saved with Save Changes"
-            >
-              📷 {icPhoto || pendingPhoto ? 'Change Image' : 'Upload Image'}
-            </button>
-          {isEditing && (
-            <button
-              onClick={handleCancelChanges}
-              className="btn btn-outline border-red-500 text-red-600 hover:bg-red-50"
-              disabled={isESigning}
-            >
-              Cancel Changes
-            </button>
-          )}
-          <Button 
-            variant="contained" 
-            color="success" 
-            size="small" 
-            onClick={handleESign}
-            disabled={isESigning || isEditing || !icPhoto}
-            title={!icPhoto ? 'Upload the inspection image (Edit → Upload Image → Save Changes) before E-Signing' : ''}
-            startIcon={isESigning ? <CircularProgress size={20} color="inherit" /> : null}
-          >
-            {isESigning ? "SIGNING..." : "✒ E SIGN"}
-          </Button>
-          <button 
-            onClick={handleExport} 
-            className="btn btn-primary"
-            disabled={isESigning || isEditing}
-          >
-            Export PDF
-          </button>
-        </div>
-      </div>
+      <IcToolbar
+        onBack={onBack}
+        isEditing={isEditing}
+        busy={isESigning}
+        onEdit={() => setIsEditing(true)}
+        onSave={handleSaveChanges}
+        onCancel={handleCancelChanges}
+        onImage={() => setShowPhotoModal(true)}
+        hasImage={Boolean(icPhoto || pendingPhoto)}
+        pendingPhoto={pendingPhoto}
+        onExport={handleExport}
+        primary={{ label: 'E-sign IC', icon: 'sign', onClick: handleESign, disabled: isESigning || !icPhoto, busy: isESigning, busyLabel: 'Signing…' }}
+        blocker={!icPhoto ? 'Save the inspection image to e-sign' : ''}
+      />
 
       <div className="certificate-print-wrapper" ref={printAreaRef}>
         <div className="certificate-page">

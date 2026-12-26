@@ -2,14 +2,16 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { downloadExcel } from '../SharedComponents';
 import './SleeperQualityReport.css';
 import reportService from '../../../services/reportService';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesUpdate }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [selectedTypeFilter, setSelectedTypeFilter] = useState('All');
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const topScrollRef = useRef(null);
+    // Zone comes from the page's own Zone dropdown (selectedZone), so this bar adds RIO, search and sort
+    const table = useTableControls(data, { rioKey: 'rio', searchKeys: ['railway', 'csp', 'type', 'rio'] });
     const tableWrapRef = useRef(null);
     const [tableWidth, setTableWidth] = useState(0);
 
@@ -33,6 +35,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                     return {
                         sNo: idx + 1,
                         railway: row.railwayZone || '-',
+                        rio: row.rio || row.rioName || '',
                         csp: cleanCspName,
                         type: row.sleeperType || 'Mainline',
                         produced: row.totalProducedSleepers ?? 0,
@@ -80,7 +83,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
     // Keep the scroll bar above the table in step with the one below it
     useEffect(() => {
         if (tableWrapRef.current) setTableWidth(tableWrapRef.current.scrollWidth);
-    }, [data, loading, searchQuery, selectedTypeFilter]);
+    }, [data, loading, table.rows, selectedTypeFilter]);
 
     // The header has three rows that wrap onto different numbers of lines, so measure them to give each row its
     // sticky offset (row 2 sticks below row 1, row 3 below rows 1 + 2)
@@ -108,22 +111,14 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
     // Unit of the quantities: turnouts are counted in sets, everything else in numbers
     const uomOf = (type) => ((type || '').toLowerCase().includes('turnout') ? 'Set' : 'Nos.');
 
-    // Filter and group data dynamically
+    // Filter and group data dynamically (zone / RIO / search / sort from the shared controls)
     const filteredAndGroupedData = useMemo(() => {
-        let list = [...data];
+        let list = [...table.rows];
 
         if (selectedZone && selectedZone !== 'all') {
             list = list.filter(item => (item.railway || '').trim().toLowerCase() === selectedZone.trim().toLowerCase());
         }
 
-        if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            list = list.filter(item =>
-                (item.railway || '').toLowerCase().includes(q) ||
-                (item.csp || '').toLowerCase().includes(q) ||
-                (item.type || '').toLowerCase().includes(q)
-            );
-        }
 
         if (selectedTypeFilter !== 'All') {
             list = list.filter(item => {
@@ -179,7 +174,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
             const cspsList = Object.entries(group.csps).map(([cspName, items]) => ({ cspName, items }));
             return { ...group, cspsList };
         });
-    }, [data, searchQuery, selectedTypeFilter, selectedZone]);
+    }, [table.rows, selectedTypeFilter, selectedZone]);
 
     const grandTotal = useMemo(() => {
         const total = { produced: 0, inspected: 0, rejectedInProcess: 0, icIssuedQty: 0, icIssuedCount: 0, totalNosRej: 0, rejDimension: 0, rejEndDamage: 0, rejHoneyCombing: 0, rejMissingDowel: 0, rejOther: 0, rejSbt: 0, rejNftc: 0, rejAnyOther: 0 };
@@ -235,7 +230,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
             });
         });
         if (flattened.length === 0) return;
-        const headers = [{ label: 'Railway', key: 'Railway' }, { label: 'CSP Name', key: 'CSP Name' }, { label: 'Sleeper Type', key: 'Sleeper Type' }, { label: 'Sleepers Produced', key: 'Sleepers Produced' }, { label: 'Sleepers Inspected', key: 'Sleepers Inspected' }, { label: 'Rejected In Process', key: 'Rejected In Process' }, { label: 'IC Issued Qty', key: 'IC Issued Qty' }, { label: 'IC Issued Count', key: 'IC Issued Count' }, { label: 'Last IC Date', key: 'Last IC Date' }, { label: 'Total IC Rejections', key: 'Total IC Rejections' }, { label: 'Rejection Dimension', key: 'Rejection Dimension' }, { label: 'Rejection End Damage', key: 'Rejection End Damage' }, { label: 'Rejection Honey Combing', key: 'Rejection Honey Combing' }, { label: 'Rejection Missing Dowel', key: 'Rejection Missing Dowel' }, { label: 'Rejection Other', key: 'Rejection Other' }, { label: 'Rejection SBT', key: 'Rejection SBT' }, { label: 'Rejection NFTC', key: 'Rejection NFTC' }, { label: 'Rejection Any Other Defect', key: 'Rejection Any Other Defect' }, { label: 'Remarks', key: 'Remarks' }, { label: 'Rejection %', key: 'Rejection Percentage' }];
+        const headers = [{ label: 'Railway', key: 'Railway' }, { label: 'CSP Name', key: 'CSP Name' }, { label: 'Sleeper Type', key: 'Sleeper Type' }, { label: 'Produced', key: 'Sleepers Produced' }, { label: 'Inspected', key: 'Sleepers Inspected' }, { label: 'Rejected', key: 'Rejected In Process' }, { label: 'IC Issued Qty', key: 'IC Issued Qty' }, { label: 'IC Issued Count', key: 'IC Issued Count' }, { label: 'Last IC Date', key: 'Last IC Date' }, { label: 'Total IC Rejections', key: 'Total IC Rejections' }, { label: 'Rejection Dimension', key: 'Rejection Dimension' }, { label: 'Rejection End Damage', key: 'Rejection End Damage' }, { label: 'Rejection Honey Combing', key: 'Rejection Honey Combing' }, { label: 'Rejection Missing Dowel', key: 'Rejection Missing Dowel' }, { label: 'Rejection Other', key: 'Rejection Other' }, { label: 'Rejection SBT', key: 'Rejection SBT' }, { label: 'Rejection NFTC', key: 'Rejection NFTC' }, { label: 'Rejection Any Other Defect', key: 'Rejection Any Other Defect' }, { label: 'Remarks', key: 'Remarks' }, { label: 'Rejection %', key: 'Rejection Percentage' }];
         downloadExcel(flattened, headers, 'Quality_of_PSC_Sleepers_Report');
     };
 
@@ -271,24 +266,28 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                     <p className="sqr-subtitle">{getSubtitle()}</p>
                 </div>
                 <div className="sqr-actions-group">
-                    <div className="sqr-filter-select">
-                        <select value={selectedTypeFilter} onChange={(e) => setSelectedTypeFilter(e.target.value)} className="sqr-select">
-                            <option value="All">All Types</option>
-                            <option value="Mainline">Mainline</option>
-                            <option value="Turnout">Turnout</option>
-                            <option value="Special">Special</option>
-                            <option value="Trial">On Trial</option>
-                        </select>
-                    </div>
-                    <div className="sqr-search-wrapper">
-                        <i className="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" placeholder="Search CSP or Zonal Railway..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                    </div>
                     <button className="sqr-export-btn" onClick={handleExportExcel}>
                         <i className="fa-solid fa-file-excel"></i> Export Excel
                     </button>
                 </div>
             </div>
+
+            <TableFilterBar controls={table} placeholder="Search CSP, Zonal Railway, type...">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#166534' }}>TYPE:</label>
+                    <select
+                        value={selectedTypeFilter}
+                        onChange={(e) => setSelectedTypeFilter(e.target.value)}
+                        style={{ padding: '6px 10px', border: '1px solid #bbf7d0', borderRadius: '6px', background: '#ecfdf5', color: '#166534', fontSize: '13px' }}
+                    >
+                        <option value="All">All Types</option>
+                        <option value="Mainline">Mainline</option>
+                        <option value="Turnout">Turnout</option>
+                        <option value="Special">Special</option>
+                        <option value="Trial">On Trial</option>
+                    </select>
+                </div>
+            </TableFilterBar>
 
             <div ref={topScrollRef} className="sqr-top-scroll" onScroll={() => syncScroll(topScrollRef, tableWrapRef)}>
                 <div style={{ width: tableWidth, height: 1 }}></div>
@@ -299,14 +298,14 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                         <tr>
                             <th rowSpan="3" className="sticky-col col-sno">S.No.</th>
                             <th rowSpan="3" className="sticky-col col-railway">Railway</th>
-                            <th rowSpan="3" className="sticky-col col-csp">CSPs</th>
-                            <th rowSpan="3" className="col-type">Type of PSC sleepers</th>
-                            <th rowSpan="3" className="col-prod">No. of sleepers produced during the month</th>
-                            <th rowSpan="3" className="col-insp">Nos. of sleepers inspected & Process Inspection Completed</th>
-                            <th rowSpan="3" className="col-rej-proc">Nos. of sleepers rejected in process inspection during the month</th>
-                            <th rowSpan="3" className="col-ic-qty">IC Issued Qty.</th>
-                            <th rowSpan="3" className="col-ic-cnt">No. of IC issued in the month</th>
-                            <th rowSpan="3" className="col-ic-date">Last Date of IC Issued</th>
+                            <SortTh controls={table} sortKey="csp" rowSpan="3" className="sticky-col col-csp">CSPs</SortTh>
+                            <SortTh controls={table} sortKey="type" rowSpan="3" className="col-type">Type of PSC sleepers</SortTh>
+                            <SortTh controls={table} sortKey="produced" rowSpan="3" className="col-prod">Produced</SortTh>
+                            <SortTh controls={table} sortKey="inspected" rowSpan="3" className="col-insp">Inspected</SortTh>
+                            <SortTh controls={table} sortKey="rejectedInProcess" rowSpan="3" className="col-rej-proc">Rejected</SortTh>
+                            <SortTh controls={table} sortKey="icIssuedQty" rowSpan="3" className="col-ic-qty">IC Issued Qty.</SortTh>
+                            <SortTh controls={table} sortKey="icIssuedCount" rowSpan="3" className="col-ic-cnt">No. of IC issued in the month</SortTh>
+                            <SortTh controls={table} sortKey="lastIcDate" rowSpan="3" className="col-ic-date">Last Date of IC Issued</SortTh>
                             <th colSpan="9" className="rejection-main-header">No. of sleepers rejected during process & final & reasons for rejection<br/>Based on IC</th>
                             <th rowSpan="3" className="col-remarks">Remarks, if any</th>
                             <th rowSpan="3" className="col-pct-rej">%age rejection</th>

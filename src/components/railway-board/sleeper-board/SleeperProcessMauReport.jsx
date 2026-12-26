@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import reportService from '../../../services/reportService';
 import FormulaTip from '../../common/FormulaTip';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 import './SleeperSummary.css';
 
 /**
@@ -22,6 +23,7 @@ const COLS = [
 const WINDOW_TIP = { fy: 'Demoulding inspections from 1 April up to the period end', month: 'Demoulding inspections in the selected period' };
 
 const formatDisplayName = (name) => (name ? name.replace(/:[0-9]+\//g, '').replace(/:[0-9]+/g, '') : '');
+const plantNameOf = (r) => formatDisplayName(r.plantName);
 const fmtNum = (v) => (v === undefined || v === null ? '-' : Number(v).toLocaleString('en-IN'));
 const fmtPct = (v) => (v === undefined || v === null ? '-' : `${Number(v).toFixed(2)}%`);
 
@@ -52,7 +54,6 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
     const reqSeq = useRef(0);
     // Latest onData callback, read through a ref so a new callback from the parent never triggers a refetch
     const onDataRef = useRef(onData);
@@ -92,25 +93,29 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
         return { fyLabel: fy, periodLabel: period };
     }, [fromDate, toDate]);
 
+    const table = useTableControls(data, {
+        zoneKey: 'zonalRailway',
+        rioKey: 'rio',
+        searchKeys: [plantNameOf, 'zonalRailway', 'rio'],
+    });
+
     const displayRows = useMemo(() => {
-        const q = searchTerm.trim().toLowerCase();
-        const filtered = data.filter(r => !q
-            || formatDisplayName(r.plantName).toLowerCase().includes(q)
-            || String(r.zonalRailway || '').toLowerCase().includes(q));
+        // Filter / search / sort come from the shared controls; rows stay grouped by zone with a zone total
+        const filtered = table.rows;
         const zoneOf = (r) => String(r.zonalRailway || '').trim() || '-';
         const zones = [...new Set(filtered.map(zoneOf))].sort((a, b) => a.localeCompare(b));
         const out = [];
         let serial = 0;
         zones.forEach(zone => {
             const rows = filtered
-                .filter(r => zoneOf(r) === zone)
-                .sort((a, b) => formatDisplayName(a.plantName).localeCompare(formatDisplayName(b.plantName)));
+                .filter(r => zoneOf(r) === zone);
+            if (!table.sort.key) rows.sort((a, b) => formatDisplayName(a.plantName).localeCompare(formatDisplayName(b.plantName)));
             rows.forEach(r => out.push({ type: 'plant', row: r, srNo: ++serial }));
             out.push({ type: 'zone', zone, row: sumRows(rows) });
         });
         if (filtered.length > 0) out.push({ type: 'grand', row: sumRows(filtered) });
         return out;
-    }, [data, searchTerm]);
+    }, [table.rows, table.sort.key]);
 
     const downloadExcel = async () => {
         const workbook = new ExcelJS.Workbook();
@@ -174,17 +179,10 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
                     >
                         ⬇ Download Summary
                     </button>
-                    <input
-                        type="text"
-                        placeholder="Search Plant..."
-                        className="prof-search"
-                        style={{ height: '36px', fontSize: '13px' }}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
                 </div>
             </div>
 
+            <TableFilterBar controls={table} placeholder="Search plant, zone..." />
             <FormulaTip />
             <div className="table-responsive prof-card sleeper-mau-scroll">
                 {loading ? (
@@ -197,15 +195,15 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
                             <tr>
                                 <th rowSpan={2}>S.NO.</th>
                                 <th rowSpan={2}>ZONAL RLY</th>
-                                <th rowSpan={2} className="mau-plant">PSC SLEEPER PLANT</th>
+                                <SortTh controls={table} sortKey={plantNameOf} rowSpan={2} className="mau-plant">PSC SLEEPER PLANT</SortTh>
                                 <th colSpan={4} style={grpTh} data-tip={WINDOW_TIP.fy}>{fyLabel.toUpperCase()}</th>
                                 <th colSpan={4} style={grpTh} data-tip={WINDOW_TIP.month}>{periodLabel.toUpperCase()}</th>
                             </tr>
                             <tr>
                                 {['fy', 'month'].flatMap(p => COLS.map((c, i) => (
-                                    <th key={`${p}${c.key}`} data-tip={`${c.tip} (${WINDOW_TIP[p].toLowerCase()})`} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
+                                    <SortTh controls={table} sortKey={`${p}${c.key}`} key={`${p}${c.key}`} data-tip={`${c.tip} (${WINDOW_TIP[p].toLowerCase()})`} className="text-right" style={i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : undefined}>
                                         {c.label.toUpperCase()}
-                                    </th>
+                                    </SortTh>
                                 )))}
                             </tr>
                         </thead>

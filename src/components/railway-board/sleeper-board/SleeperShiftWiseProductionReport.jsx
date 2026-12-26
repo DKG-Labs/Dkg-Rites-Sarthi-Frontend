@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ExportButton, downloadExcel, SearchableDropdown } from '../SharedComponents';
 import reportService from '../../../services/reportService';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SleeperShiftWiseProductionReport = () => {
     // ── Filter State ──
@@ -19,6 +20,7 @@ const SleeperShiftWiseProductionReport = () => {
     const [plants, setPlants] = useState([]);
     const [reportData, setReportData] = useState([]);
     const [loading, setLoading] = useState(false);
+    const table = useTableControls(reportData, { searchKeys: ['date', 'shift', 'lineOrShedNo', 'sleeperTypesAndCounts'] });
 
     // ── Fetch Manufacturers (company names) on mount ──
     useEffect(() => {
@@ -204,19 +206,20 @@ const SleeperShiftWiseProductionReport = () => {
                     </div>
                 </div>
 
+                <TableFilterBar controls={table} placeholder="Search date, shift, line, sleeper type..." />
                 <div className="table-responsive">
                     <table className="prof-table">
                         <thead>
                             <tr>
-                                <th className="text-center">Date</th>
-                                <th className="text-center">Shift</th>
-                                <th className="text-center">Line / Shed No.</th>
-                                <th className="text-center">No. of Batches</th>
-                                <th className="text-center">No. of Sleepers</th>
-                                <th className="text-center">Sleeper Types & Counts</th>
-                                <th className="text-center">Rej. (Process)</th>
-                                <th className="text-center">Rej. (Final)</th>
-                                <th className="text-center">ET Sleepers</th>
+                                <SortTh controls={table} sortKey="date" className="text-center">Date</SortTh>
+                                <SortTh controls={table} sortKey="shift" className="text-center">Shift</SortTh>
+                                <SortTh controls={table} sortKey="lineOrShedNo" className="text-center">Line / Shed No.</SortTh>
+                                <SortTh controls={table} sortKey="noOfBatches" className="text-center">No. of Batches</SortTh>
+                                <SortTh controls={table} sortKey="noOfSleepers" className="text-center">No. of Sleepers</SortTh>
+                                <SortTh controls={table} sortKey="sleeperTypesAndCounts" className="text-center">Sleeper Types & Counts</SortTh>
+                                <SortTh controls={table} sortKey="processRejectedSleepers" className="text-center">Rej. (Process)</SortTh>
+                                <SortTh controls={table} sortKey="finalRejectedSleepers" className="text-center">Rej. (Final)</SortTh>
+                                <SortTh controls={table} sortKey="etRejectedSleepers" className="text-center">ET Sleepers</SortTh>
                             </tr>
                         </thead>
                         <tbody>
@@ -224,14 +227,14 @@ const SleeperShiftWiseProductionReport = () => {
                                 <tr>
                                     <td colSpan="9" className="text-center p-8 text-slate-400">Loading records...</td>
                                 </tr>
-                            ) : reportData.length === 0 ? (
+                            ) : table.rows.length === 0 ? (
                                 <tr>
                                     <td colSpan="9" className="text-center p-8 text-slate-400">
                                         {!selectedPlantId ? 'Please select a Manufacturer and Plant to view data.' : 'No records found.'}
                                     </td>
                                 </tr>
                             ) : (
-                                reportData.map((row, i) => (
+                                table.rows.map((row, i) => (
                                     <tr key={i} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
                                         <td className="text-center" style={{ whiteSpace: 'nowrap' }}>{formatDate(row.date)}</td>
                                         <td className="text-center"><span className="prof-badge" style={{ background: '#eff6ff', color: '#1e40af' }}>{row.shift}</span></td>

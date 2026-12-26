@@ -4,11 +4,11 @@ import Pagination from '../../Pagination';
 import './RailPadSummary.css';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const COLS = 7;
 
 const RailPadMprReport = ({ mprData = [], loading = false }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -18,22 +18,13 @@ const RailPadMprReport = ({ mprData = [], loading = false }) => {
         return name.split('~')[0];
     };
 
-    // Reset pagination when search or data changes
+    const table = useTableControls(mprData, { zoneKey: 'rly', rioKey: 'rio', searchKeys: ['rly', 'poNo', 'manufacturer'] });
+    const filteredData = table.rows;
+
+    // Reset pagination when the filters or data change
     useEffect(() => {
         setCurrentPage(0);
-    }, [searchQuery, mprData]);
-
-    const data = Array.isArray(mprData) ? mprData : [];
-
-    // Filter data based on search query
-    const filteredData = data.filter((row) => {
-        const query = searchQuery.toLowerCase();
-        return (
-            (row.rly || '').toLowerCase().includes(query) ||
-            (row.poNo || '').toLowerCase().includes(query) ||
-            (row.manufacturer || '').toLowerCase().includes(query)
-        );
-    });
+    }, [table.search, table.zone, table.rio, mprData]);
 
     // Paginated subset of filtered data
     const pageStart = currentPage * rowsPerPage;
@@ -82,19 +73,6 @@ const RailPadMprReport = ({ mprData = [], loading = false }) => {
                 <div className="piq-controls-row">
                     <div className="piq-filters-inline"></div>
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search PO / Rly / Manufacturer..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
                         <ExportButton onClick={handleExport} label="Download Excel" />
                     </div>
                 </div>
@@ -118,6 +96,8 @@ const RailPadMprReport = ({ mprData = [], loading = false }) => {
             </div>
 
             {/* Main Table */}
+            <TableFilterBar controls={table} placeholder="Search Rly / PO / Manufacturer..." style={{ marginTop: '12px' }} />
+
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
                 {loading && (
                     <div className="rpq-loading-overlay" role="status" aria-live="polite">
@@ -147,12 +127,12 @@ const RailPadMprReport = ({ mprData = [], loading = false }) => {
                 <table style={{ minWidth: '1100px', width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '12px' }}>
                     <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                         <tr>
-                            <th style={{ ...thBase, textAlign: 'left' }}>Rly + PO Number</th>
-                            <th style={{ ...thBase, textAlign: 'left' }}>Manufacturer</th>
-                            <th style={thBase}>PO Qty</th>
-                            <th style={thBlue}>Dispatched (Monthly)</th>
-                            <th style={thGreen}>Total Dispatched</th>
-                            <th style={thOrange}>Balance</th>
+                            <SortTh controls={table} sortKey="poNo" style={{ ...thBase, textAlign: 'left' }}>Rly + PO Number</SortTh>
+                            <SortTh controls={table} sortKey="manufacturer" style={{ ...thBase, textAlign: 'left' }}>Manufacturer</SortTh>
+                            <SortTh controls={table} sortKey="poQty" style={thBase}>PO Qty</SortTh>
+                            <SortTh controls={table} sortKey="dispatchedMonthly" style={thBlue}>Dispatched (Monthly)</SortTh>
+                            <SortTh controls={table} sortKey="totalDispatched" style={thGreen}>Total Dispatched</SortTh>
+                            <SortTh controls={table} sortKey="balance" style={thOrange}>Balance</SortTh>
                             <th style={thBase}>Progress</th>
                         </tr>
                     </thead>

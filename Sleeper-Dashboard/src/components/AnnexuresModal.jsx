@@ -9,19 +9,89 @@ import {
     cleanDrawingNo,
     applyMainIeRejections
 } from '../utils/annexure1Generator';
+import SleeperItpAnnexure from './annexures/SleeperItpAnnexure';
+import SleeperRmAnnexures from './annexures/SleeperRmAnnexures';
+import SleeperFiAnnexures from './annexures/SleeperFiAnnexures';
+import { api } from '../services/api';
 
-const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
+const TURNOUT_KEYS = ['turnout', 'pnc', 'point', 'crossing', 't-45', 't45', 'irs-t-45', '1 in 12', '1 in 8.5', 'rt-9790', 'rt-4218', 'rt-4865'];
+const isTurnout = (c) => TURNOUT_KEYS.some((k) => `${c?.sleeperType || ''} ${c?.sleeperCategory || ''} ${c?.drawingNo || ''} ${c?.productType || ''}`.toLowerCase().includes(k));
+
+// ITP and annexure tabs that read the call's records (one request for all of them)
+const DATA_TABS = [
+    { id: 'itp', icon: '📑', title: 'Inspection & Test Plan', sub: 'PSC Sleeper – IRS T-39 / T-45', sheet: '.sleeper-itp-doc' },
+    { id: 'rm', icon: '🧪', title: 'General Shift – RM', sub: 'Annexures A – H', sheet: '.sleeper-rm-annexures' },
+    { id: 'fi', icon: '📐', title: 'Final Inspection', sub: 'Annexures 1 – 4', sheet: '.sleeper-fi-annexures' },
+];
+
+// One request per call no.: StrictMode's double effect run and re-opens within 30 s reuse it
+const annexureRequests = new Map();
+const detailRequests = new Map();
+const fetchCallAnnexure = (callNo) => {
+    const hit = annexureRequests.get(callNo);
+    if (hit && Date.now() - hit.at < 30000) return hit.promise;
+    const promise = api.get('/sleeper-call-annexure', { params: { callNo } });
+    promise.catch(() => annexureRequests.delete(callNo));
+    annexureRequests.set(callNo, { at: Date.now(), promise });
+    return promise;
+};
+
+const TabCard = ({ tab, active, onClick }) => (
+    <div
+        onClick={onClick}
+        style={{
+            padding: '10px 18px', borderRadius: '12px', cursor: 'pointer', minWidth: '220px',
+            display: 'flex', alignItems: 'center', gap: '12px', transition: 'all 0.2s ease',
+            border: active ? '2px solid #7c3aed' : '1px solid #cbd5e1',
+            background: active ? '#ffffff' : '#f8fafc',
+            boxShadow: active ? '0 4px 14px rgba(124, 58, 237, 0.12)' : 'none'
+        }}
+    >
+        <div style={{
+            width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0, fontSize: '17px',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: active ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : '#e2e8f0'
+        }}>{tab.icon}</div>
+        <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: '800', fontSize: '13.5px', color: active ? '#1e1b4b' : '#334155' }}>{tab.title}</div>
+            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: '500', marginTop: '1px' }}>{tab.sub}</div>
+        </div>
+    </div>
+);
+
+const printSheet = (selector, title) => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(`<html><head><title>${title}</title><style>@page{size:A4;margin:10mm}body{margin:0}</style></head><body>${el.outerHTML}</body></html>`);
+    w.document.close();
+    w.onload = () => { w.focus(); w.print(); };
+};
+
+const AnnexuresModal = ({ isOpen, onClose, call, showNotification, zIndex = 10000 }) => {
     const [activeSubTab, setActiveSubTab] = useState('annexure-1');
     const [enrichedCall, setEnrichedCall] = useState(null);
     const [loading, setLoading] = useState(true);
     const [pdfLoading, setPdfLoading] = useState(false);
+    const [annexure, setAnnexure] = useState({ loading: false, data: null, error: '' });
+
+    const annexureCallNo = call ? (call.call_no || call.callNumber || call.requestId || call.callNo || call.id) : null;
+    useEffect(() => {
+        if (!isOpen || !annexureCallNo) return undefined;
+        let alive = true;
+        setAnnexure({ loading: true, data: null, error: '' });
+        fetchCallAnnexure(annexureCallNo)
+            .then((res) => { if (alive) setAnnexure({ loading: false, data: res?.responseData || null, error: '' }); })
+            .catch((e) => { if (alive) setAnnexure({ loading: false, data: null, error: e?.message || 'Could not load annexure data' }); });
+        return () => { alive = false; };
+    }, [isOpen, annexureCallNo]);
 
     useEffect(() => {
         if (!isOpen || !call) return;
 
         let isMounted = true;
-        const fetchDetails = async () => {
-            setLoading(true);
+        const buildMerged = async () => {
             const callId = call.call_no || call.callNumber || call.requestId || call.id;
             try {
                 let details = null;
@@ -77,7 +147,6 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                     }
                 }
 
-                if (!isMounted) return;
 
                 // 4. Resolve Book No, Set No, IC No, and IC Date strictly from IC sources
                 const resolvedBookNo = editData?.bookNo || icData?.bookNo || call.bookNo || details?.bookNo || '-';
@@ -148,21 +217,32 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                 // The call letter's batches do not hold the Main IE's own rejections
                 merged.batchesSelected = applyMainIeRejections(merged.batchesSelected, mainIeBatches);
 
-                setEnrichedCall(merged);
+                return merged;
             } catch (err) {
                 console.error('[AnnexuresModal] Error preparing call data:', err);
-                if (isMounted) setEnrichedCall(call);
-            } finally {
-                if (isMounted) setLoading(false);
+                return call;
             }
         };
 
-        fetchDetails();
+        // Shared per call no., so StrictMode's second run and quick re-opens do not repeat every request
+        const cacheKey = call.call_no || call.callNumber || call.requestId || call.id;
+        let entry = detailRequests.get(cacheKey);
+        if (!entry || Date.now() - entry.at > 30000) {
+            entry = { at: Date.now(), promise: buildMerged() };
+            detailRequests.set(cacheKey, entry);
+        }
+        setLoading(true);
+        entry.promise.then((merged) => {
+            if (!isMounted) return;
+            setEnrichedCall(merged);
+            setLoading(false);
+        });
 
         return () => {
             isMounted = false;
         };
-    }, [isOpen, call]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by call no.; the call object is re-created by the parent
+    }, [isOpen, annexureCallNo]);
 
     if (!isOpen || !call) return null;
 
@@ -205,7 +285,7 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                zIndex: 10000,
+                zIndex,
                 backgroundColor: 'rgba(15, 23, 42, 0.65)',
                 backdropFilter: 'blur(5px)',
                 display: 'flex',
@@ -279,6 +359,7 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                     gap: '12px',
                     overflowX: 'auto'
                 }}>
+                    {DATA_TABS.map((t) => <TabCard key={t.id} tab={t} active={activeSubTab === t.id} onClick={() => setActiveSubTab(t.id)} />)}
                     <div
                         onClick={() => setActiveSubTab('annexure-1')}
                         style={{
@@ -352,6 +433,37 @@ const AnnexuresModal = ({ isOpen, onClose, call, showNotification }) => {
                             }}></div>
                             <div style={{ fontWeight: '700', fontSize: '15px', color: '#1e293b' }}>Loading Annexure 1 Details...</div>
                             <div style={{ fontSize: '12px', color: '#64748b' }}>Retrieving IC Certificate and batch information for {callNumber}</div>
+                        </div>
+                    ) : DATA_TABS.some((t) => t.id === activeSubTab) ? (
+                        <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px' }}>
+                                <div style={{ fontSize: '12px', color: annexure.error ? '#b91c1c' : '#64748b' }}>
+                                    {annexure.loading ? 'Loading inspection records of this call…' : annexure.error || ''}
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={annexure.loading}
+                                    onClick={() => {
+                                        const tab = DATA_TABS.find((t) => t.id === activeSubTab);
+                                        printSheet(tab.sheet, `${tab.title}_${callNumber}`);
+                                    }}
+                                    style={{ padding: '8px 16px', borderRadius: '8px', border: 'none', background: '#7c3aed', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                                >
+                                    Print / Save PDF
+                                </button>
+                            </div>
+                            <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', background: '#fff', padding: activeSubTab === 'itp' ? 0 : '12px' }}>
+                                {activeSubTab === 'itp' && <SleeperItpAnnexure call={enrichedCall || call} data={data} annexure={annexure.data} />}
+                                {activeSubTab === 'rm' && !annexure.loading && <SleeperRmAnnexures annexure={annexure.data} ieName={data?.ieName} />}
+                                {activeSubTab === 'fi' && !annexure.loading && (
+                                    <SleeperFiAnnexures
+                                        annexure={annexure.data}
+                                        turnout={isTurnout(enrichedCall || call)}
+                                        specification={`Specification - ${isTurnout(enrichedCall || call) ? 'IRS-T-45-2021' : 'IRS-T-39-2021'}`}
+                                        ieName={data?.ieName}
+                                    />
+                                )}
+                            </div>
                         </div>
                     ) : (
                         <div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AuthedImg, getSleeperScrapVerification } from '../../../services/sleeperScrapService';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 import '../../rejection-scrapping/RejectionScrapping.css';
 import './SleeperLedger.css';
 
@@ -14,16 +15,28 @@ const FIELD_LABELS = {
   before_photos: 'Before photos', after_photos: 'After photos', status: 'Status',
 };
 
-const SleepersTable = ({ sleepers }) => (
+const stageOf = (s) => s.stageLabel || s.stage;
+
+const SleepersTable = ({ sleepers }) => {
+  const table = useTableControls(sleepers, { searchKeys: ['batchNo', 'sleeperNo', 'sleeperType', stageOf, 'reason', 'rejectionDate', 'shift'] });
+  return (
   <div className="rs-table-wrap rs-detail-table">
+    <TableFilterBar controls={table} placeholder="Search batch, sleeper ID, reason..." />
     <table className="rs-table">
       <thead>
         <tr>
-          <th>#</th><th>Batch No.</th><th>Sleeper ID</th><th>Sleeper Type</th><th>Stage</th><th>Reason</th><th>Rejected On</th><th>Shift</th>
+          <th>#</th>
+          <SortTh controls={table} sortKey="batchNo">Batch No.</SortTh>
+          <SortTh controls={table} sortKey="sleeperNo">Sleeper ID</SortTh>
+          <SortTh controls={table} sortKey="sleeperType">Sleeper Type</SortTh>
+          <SortTh controls={table} sortKey={stageOf}>Stage</SortTh>
+          <SortTh controls={table} sortKey="reason">Reason</SortTh>
+          <SortTh controls={table} sortKey="rejectionDate">Rejected On</SortTh>
+          <SortTh controls={table} sortKey="shift">Shift</SortTh>
         </tr>
       </thead>
       <tbody>
-        {(sleepers || []).map((s, i) => (
+        {table.rows.map((s, i) => (
           <tr key={`${s.batchNo}-${s.sleeperNo}-${i}`}>
             <td style={{ color: '#94a3b8' }}>{i + 1}</td>
             <td>{s.batchNo || '—'}</td>
@@ -38,7 +51,8 @@ const SleepersTable = ({ sleepers }) => (
       </tbody>
     </table>
   </div>
-);
+  );
+};
 
 const PhotoStrip = ({ title, urls, onOpen }) => (
   <div className="rs-field">

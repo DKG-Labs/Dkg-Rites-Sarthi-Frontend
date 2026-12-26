@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { ExportButton, downloadExcel, SearchableDropdown } from '../SharedComponents';
 import reportService from '../../../services/reportService';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const RailPadSwpReport = ({ refreshTick = 0 }) => {
     const [loading, setLoading] = useState(false);
     const [vendors, setVendors] = useState([]);
     const [plants, setPlants] = useState([]);
     const [reportData, setReportData] = useState([]);
+    const table = useTableControls(reportData, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['date', 'shift', 'plantName', 'poNo'] });
 
     // Filters state
     const [selectedVendor, setSelectedVendor] = useState('All Manufacturers');
@@ -163,18 +165,20 @@ const RailPadSwpReport = ({ refreshTick = 0 }) => {
                     </div>
                 </div>
 
+                <TableFilterBar controls={table} placeholder="Search date, shift, plant, PO..." />
+
                 <div className="table-responsive">
                     <table className="prof-table">
                         <thead>
                             <tr>
-                                <th>Date</th>
-                                <th>Shift</th>
-                                <th>Name of Plant</th>
-                                <th>PO Number</th>
-                                <th className="text-center">No. of Batches</th>
-                                <th className="text-center">Produced Qty</th>
-                                <th className="text-center">Accepted Qty</th>
-                                <th className="text-center">Rejected Qty</th>
+                                <SortTh controls={table} sortKey="date">Date</SortTh>
+                                <SortTh controls={table} sortKey="shift">Shift</SortTh>
+                                <SortTh controls={table} sortKey="plantName">Name of Plant</SortTh>
+                                <SortTh controls={table} sortKey="poNo">PO Number</SortTh>
+                                <SortTh controls={table} sortKey="noOfBatches" className="text-center">No. of Batches</SortTh>
+                                <SortTh controls={table} sortKey="producedQty" className="text-center">Produced Qty</SortTh>
+                                <SortTh controls={table} sortKey="acceptedQty" className="text-center">Accepted Qty</SortTh>
+                                <SortTh controls={table} sortKey="rejectedQty" className="text-center">Rejected Qty</SortTh>
                             </tr>
                         </thead>
                         <tbody>
@@ -182,12 +186,12 @@ const RailPadSwpReport = ({ refreshTick = 0 }) => {
                                 <tr>
                                     <td colSpan="8" className="text-center p-8 text-slate-400">Loading records...</td>
                                 </tr>
-                            ) : reportData.length === 0 ? (
+                            ) : table.rows.length === 0 ? (
                                 <tr>
                                     <td colSpan="8" className="text-center p-8 text-slate-400">No records found.</td>
                                 </tr>
                             ) : (
-                                reportData.map((row, i) => (
+                                table.rows.map((row, i) => (
                                     <tr key={i} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
                                         <td>{row.date}</td>
                                         <td>

@@ -4,29 +4,21 @@ import Pagination from '../../Pagination';
 import './RailPadSummary.css';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 const SKELETON_COLS = 11;
 
 const RailPadMauReport = ({ mauData = [], loading = false }) => {
-    const [searchQuery, setSearchQuery] = useState('');
     const [currentPage, setCurrentPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
-    // Reset pagination when search query or data changes
+    const table = useTableControls(mauData, { zoneKey: (r) => r.zone || r.zonalRailway, rioKey: 'rio', searchKeys: ['plantName', 'rio'] });
+    const filteredData = table.rows;
+
+    // Reset pagination when the filters or data change
     useEffect(() => {
         setCurrentPage(0);
-    }, [searchQuery, mauData]);
-
-    const data = Array.isArray(mauData) ? mauData : [];
-
-    // Filter data based on search query
-    const filteredData = data.filter((row) => {
-        const query = searchQuery.toLowerCase();
-        return (
-            (row.plantName || '').toLowerCase().includes(query) ||
-            (row.rio || '').toLowerCase().includes(query)
-        );
-    });
+    }, [table.search, table.zone, table.rio, mauData]);
 
     // Paginated subset of filtered data
     const pageStart = currentPage * rowsPerPage;
@@ -92,23 +84,12 @@ const RailPadMauReport = ({ mauData = [], loading = false }) => {
                 <div className="piq-controls-row">
                     <div className="piq-filters-inline"></div>
                     <div className="piq-actions-inline">
-                        <div className="piq-search-box">
-                            <i className="fa-solid fa-search piq-search-icon"></i>
-                            <input
-                                type="text"
-                                placeholder="Search Plant / RIO..."
-                                className="piq-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                            {searchQuery && (
-                                <button className="piq-search-clear" onClick={() => setSearchQuery('')}>×</button>
-                            )}
-                        </div>
                         <ExportButton onClick={handleExport} label="Download Excel" />
                     </div>
                 </div>
             </div>
+
+            <TableFilterBar controls={table} placeholder="Search Plant / RIO..." style={{ marginTop: '12px' }} />
 
             {/* KPI cards */}
             <div className="mau-kpis">
@@ -157,21 +138,21 @@ const RailPadMauReport = ({ mauData = [], loading = false }) => {
                 <table style={{ minWidth: '1250px', width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '12px' }}>
                     <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                         <tr>
-                            <th rowSpan="2" style={{ ...thBase, textAlign: 'left' }}>Plant Name</th>
-                            <th rowSpan="2" style={thBase}>RITES RIO</th>
-                            <th rowSpan="2" style={thBase}>No. of PO</th>
-                            <th rowSpan="2" style={thBase}>PO Qty</th>
-                            <th rowSpan="2" style={thGreen}>Production</th>
-                            <th rowSpan="2" style={thGreen}>Acceptance</th>
+                            <SortTh controls={table} sortKey="plantName" rowSpan="2" style={{ ...thBase, textAlign: 'left' }}>Plant Name</SortTh>
+                            <SortTh controls={table} sortKey="rio" rowSpan="2" style={thBase}>RITES RIO</SortTh>
+                            <SortTh controls={table} sortKey="noOfPos" rowSpan="2" style={thBase}>No. of PO</SortTh>
+                            <SortTh controls={table} sortKey="poQty" rowSpan="2" style={thBase}>PO Qty</SortTh>
+                            <SortTh controls={table} sortKey="production" rowSpan="2" style={thGreen}>Production</SortTh>
+                            <SortTh controls={table} sortKey="acceptance" rowSpan="2" style={thGreen}>Acceptance</SortTh>
                             <th colSpan="2" style={thOrange}>Process Rejection</th>
                             <th colSpan="2" style={thRed}>Final Rejection</th>
-                            <th rowSpan="2" style={thBlue}>Total Rej %</th>
+                            <SortTh controls={table} sortKey="totalRejPct" rowSpan="2" style={thBlue}>Total Rej %</SortTh>
                         </tr>
                         <tr>
-                            <th style={thOrangeSub}>Qty</th>
-                            <th style={thOrangeSub}>%</th>
-                            <th style={thRedSub}>Qty</th>
-                            <th style={thRedSub}>%</th>
+                            <SortTh controls={table} sortKey="processRejection" style={thOrangeSub}>Qty</SortTh>
+                            <SortTh controls={table} sortKey="processRejPct" style={thOrangeSub}>%</SortTh>
+                            <SortTh controls={table} sortKey="finalRejection" style={thRedSub}>Qty</SortTh>
+                            <SortTh controls={table} sortKey="finalRejPct" style={thRedSub}>%</SortTh>
                         </tr>
                     </thead>
                     <tbody>

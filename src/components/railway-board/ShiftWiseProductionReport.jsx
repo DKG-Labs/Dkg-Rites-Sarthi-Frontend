@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ExportButton, downloadExcel, SearchableDropdown } from './SharedComponents';
 import reportService from '../../services/reportService';
+import { useTableControls, TableFilterBar, SortTh } from './common/TableControls';
 
 const ShiftWiseProductionReport = () => {
     const [manufacturer, setManufacturer] = useState('All Manufacturers');
@@ -19,6 +20,11 @@ const ShiftWiseProductionReport = () => {
     const [poiCode, setPoiCode] = useState('');
     
     const [reportData, setReportData] = useState([]);
+    const table = useTableControls(reportData, {
+        zoneKey: (r) => r.zone || r.zonalRailway,
+        rioKey: 'rio',
+        searchKeys: ['inspectionDate', 'shift', (r) => (r.poNumbers || []).join(' '), (r) => (r.lotNumbers || []).join(' ')],
+    });
     const [loading, setLoading] = useState(false);
 
     // Fetch Manufacturers
@@ -211,18 +217,20 @@ const ShiftWiseProductionReport = () => {
                     </div>
                 </div>
 
+                <TableFilterBar controls={table} placeholder="Search date, shift, PO, lot..." />
+
                 <div className="table-responsive">
                     <table className="prof-table">
                         <thead>
                             <tr>
-                                <th className="text-center" style={{ whiteSpace: 'nowrap', minWidth: '100px' }}>Date</th>
-                                <th className="text-center">Shift</th>
-                                <th className="text-center">PO Number(s)</th>
-                                <th className="text-center">Lot No(s).</th>
-                                <th className="text-center">Production in Shearing</th>
-                                <th className="text-center">Production in Tempering</th>
-                                <th className="text-center">Accepted Quantity in Tempering</th>
-                                <th className="text-center">Total Rejection</th>
+                                <SortTh controls={table} sortKey="inspectionDate" className="text-center" style={{ whiteSpace: 'nowrap', minWidth: '100px' }}>Date</SortTh>
+                                <SortTh controls={table} sortKey="shift" className="text-center">Shift</SortTh>
+                                <SortTh controls={table} sortKey={(r) => (r.poNumbers || []).join(", ")} className="text-center">PO Number(s)</SortTh>
+                                <SortTh controls={table} sortKey={(r) => (r.lotNumbers || []).join(", ")} className="text-center">Lot No(s).</SortTh>
+                                <SortTh controls={table} sortKey="productionInShearing" className="text-center">Production in Shearing</SortTh>
+                                <SortTh controls={table} sortKey="productionInTempering" className="text-center">Production in Tempering</SortTh>
+                                <SortTh controls={table} sortKey="acceptedQtyInTempering" className="text-center">Accepted Quantity in Tempering</SortTh>
+                                <SortTh controls={table} sortKey="totalRejected" className="text-center">Total Rejection</SortTh>
                             </tr>
                         </thead>
                         <tbody>
@@ -230,14 +238,14 @@ const ShiftWiseProductionReport = () => {
                                 <tr>
                                     <td colSpan="8" className="text-center p-8 text-slate-400">Loading records...</td>
                                 </tr>
-                            ) : reportData.length === 0 ? (
+                            ) : table.rows.length === 0 ? (
                                 <tr>
                                     <td colSpan="8" className="text-center p-8 text-slate-400">
                                         {!poiCode ? 'Please select Manufacturer and Unit to view data.' : 'No records found.'}
                                     </td>
                                 </tr>
                             ) : (
-                                reportData.map((row, i) => (
+                                table.rows.map((row, i) => (
                                     <tr key={i} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
                                         <td className="text-center" style={{ whiteSpace: 'nowrap' }}>{formatDate(row.inspectionDate)}</td>
                                         <td className="text-center"><span className="prof-badge" style={{ background: '#f0f9ff', color: '#075985' }}>{row.shift}</span></td>

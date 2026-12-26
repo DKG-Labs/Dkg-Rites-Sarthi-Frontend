@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ExcelJS from 'exceljs/dist/exceljs.min.js';
 import reportService from '../../../services/reportService';
 import FormulaTip from '../../common/FormulaTip';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 import './SleeperSummary.css';
 
 /**
@@ -26,6 +27,7 @@ const COUNT_KEYS = ['inspected', 'acceptance', 'rejection', ...DEFECT_COLS.map(c
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const formatDisplayName = (name) => (name ? name.replace(/:[0-9]+\//g, '').replace(/:[0-9]+/g, '') : '');
+const plantNameOf = (r) => formatDisplayName(r.plantName);
 const fmtNum = (v) => (v === undefined || v === null ? '-' : Number(v).toLocaleString('en-IN'));
 const fmtPct = (v) => (v === undefined || v === null ? '-' : `${Number(v).toFixed(2)}%`);
 
@@ -62,7 +64,6 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
     const [data, setData] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-    const [searchTerm, setSearchTerm] = useState('');
     const reqSeq = useRef(0);
 
     useEffect(() => {
@@ -85,25 +86,29 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
 
     const title = periodLabel(fromDate, toDateProp);
 
+    const table = useTableControls(data, {
+        zoneKey: 'zonalRailway',
+        rioKey: 'rio',
+        searchKeys: [plantNameOf, 'zonalRailway', 'rio'],
+    });
+
     const displayRows = useMemo(() => {
-        const q = searchTerm.trim().toLowerCase();
-        const filtered = data.filter(r => !q
-            || formatDisplayName(r.plantName).toLowerCase().includes(q)
-            || String(r.zonalRailway || '').toLowerCase().includes(q));
+        // Filter / search / sort come from the shared controls; rows stay grouped by zone with a zone total
+        const filtered = table.rows;
         const zoneOf = (r) => String(r.zonalRailway || '').trim() || '-';
         const zones = [...new Set(filtered.map(zoneOf))].sort((a, b) => a.localeCompare(b));
         const out = [];
         let serial = 0;
         zones.forEach(zone => {
             const rows = filtered
-                .filter(r => zoneOf(r) === zone)
-                .sort((a, b) => formatDisplayName(a.plantName).localeCompare(formatDisplayName(b.plantName)));
+                .filter(r => zoneOf(r) === zone);
+            if (!table.sort.key) rows.sort((a, b) => formatDisplayName(a.plantName).localeCompare(formatDisplayName(b.plantName)));
             rows.forEach(r => out.push({ type: 'plant', row: r, srNo: ++serial }));
             out.push({ type: 'subtotal', zone, row: sumRows(rows), count: rows.length });
         });
         if (filtered.length > 0) out.push({ type: 'grand', row: sumRows(filtered) });
         return out;
-    }, [data, searchTerm]);
+    }, [table.rows, table.sort.key]);
 
     const downloadExcel = async () => {
         const workbook = new ExcelJS.Workbook();
@@ -170,17 +175,10 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
                     >
                         ⬇ Download Summary
                     </button>
-                    <input
-                        type="text"
-                        placeholder="Search Plant..."
-                        className="prof-search"
-                        style={{ height: '36px', fontSize: '13px' }}
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
                 </div>
             </div>
 
+            <TableFilterBar controls={table} placeholder="Search plant, zone..." />
             <FormulaTip />
             <div className="table-responsive prof-card sleeper-mau-scroll">
                 {loading ? (
@@ -193,19 +191,19 @@ const SleeperDefectBreakupReport = ({ fromDate, toDate: toDateProp }) => {
                             <tr>
                                 <th rowSpan={2}>S. NO.</th>
                                 <th rowSpan={2}>ZONAL RLY</th>
-                                <th rowSpan={2} className="mau-plant">PSC SLEEPER PLANT</th>
+                                <SortTh controls={table} sortKey={plantNameOf} rowSpan={2} className="mau-plant">PSC SLEEPER PLANT</SortTh>
                                 <th colSpan={4} style={grpTh}>{title.toUpperCase()}</th>
                                 <th colSpan={DEFECT_COLS.length} style={grpTh}>REASON OF REJECTION</th>
                             </tr>
                             <tr>
-                                <th className="text-right" data-tip="Σ inspected qty of final ICs closed in the period" style={{ borderLeft: '2px solid rgba(255,255,255,0.5)' }}>INSPECTED (NOS.)</th>
-                                <th className="text-right" data-tip="Σ accepted qty of final ICs closed in the period">ACCEPTANCE (NOS.)</th>
-                                <th className="text-right" data-tip="Σ rejected qty of final ICs closed in the period">REJECTION (NOS.)</th>
-                                <th className="text-right" data-tip="Rejection ÷ Inspected × 100">% REJECTION</th>
+                                <SortTh controls={table} sortKey="inspected" className="text-right" data-tip="Σ inspected qty of final ICs closed in the period" style={{ borderLeft: '2px solid rgba(255,255,255,0.5)' }}>INSPECTED (NOS.)</SortTh>
+                                <SortTh controls={table} sortKey="acceptance" className="text-right" data-tip="Σ accepted qty of final ICs closed in the period">ACCEPTANCE (NOS.)</SortTh>
+                                <SortTh controls={table} sortKey="rejection" className="text-right" data-tip="Σ rejected qty of final ICs closed in the period">REJECTION (NOS.)</SortTh>
+                                <SortTh controls={table} sortKey="rejectionPercentage" className="text-right" data-tip="Rejection ÷ Inspected × 100">% REJECTION</SortTh>
                                 {DEFECT_COLS.map((c, i) => (
-                                    <th key={c.key} data-tip={`Σ rejected sleepers with reason "${c.label}" in ICs closed in the period`} className="text-center" style={{ whiteSpace: 'normal', minWidth: '78px', ...(i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : {}) }}>
+                                    <SortTh controls={table} sortKey={c.key} key={c.key} data-tip={`Σ rejected sleepers with reason "${c.label}" in ICs closed in the period`} className="text-center" style={{ whiteSpace: 'normal', minWidth: '78px', ...(i === 0 ? { borderLeft: '2px solid rgba(255,255,255,0.5)' } : {}) }}>
                                         {c.label.toUpperCase()}
-                                    </th>
+                                    </SortTh>
                                 ))}
                             </tr>
                         </thead>

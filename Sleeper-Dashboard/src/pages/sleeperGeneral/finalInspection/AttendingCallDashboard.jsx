@@ -2240,31 +2240,22 @@ const AttendingCallDashboard = ({ mode }) => {
                                             <span style={{ fontWeight: '700', fontSize: '14px' }}>PO & MA</span>
                                         </button>
 
-                                        {/* 6. Download Annexures */}
+                                        {/* 5b. ITP & Annexures (same pop-up as Completed / Closed calls) */}
                                         <button
-                                            onClick={() => handleDownloadAnnexures(selectedActionCall)}
+                                            type="button"
+                                            onClick={() => setAnnexuresModal({ isOpen: true, call: selectedActionCall })}
+                                            title="View ITP & Annexures"
                                             style={{
                                                 display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                                                padding: '16px 12px', background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
-                                                border: '1px solid #bae6fd', borderRadius: '14px',
-                                                cursor: 'pointer', transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                                color: '#0284c7', width: '100%',
-                                                boxShadow: '0 4px 6px -1px rgba(2, 132, 199, 0.1), 0 2px 4px -1px rgba(2, 132, 199, 0.06)'
-                                            }}
-                                            onMouseEnter={(e) => { 
-                                                e.currentTarget.style.transform = 'translateY(-3px)';
-                                                e.currentTarget.style.boxShadow = '0 10px 15px -3px rgba(2, 132, 199, 0.2), 0 4px 6px -2px rgba(2, 132, 199, 0.1)'; 
-                                            }}
-                                            onMouseLeave={(e) => { 
-                                                e.currentTarget.style.transform = 'translateY(0)';
-                                                e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(2, 132, 199, 0.1), 0 2px 4px -1px rgba(2, 132, 199, 0.06)'; 
+                                                padding: '16px 12px', background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
+                                                border: '1px solid #ddd6fe', borderRadius: '14px', cursor: 'pointer',
+                                                color: '#6d28d9', width: '100%', boxShadow: '0 4px 6px -1px rgba(109, 40, 217, 0.1)'
                                             }}
                                         >
-                                            <div style={{ width: '42px', height: '42px', background: '#ffffff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
-                                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                            </div>
-                                            <span style={{ fontWeight: '700', fontSize: '14px' }}>Download Annexures</span>
+                                            <div style={{ width: '42px', height: '42px', background: '#ffffff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>📑</div>
+                                            <span style={{ fontWeight: '700', fontSize: '14px' }}>ITP &amp; Annexures</span>
                                         </button>
+
                                     </>
                                 ) : (
                                     <>

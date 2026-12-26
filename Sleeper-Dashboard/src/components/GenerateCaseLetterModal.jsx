@@ -450,6 +450,7 @@ const GenerateCaseLetterModal = ({
 
     // ITP (SR 23): system-generated from the call's records; an IE upload replaces it
     registerLazy('ITP', () => buildSleeperItpPdf(call, cNo));
+    setLoadingItems(prev => ({ ...prev, ITP: false }));
 
     // 4. Fetch Relevant Annexures (SR 22)
     (async () => {
@@ -993,7 +994,7 @@ const GenerateCaseLetterModal = ({
                     // 2. Not fetched by system
                     // 3. Not currently loading
                     // 4. User already uploaded OR it's a manual upload doc (!doc.isAutoFetch) OR auto-fetch failed
-                    const canUpload = !doc.isDisabled && !isLoadingThis && (doc.allowUploadOverride || (!isFetched && (uploaded || !doc.isAutoFetch || isFailed)));
+                    const canUpload = !doc.isDisabled && (doc.allowUploadOverride || (!isLoadingThis && !isFetched && (uploaded || !doc.isAutoFetch || isFailed)));
 
                     return (
                       <tr
@@ -1139,7 +1140,7 @@ const GenerateCaseLetterModal = ({
                               }}>
                                 To be Developed
                               </span>
-                            ) : isLoadingThis ? (
+                            ) : isLoadingThis && !doc.allowUploadOverride ? (
                               <span style={{
                                 fontSize: '11px',
                                 color: '#64748b',

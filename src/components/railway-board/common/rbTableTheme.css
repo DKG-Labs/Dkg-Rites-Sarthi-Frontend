@@ -1,0 +1,115 @@
+/* Railway Board report tables (ERC, Sleeper): same look as the Rail Pad tables.
+   Annexure / IC document tables are not listed and keep their print layout. */
+.prof-table thead th,
+.rs-table thead th,
+.piq-table thead th,
+.piq-monthly-table thead th,
+.piq-modal-table thead th,
+.udm-table thead th,
+.trend-data-table thead th,
+.sqr-table thead th,
+.rms-table thead th,
+.report-data-table thead th,
+.rbrs-table thead th,
+.pwmr-table thead th,
+.modal-table thead th,
+.data-table thead th {
+    padding: 12px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    vertical-align: middle !important;
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%) !important;
+    color: #334155 !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+.prof-table tbody td,
+.rs-table tbody td,
+.piq-table tbody td,
+.piq-monthly-table tbody td,
+.piq-modal-table tbody td,
+.udm-table tbody td,
+.trend-data-table tbody td,
+.sqr-table tbody td,
+.rms-table tbody td,
+.report-data-table tbody td,
+.rbrs-table tbody td,
+.pwmr-table tbody td,
+.modal-table tbody td,
+.data-table tbody td {
+    padding: 11px 10px;
+    font-size: 12px;
+    color: #334155;
+    border-bottom: 1px solid #f1f5f9;
+    border-right: 1px solid #e2e8f0;
+}
+
+/* Rail Pad accent colours, set by useRbHeaderAccents from the header wording */
+table thead tr th[data-rb-accent="blue"] { background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%) !important; color: #1e40af !important; }
+table thead tr th[data-rb-accent="green"] { background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important; color: #166534 !important; }
+table thead tr th[data-rb-accent="orange"] { background: linear-gradient(180deg, #ffedd5 0%, #fed7aa 100%) !important; color: #9a3412 !important; }
+
+/* Every report (ERC, Sleeper, Rail Pad): one font style, left aligned */
+.rb-report-area table th,
+.rb-report-area table td {
+    text-align: left !important;
+    font-family: inherit !important;
+}
+.rb-report-area table thead th {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+}
+.rb-report-area table tbody td {
+    font-size: 13px !important;
+    font-weight: 500;
+}
+.rb-report-area table th > div,
+.rb-report-area table td > div {
+    justify-content: flex-start !important;
+    text-align: left !important;
+}
+
+/* Report card: ERC and Sleeper use the Rail Pad glass card and title */
+.rb-report-area .pwmr-container,
+.rb-report-area .sleeper-report-container,
+.rb-report-area .sqr-container,
+.rb-report-area .piq-container,
+.rb-report-area .sleeper-summary-container,
+.rb-report-area .prof-card.animate-up {
+    position: relative;
+    padding: 24px !important;
+    border-radius: 22px !important;
+    background:
+        radial-gradient(circle at 0% 0%, rgba(187, 247, 208, 0.45), transparent 40%),
+        radial-gradient(circle at 100% 0%, rgba(191, 219, 254, 0.45), transparent 40%),
+        rgba(255, 255, 255, 0.82) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    box-shadow: 0 20px 45px -22px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+.rb-report-area .sec-title > span:first-child,
+.rb-report-area .pwmr-title,
+.rb-report-area .piq-heading,
+.rb-report-area .sqr-title-group h2,
+.rb-report-area .sec-title > span {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    background: linear-gradient(90deg, #166534, #0d9488);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    letter-spacing: -0.01em;
+}
+
+/* Header text and sort arrow stay on one line, as on Rail Pad */
+.rb-report-area table thead th {
+    white-space: nowrap !important;
+}
+/* Numbers use the same size as the rest of the row */
+.rb-report-area table tbody td > span.font-bold,
+.rb-report-area table tbody td > span:not([class]) {
+    font-size: inherit !important;
+}

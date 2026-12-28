@@ -1527,13 +1527,158 @@ const ProfessionalCardSection = ({
                                                                                     <span>{entry.payload?.value}%</span>
                                                                                 </span>
                                                                             </div>
-                                                                        ))}
-                                                                    </div>
-                                                                );
-                                                            }}
-                                                        />
-                                                    </PieChart>
-                                                </ResponsiveContainer>
+                                                                        );
+                                                                    }}
+                                                                />
+                                                            </PieChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
+                                                <div className="prof-card">
+                                                    <div className="sec-title">Pareto Analysis</div>
+                                                    <div className="chart-wrap" style={{ height: '380px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <ComposedChart data={paretoAnalysisData?.length ? paretoAnalysisData.map(d => ({
+                                                                ...d,
+                                                                count: d.value || 0,
+                                                                percentage: d.percentage || 0,
+                                                                cumulativePercentage: d.cumulative || 0
+                                                            })) : []} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                                                <XAxis
+                                                                    dataKey="name"
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                    interval={0}
+                                                                    height={100}
+                                                                    tick={({ x, y, payload }) => (
+                                                                        <g transform={`translate(${x},${y + 10})`}>
+                                                                            <text
+                                                                                x={0}
+                                                                                y={0}
+                                                                                dy={3.5}
+                                                                                transform="rotate(-45)"
+                                                                                textAnchor="end"
+                                                                                fill="#475569"
+                                                                                style={{ fontSize: '12px', fontWeight: 'bold', fontFamily: 'sans-serif' }}
+                                                                            >
+                                                                                {payload.value.length > 22
+                                                                                    ? payload.value.substring(0, 20) + '…'
+                                                                                    : payload.value}
+                                                                            </text>
+                                                                        </g>
+                                                                    )}
+                                                                />
+                                                                <YAxis yAxisId="left" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <YAxis
+                                                                    yAxisId="right"
+                                                                    orientation="right"
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                    unit="%"
+                                                                    style={{ fontSize: '12px', fontWeight: 'bold' }}
+                                                                    domain={[0, 100]}
+                                                                />
+                                                                <Tooltip />
+                                                                <Bar yAxisId="left" dataKey="count" fill="#16a34a" radius={[2, 2, 0, 0]} barSize={20} />
+                                                                <Line
+                                                                    yAxisId="right"
+                                                                    type="monotone"
+                                                                    dataKey="percentage"
+                                                                    stroke="#ef4444"
+                                                                    strokeWidth={2}
+                                                                    dot={{ r: 4, fill: '#ef4444', strokeWidth: 1, stroke: '#fff' }}
+                                                                    activeDot={{ r: 6 }}
+                                                                />
+                                                            </ComposedChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
+                                                <div className="prof-card">
+                                                    <div className="sec-title">Stage-wise Rejection %</div>
+                                                    <div className="chart-wrap" style={{ height: '170px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <BarChart data={qualityRejectionData?.length ? qualityRejectionData : [{ name: 'Raw Material', value: 0.8 }, { name: 'Process', value: 1.6 }, { name: 'Final', value: 0.9 }]}>
+                                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0fdf4" />
+                                                                <XAxis dataKey="name" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <YAxis axisLine={false} tickLine={false} unit="%" style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <Tooltip />
+                                                                <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={40}>
+                                                                    {qualityRejectionData?.map((entry, index) => (
+                                                                        <Cell key={`cell-${index}`} fill={index === 0 ? '#22c55e' : index === 1 ? '#f59e0b' : '#ef4444'} />
+                                                                    )) || [<Cell fill="#22c55e" />, <Cell fill="#f59e0b" />, <Cell fill="#ef4444" />]}
+                                                                </Bar>
+                                                            </BarChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
+                                                <div className="prof-card">
+                                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                                                        <div className="sec-title" style={{ marginBottom: 0 }}>Rejection % by RM Manufacturer</div>
+                                                    </div>
+                                                    <div className="chart-wrap" style={{ height: '170px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <BarChart data={manufacturerRejectionData?.length ? [...manufacturerRejectionData].sort((a, b) => b.value - a.value).slice(0, 5) : [
+                                                                { name: 'JSPL', value: 0.9 },
+                                                                { name: 'RINL', value: 1.2 },
+                                                                { name: 'Neco Jaiswal', value: 1.8 },
+                                                                { name: 'Bhushan', value: 1.1 },
+                                                                { name: 'Surya', value: 0.7 }
+                                                            ]}>
+                                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                                                <XAxis
+                                                                    dataKey="name"
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                    style={{ fontSize: '12px', fontWeight: 'bold' }}
+                                                                    tickFormatter={(name) => name.length > 12 ? name.substring(0, 10) + '...' : name}
+                                                                />
+                                                                <YAxis axisLine={false} tickLine={false} unit="%" style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <Tooltip formatter={(v) => `${v}%`} />
+                                                                <Bar dataKey="value" fill="#166534" radius={[4, 4, 0, 0]} barSize={24}>
+                                                                    <LabelList dataKey="value" position="top" formatter={(v) => `${formatDecimal(v)}%`} style={{ fontSize: '12px', fill: '#166534', fontWeight: 'bold' }} />
+                                                                </Bar>
+                                                            </BarChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
+                                                <div className="prof-card">
+                                                    <div className="sec-title">Monthly Rejection Trend</div>
+                                                    <div className="chart-wrap" style={{ height: '170px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <AreaChart data={monthlyRejectionTrendData}>
+                                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0fdf4" />
+                                                                <XAxis dataKey="name" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <YAxis axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <Tooltip />
+                                                                <Area type="monotone" dataKey="value" stroke="#16a34a" fill="rgba(22,163,74,0.1)" strokeWidth={3} dot={{ r: 4, fill: '#16a34a' }} />
+                                                            </AreaChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
+                                                <div className="prof-card">
+                                                    <div className="sec-title">Stage vs Defect Contribution</div>
+                                                    <div className="chart-wrap" style={{ height: '170px' }}>
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <BarChart data={stageVsDefectTop3} margin={{ bottom: 5 }}>
+                                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0fdf4" />
+                                                                <XAxis dataKey="name" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <YAxis axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
+                                                                <Tooltip />
+                                                                <Legend iconType="circle" wrapperStyle={{ fontSize: '12px', fontWeight: 'bold', paddingTop: '10px' }} />
+                                                                {top3DefectNames.map((name, i) => (
+                                                                    <Bar
+                                                                        key={name}
+                                                                        dataKey={name}
+                                                                        fill={i === 0 ? '#3b82f6' : i === 1 ? '#f59e0b' : '#ef4444'}
+                                                                        radius={[4, 4, 0, 0]}
+                                                                        barSize={20}
+                                                                    />
+                                                                ))}
+                                                            </BarChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="prof-card">

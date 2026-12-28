@@ -1,4 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import '../components/railway-board/common/rbTableTheme.css';
+import useRbHeaderAccents from '../components/railway-board/common/useRbHeaderAccents';
 import CMDashboardPage from './cm/CMDashboardPage';
 
 import reportService from '../services/reportService';
@@ -44,6 +46,7 @@ const monthStartLocal = () => { const d = new Date(); return `${d.getFullYear()}
 //   navRequest       – { tab } or { report } plus a changing `seq`, sent by the host on menu click
 //   onNavStateChange – receives { items, activeTab, activeReport } so the host can draw the menu
 const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavStateChange = null } = {}) => {
+    useRbHeaderAccents();
 
     const roleName = localStorage.getItem('roleName') || '';
     const isRitesAdmin = roleName === 'Rites Admin' || roleName === 'Rites ADMin' || roleName.includes('Rites Admin') || roleName.includes('Rites ADMin');
@@ -218,9 +221,15 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
         _refresh: refreshTick
     }), [selectedProduct, selectedZone, debouncedFromDate, debouncedToDate, refreshTick]);
 
-    const trendParams = React.useMemo(() => ({
-        startDate: debouncedFromDate, endDate: debouncedToDate, product: selectedProduct, _refresh: refreshTick
-    }), [debouncedFromDate, debouncedToDate, selectedProduct, refreshTick]);
+    // The trend always covers the 12 months ending in the To date, so a one-month filter still draws a line
+    const trendParams = React.useMemo(() => {
+        const [y, m] = debouncedToDate.split('-').map(Number);
+        const start = new Date(y, m - 12, 1);
+        return {
+            startDate: `${start.getFullYear()}-${pad2(start.getMonth() + 1)}-01`,
+            endDate: debouncedToDate, product: selectedProduct, _refresh: refreshTick
+        };
+    }, [debouncedToDate, selectedProduct, refreshTick]);
     // Prefetch Level 1 PO Data on mount so it's ready in local storage immediately
     useEffect(() => {
         const cached = localStorage.getItem('cache_level1ReportPoData');
@@ -958,7 +967,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                 </>)}
 
                 {/* MAIN */}
-                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div id="prof-main" className={activeMainCard === 'reports' && activeReport !== 'ic_annexures' ? 'rb-report-area' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* GLOBAL PRODUCT SELECTION - Above everything */}
                     {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' && activeMainCard !== 'passive-login' ? (
                         <div className="sub-tabs rb-glass-bar" style={{ padding: '0 24px', marginTop: '24px', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

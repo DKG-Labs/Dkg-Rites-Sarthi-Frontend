@@ -31,14 +31,9 @@ const SleeperMprReport = ({ mprData = [], loading = false }) => {
         <div className="sleeper-report-container animate-up">
             <div className="sec-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px' }}>
                 <span>PO Wise Monthly Progress Report (Sleeper)</span>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                    <button className="btn-export" style={{ padding: '8px 16px', background: '#1e293b', color: 'white', borderRadius: '8px', border: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: '500' }}>
-                        📥 Export Excel
-                    </button>
-                </div>
             </div>
 
-            <TableFilterBar controls={table} placeholder="Search PO, Rly, manufacturer..." />
+            <TableFilterBar exportName="Sleeper_PO_Wise_Monthly_Progress" controls={table} placeholder="Search PO, Rly, manufacturer..." />
 
             {/* The long list scrolls inside its own box so the sticky header stays at the top of the table */}
             <div className="table-responsive prof-card" style={{ maxHeight: '70vh', overflowY: 'auto', padding: 0 }}>

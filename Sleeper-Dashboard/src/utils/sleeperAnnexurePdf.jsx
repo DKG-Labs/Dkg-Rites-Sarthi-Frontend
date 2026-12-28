@@ -45,22 +45,68 @@ const renderToPdf = async (element, pageSelector, isReady = () => true) => {
         await Promise.all([...host.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; }))));
         await sleep(100);
 
-        const pages = [...host.querySelectorAll(pageSelector)];
-        if (pages.length === 0) throw new Error('Nothing to print');
+        const sheets = [...host.querySelectorAll(pageSelector)];
+        if (sheets.length === 0) throw new Error('Nothing to print');
+        const sheetSet = new Set(sheets);
         let pdf = null;
-        for (const page of pages) {
-            const canvas = await html2canvas(page, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false });
-            const landscape = canvas.width > canvas.height * 1.15;
+        for (const page of sheets) {
+            // Same layout as on screen (the sheet stays in place); html2canvas skips the other sheets and the
+            // rest of the app while it copies the document, so each capture stays small and fast
+            const canvas = await html2canvas(page, {
+                scale: 1.15, useCORS: true, backgroundColor: '#ffffff', logging: false,
+                ignoreElements: (el) => (el.parentNode === document.body && el !== host && el.tagName !== 'HEAD')
+                    || (sheetSet.has(el) && el !== page),
+            });
+            // Orientation from the sheet's width (a long portrait sheet is not landscape)
+            const landscape = page.offsetWidth > 1000;
             const orientation = landscape ? 'l' : 'p';
-            if (!pdf) pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
-            else pdf.addPage('a4', orientation);
+            const m = 6;
+            const newPage = () => {
+                if (!pdf) pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+                else pdf.addPage('a4', orientation);
+            };
+            newPage();
             const pw = pdf.internal.pageSize.getWidth();
             const ph = pdf.internal.pageSize.getHeight();
-            const m = 6;
-            const ratio = Math.min((pw - 2 * m) / canvas.width, (ph - 2 * m) / canvas.height);
-            const w = canvas.width * ratio;
-            const h = canvas.height * ratio;
-            pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', (pw - w) / 2, m, w, h);
+            const fitW = (pw - 2 * m) / canvas.width;              // mm per canvas px at full width
+            const pageCanvasH = (ph - 2 * m) / fitW;                // canvas px that fit on one A4 page
+
+            if (canvas.height <= pageCanvasH * 1.02) {
+                const ratio = Math.min(fitW, (ph - 2 * m) / canvas.height);
+                const w = canvas.width * ratio;
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.72), 'JPEG', (pw - w) / 2, m, w, canvas.height * ratio);
+                continue;
+            }
+
+            // Long sheet: full page width, continued on further A4 pages, breaking only between table rows
+            const pxPerCss = canvas.width / Math.max(1, page.offsetWidth);
+            const top = page.getBoundingClientRect().top;
+            const breaks = [...page.querySelectorAll('tr')]
+                .map((r) => (r.getBoundingClientRect().bottom - top) * pxPerCss)
+                .filter((b) => b > 0)
+                .sort((x, y) => x - y);
+            let start = 0;
+            let first = true;
+            while (start < canvas.height - 1) {
+                let end = Math.min(canvas.height, start + pageCanvasH);
+                if (end < canvas.height) {
+                    let best = -1;
+                    for (const b of breaks) { if (b > start + 60 && b <= end) best = b; }
+                    if (best > 0) end = best;
+                }
+                const sliceH = Math.max(1, Math.round(end - start));
+                const part = document.createElement('canvas');
+                part.width = canvas.width;
+                part.height = sliceH;
+                const ctx = part.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, part.width, part.height);
+                ctx.drawImage(canvas, 0, Math.round(start), canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+                if (!first) newPage();
+                pdf.addImage(part.toDataURL('image/jpeg', 0.72), 'JPEG', m, m, pw - 2 * m, sliceH * fitW);
+                first = false;
+                start = end;
+            }
         }
         return pdf.output('blob');
     } finally {

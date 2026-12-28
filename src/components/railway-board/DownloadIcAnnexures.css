@@ -959,3 +959,11 @@
   .ica-hero-badge { display: none; }
   .ic-annexures-container .ica-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Railway Board annexure viewer: tighter page margins (scoped, IE screens keep their own spacing) */
+.rb-annexure-compact .annexure-page { padding: 8px 10px; }
+.rb-annexure-compact .annexure-nav-breadcrumb { margin-bottom: 8px; }
+.rb-annexure-compact .annexure-layout { padding: 8px 10px; width: 100%; margin: 0 auto 8px; }
+@media print {
+  .rb-annexure-compact .annexure-layout { margin: 0 !important; padding: 0 !important; }
+}

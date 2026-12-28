@@ -161,7 +161,7 @@ const SleeperLwclReport = () => {
                 <div className="lwcl-results fade-in">
                     <div className="prof-card">
                         <h4 className="card-title-sm mb-4">Tracking Closed Loop Lifecycle</h4>
-                        <TableFilterBar controls={table} placeholder="Search stage, date, remarks..." />
+                        <TableFilterBar exportName="Sleeper_Lot_Wise_Closed_Loop" controls={table} placeholder="Search stage, date, remarks..." />
                         <div className="timeline-container">
                             <table className="prof-table sm">
                                 <thead>

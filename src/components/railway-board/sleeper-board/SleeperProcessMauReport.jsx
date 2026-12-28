@@ -106,6 +106,13 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
         const zones = [...new Set(filtered.map(zoneOf))].sort((a, b) => a.localeCompare(b));
         const out = [];
         let serial = 0;
+        // Sorting by a column shows one flat ranked list (zone grouping would hide the sort order)
+        if (table.sort.key && table.sort.key !== 'zonalRailway') {
+            filtered.forEach(r => out.push({ type: 'plant', row: r, srNo: ++serial }));
+            if (filtered.length > 0) out.push({ type: 'grand', row: sumRows(filtered) });
+            return out;
+        }
+        if (table.sort.key === 'zonalRailway' && table.sort.direction === 'desc') zones.reverse();
         zones.forEach(zone => {
             const rows = filtered
                 .filter(r => zoneOf(r) === zone);
@@ -115,7 +122,7 @@ const SleeperProcessMauReport = ({ fromDate, toDate, onData }) => {
         });
         if (filtered.length > 0) out.push({ type: 'grand', row: sumRows(filtered) });
         return out;
-    }, [table.rows, table.sort.key]);
+    }, [table.rows, table.sort.key, table.sort.direction]);
 
     const downloadExcel = async () => {
         const workbook = new ExcelJS.Workbook();

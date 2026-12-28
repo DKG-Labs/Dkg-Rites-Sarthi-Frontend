@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import './SleeperSummary.css';
 import { API_ENDPOINTS, getAuthHeaders, handleResponse } from '../../../services/apiConfig';
 import { extractVendorName, downloadCrisPoDocument } from '../../../utils/helpers';
-import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
+import { useTableControls, TableFilterBar, SortTh, WithSort } from '../common/TableControls';
 
 const vendorNameOf = (po) => extractVendorName(po.vendor || '');
 
@@ -176,7 +176,7 @@ const SleeperLifecycle = ({ refreshTick }) => {
                 <div className="sec-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>Sleeper PO Lifecycle Tracking</span>
                 </div>
-                <TableFilterBar controls={table} placeholder="Search PO, Vendor, Rly..." />
+                <TableFilterBar exportName="Sleeper_PO_Lifecycle" controls={table} placeholder="Search PO, Vendor, Rly..." />
 
                 <div className="table-responsive">
                     <table className="prof-table">
@@ -236,26 +236,27 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                             <td colSpan="9">
                                                 <div className="nested-table-wrapper Level-2-wrapper animate-up">
                                                     <div className="level-label">Level 2: PO Serial Details</div>
-                                                    <table className="data-table nested-table level-2-table">
+                                                    <WithSort rows={level2Data[po.poNo]}>{(t2) => (
+<table className="data-table nested-table level-2-table">
                                                         <thead>
                                                             <tr>
                                                                 <th style={{ width: '40px' }}></th>
                                                                 <th>S.NO.</th>
-                                                                <th>RLY PO SR.NO.</th>
-                                                                <th>SLEEPER TYPE</th>
-                                                                <th>CONSIGNEE</th>
-                                                                <th>DP DATE / EXT DP DATE</th>
-                                                                <th className="text-right">QTY (WITH UOM)</th>
-                                                                <th className="text-right">BAL</th>
-                                                                <th className="text-right">ICs</th>
-                                                                <th>LAST IC</th>
-                                                                <th className="text-right">PROC. REJ %</th>
-                                                                <th className="text-right">FINAL REJ %</th>
-                                                                <th className="text-right">TOTAL REJ %</th>
+                                                                <SortTh controls={t2} sortKey="poSrNo">RLY PO SR.NO.</SortTh>
+                                                                <SortTh controls={t2} sortKey="type">SLEEPER TYPE</SortTh>
+                                                                <SortTh controls={t2} sortKey="consignee">CONSIGNEE</SortTh>
+                                                                <SortTh controls={t2} sortKey="dp">DP DATE / EXT DP DATE</SortTh>
+                                                                <SortTh controls={t2} sortKey="qty" className="text-right">QTY (WITH UOM)</SortTh>
+                                                                <SortTh controls={t2} sortKey="bal" className="text-right">BAL</SortTh>
+                                                                <SortTh controls={t2} sortKey="ics" className="text-right">ICs</SortTh>
+                                                                <SortTh controls={t2} sortKey="lastIc">LAST IC</SortTh>
+                                                                <SortTh controls={t2} sortKey="procRej" className="text-right">PROC. REJ %</SortTh>
+                                                                <SortTh controls={t2} sortKey="finalRej" className="text-right">FINAL REJ %</SortTh>
+                                                                <SortTh controls={t2} sortKey="totalRej" className="text-right">TOTAL REJ %</SortTh>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
-                                                            {(level2Data[po.poNo] || []).map((sr, idx) => (
+                                                            {t2.rows.map((sr, idx) => (
                                                                 <React.Fragment key={sr.id}>
                                                                     <tr className={expandedSr === sr.id ? 'expanded-row-parent' : ''}>
                                                                         <td className="text-center">
@@ -281,23 +282,24 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                             <td colSpan="13">
                                                                                 <div className="nested-table-wrapper level-3 animate-up">
                                                                                     <div className="level-label">Level 3: Inspection Calls</div>
-                                                                                    <table className="data-table nested-table level-3-table">
+                                                                                    <WithSort rows={level3Data[`${po.poNo}-${sr.poSrNo}`]}>{(t3) => (
+<table className="data-table nested-table level-3-table">
                                                                                         <thead>
                                                                                             <tr>
                                                                                                 <th style={{ width: '40px' }}></th>
                                                                                                 <th>S.NO.</th>
-                                                                                                <th>INSPECTION CALL NO.</th>
-                                                                                                <th>DES. DATE</th>
-                                                                                                <th className="text-right">OFFERED</th>
-                                                                                                <th className="text-right">ACCEPTED</th>
-                                                                                                <th className="text-right">BALANCE</th>
-                                                                                                <th className="text-right">REJECTED</th>
-                                                                                                <th className="text-right">% REJECTION</th>
-                                                                                                <th>IC NO.</th>
+                                                                                                <SortTh controls={t3} sortKey="callNo">INSPECTION CALL NO.</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="desDate">DES. DATE</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="offered" className="text-right">OFFERED</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="accepted" className="text-right">ACCEPTED</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="balance" className="text-right">BALANCE</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="rejected" className="text-right">REJECTED</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="rejPct" className="text-right">% REJECTION</SortTh>
+                                                                                                <SortTh controls={t3} sortKey="icNo">IC NO.</SortTh>
                                                                                             </tr>
                                                                                         </thead>
                                                                                         <tbody>
-                                                                            {(level3Data[`${po.poNo}-${sr.poSrNo}`] || []).map((call, cidx) => (
+                                                                            {t3.rows.map((call, cidx) => (
                                                                                                 <React.Fragment key={call.id}>
                                                                                                     <tr className={expandedCall === call.id ? 'expanded-row-parent' : ''}>
                                                                                                         <td className="text-center">
@@ -320,21 +322,22 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                                                             <td colSpan="10">
                                                                                                                 <div className="nested-table-wrapper level-4 animate-up" style={{ borderLeftColor: '#64748b' }}>
                                                                                                                     <div className="level-label">Level 4: Batch Analysis</div>
-                                                                                                                    <table className="data-table nested-table level-4-table">
+                                                                                                                    <WithSort rows={level4Data[call.callNo]}>{(t4) => (
+<table className="data-table nested-table level-4-table">
                                                                                                                         <thead>
                                                                                                                             <tr>
                                                                                                                                 <th style={{ width: '40px' }}></th>
                                                                                                                                 <th>S.NO.</th>
-                                                                                                                                <th>BATCH NO.</th>
-                                                                                                                                <th>DATE OF CASTING</th>
-                                                                                                                                <th className="text-right">MFD</th>
-                                                                                                                                <th className="text-right">MFD (TYPE)</th>
-                                                                                                                                <th className="text-right">REJECTED</th>
-                                                                                                                                <th className="text-right">PASSED</th>
+                                                                                                                                <SortTh controls={t4} sortKey="batchNo">BATCH NO.</SortTh>
+                                                                                                                                <SortTh controls={t4} sortKey="dateCasting">DATE OF CASTING</SortTh>
+                                                                                                                                <SortTh controls={t4} sortKey="mfd" className="text-right">MFD</SortTh>
+                                                                                                                                <SortTh controls={t4} sortKey="mfdType" className="text-right">MFD (TYPE)</SortTh>
+                                                                                                                                <SortTh controls={t4} sortKey="rejected" className="text-right">REJECTED</SortTh>
+                                                                                                                                <SortTh controls={t4} sortKey="passed" className="text-right">PASSED</SortTh>
                                                                                                                             </tr>
                                                                                                                         </thead>
                                                                                                                         <tbody>
-                                                                                                                            {(level4Data[call.callNo] || []).map((batch, bidx) => (
+                                                                                                                            {t4.rows.map((batch, bidx) => (
                                                                                                                                 <React.Fragment key={batch.id}>
                                                                                                                                     <tr className={expandedBatch === batch.id ? 'expanded-row-parent' : ''}>
                                                                                                                                         <td className="text-center">
@@ -355,22 +358,23 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                                                                                             <td colSpan="8">
                                                                                                                                                 <div className="nested-table-wrapper level-5 animate-up" style={{ borderLeft: '5px solid #1e293b', background: '#f8fafc' }}>
                                                                                                                                                     <div className="level-label" style={{ color: '#1e293b' }}>Level 5: Batch Checking Details</div>
-                                                                                                                                                    <table className="data-table nested-table level-5-table">
+                                                                                                                                                    <WithSort rows={level5Data[`${batch.id}-${batch.batchNo}`]}>{(t5) => (
+<table className="data-table nested-table level-5-table">
                                                                                                                                                         <thead>
                                                                                                                                                             <tr style={{ background: '#1e293b' }}>
                                                                                                                                                                 <th style={{ background: '#1e293b', color: '#fff' }}>S.NO.</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>DATE & SHIFT</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>STEAM CUBE STR.</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>REJ. DEMOULDING</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>REJ. VISUAL</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>REJ. CRITICAL</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>REJ. NON-CRIT</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>WATER CUBE STR.</th>
-                                                                                                                                                                <th style={{ background: '#1e293b', color: '#fff' }}>M.R.</th>
+                                                                                                                                                                <SortTh controls={t5} sortKey="dateShift" style={{ background: '#1e293b', color: '#fff' }}>DATE & SHIFT</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="steam" style={{ background: '#1e293b', color: '#fff' }}>STEAM CUBE STR.</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="rejDem" style={{ background: '#1e293b', color: '#fff' }}>REJ. DEMOULDING</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="rejVis" style={{ background: '#1e293b', color: '#fff' }}>REJ. VISUAL</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="rejCrit" style={{ background: '#1e293b', color: '#fff' }}>REJ. CRITICAL</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="rejNonCrit" style={{ background: '#1e293b', color: '#fff' }}>REJ. NON-CRIT</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="water" style={{ background: '#1e293b', color: '#fff' }}>WATER CUBE STR.</SortTh>
+                                                                                                                                                                <SortTh controls={t5} sortKey="mr" style={{ background: '#1e293b', color: '#fff' }}>M.R.</SortTh>
                                                                                                                                                             </tr>
                                                                                                                                                         </thead>
                                                                                                                                                         <tbody>
-                                                                                                                                                            {(level5Data[`${batch.id}-${batch.batchNo}`] || []).map((chk, chidx) => (
+                                                                                                                                                            {t5.rows.map((chk, chidx) => (
                                                                                                                                                                 <tr key={chk.id} className={chidx % 2 === 0 ? 'row-odd' : 'row-even'}>
                                                                                                                                                                     <td>{chidx + 1}</td>
                                                                                                                                                                     <td className="font-bold">{chk.dateShift}</td>
@@ -385,6 +389,7 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                                                                                                             ))}
                                                                                                                                                         </tbody>
                                                                                                                                                     </table>
+)}</WithSort>
                                                                                                                                                 </div>
                                                                                                                                             </td>
                                                                                                                                         </tr>
@@ -393,6 +398,7 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                                                                             ))}
                                                                                                                         </tbody>
                                                                                                                     </table>
+)}</WithSort>
                                                                                                                 </div>
                                                                                                             </td>
                                                                                                         </tr>
@@ -401,6 +407,7 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                                                             ))}
                                                                                         </tbody>
                                                                                     </table>
+)}</WithSort>
                                                                                 </div>
                                                                             </td>
                                                                         </tr>
@@ -409,6 +416,7 @@ const SleeperLifecycle = ({ refreshTick }) => {
                                                             ))}
                                                         </tbody>
                                                     </table>
+)}</WithSort>
                                                 </div>
                                             </td>
                                         </tr>

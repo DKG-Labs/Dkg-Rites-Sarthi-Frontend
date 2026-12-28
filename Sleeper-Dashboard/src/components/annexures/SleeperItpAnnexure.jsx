@@ -14,7 +14,7 @@ const isTurnoutCall = (call) => {
 
 const SERIF = '"Times New Roman", Times, serif';
 const SANS = 'Arial, Helvetica, sans-serif';
-const RED = '#e00000';
+const RED = '#000';
 const BLUE = '#0b3fd6';
 const B = '1px solid #000';
 const td = { border: B, padding: '3px 5px', verticalAlign: 'top', fontFamily: SERIF, fontSize: '12.5px', color: '#000', lineHeight: 1.3 };
@@ -88,7 +88,7 @@ const observed = (annexure) => {
 
 const Live = ({ children }) => (children ? <div style={{ marginTop: 4, color: '#000', fontWeight: 700 }}>{children}</div> : null);
 
-const PageHeader = ({ page, total }) => (
+const PageHeader = ({ page, total, turnout }) => (
     <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 14 }}>
         <tbody>
             <tr>
@@ -103,8 +103,7 @@ const PageHeader = ({ page, total }) => (
                     <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 14 }}>निरीक्षण एवं जाँच योजना</div>
                     <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: 18, textDecoration: 'underline' }}>INSPECTION &amp; TEST PLAN</div>
                     <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14 }}>PRESTRESSED CONCRETE SLEEPER</div>
-                    <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14 }}>TO IRS T-39/2021/ T-45/2021</div>
-                    <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14, color: RED }}>(to be as per Call Raised/PO)</div>
+                    <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: 14 }}>TO IRS {turnout ? 'T-45/2021' : 'T-39/2021'}</div>
                 </td>
                 <td style={{ border: B, padding: '4px 6px', verticalAlign: 'top', fontFamily: SANS, fontSize: 12, fontWeight: 700, lineHeight: 1.45 }}>
                     <div>दस्तावेज संख्या DOC. NO: QA/ER/GEN-51</div>
@@ -183,9 +182,9 @@ const ItpTableHead = () => (
         </thead>
     </>
 );
-const ItpPage = ({ n, children }) => (
-    <div className="sleeper-itp-sheet" style={{ background: '#fff', padding: '18px 22px', color: '#000', marginBottom: 16, border: '1px solid #e2e8f0', breakAfter: 'page' }}>
-        <PageHeader page={n} total={ITP_PAGES} />
+const ItpPage = ({ n, turnout, children }) => (
+    <div className="sleeper-itp-sheet" style={{ background: '#fff', padding: '18px 22px', color: '#000', marginBottom: 32, border: '1px solid #e2e8f0', breakAfter: 'page' }}>
+        <PageHeader page={n} total={ITP_PAGES} turnout={turnout} />
         {children}
     </div>
 );
@@ -198,7 +197,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
 
     return (
         <div className="sleeper-itp-doc">
-            <ItpPage n={1}>
+            <ItpPage turnout={turnout} n={1}>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', fontFamily: SERIF, fontSize: 15, margin: '0 0 6px 70px' }}>
                 <div>CASE NO. <Red>{val(call?.caseNo)}</Red> &nbsp;CALL NO. <Red>{val(call?.callNo, call?.call_no, call?.requestId)}</Red></div>
@@ -260,7 +259,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
                 </tbody>
             </table>
             </ItpPage>
-            <ItpPage n={2}>
+            <ItpPage turnout={turnout} n={2}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <ItpTableHead />
                 <tbody>
@@ -308,7 +307,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
                 </tbody>
             </table>
             </ItpPage>
-            <ItpPage n={3}>
+            <ItpPage turnout={turnout} n={3}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <ItpTableHead />
                 <tbody>
@@ -337,7 +336,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
                 </tbody>
             </table>
             </ItpPage>
-            <ItpPage n={4}>
+            <ItpPage turnout={turnout} n={4}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <ItpTableHead />
                 <tbody>
@@ -377,7 +376,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
                 </tbody>
             </table>
             </ItpPage>
-            <ItpPage n={5}>
+            <ItpPage turnout={turnout} n={5}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <ItpTableHead />
                 <tbody>
@@ -407,7 +406,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
             </table>
             </ItpPage>
 
-            <ItpPage n={6}>
+            <ItpPage turnout={turnout} n={6}>
             <div style={{ textAlign: 'right', fontFamily: SERIF, fontSize: 15, margin: '22px 10px 6px' }}>
                 <div style={{ fontFamily: SANS }}>निरीक्षण अभियंता का नाम और हस्ताक्षर</div>
                 <div>Name &amp; signature of IE</div>
@@ -424,7 +423,7 @@ const SleeperItpAnnexure = ({ call, annexure }) => {
 
             </ItpPage>
 
-            <ItpPage n={7}>
+            <ItpPage turnout={turnout} n={7}>
             <div style={{ fontFamily: SANS, fontSize: 12, lineHeight: 1.4, marginTop: 14 }}>
                 <div style={{ fontWeight: 700, textDecoration: 'underline', fontSize: 13, marginBottom: 4 }}>जरूरी Important:</div>
                 {IMPORTANT.map(([hi, en], i) => (

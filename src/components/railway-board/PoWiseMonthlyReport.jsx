@@ -169,9 +169,14 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
             groups[zone].push(item);
         });
 
+        // Sorting by a data column: one ranked list (each row keeps its own zone cell, no zone subtotals)
+        const flat = table.sort.key && table.sort.key !== 'zonalRailway';
+        const entries = flat
+            ? filtered.map(item => [item.zonalRailway || 'Unknown', [item]])
+            : Object.entries(groups).sort((x, y) => (table.sort.key === 'zonalRailway' && table.sort.direction === 'desc' ? -1 : 1) * x[0].localeCompare(y[0]));
         // Convert to array and compute subtotals
         let sNo = 0;
-        return Object.entries(groups).map(([zone, vendors]) => {
+        return entries.map(([zone, vendors]) => {
             sNo++;
             const subTotal = {
                 totalPoQuantity: vendors.reduce((sum, v) => sum + (v.poQty || 0), 0),
@@ -214,9 +219,10 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                 zonalRailway: zone,
                 vendors,
                 subTotal,
+                flat,
             };
         });
-    }, [table.rows, selectedZone]);
+    }, [table.rows, table.sort.key, table.sort.direction, selectedZone]);
 
     // Format PO Date
     const formatPoDate = (dateStr) => {
@@ -469,53 +475,53 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                                 <th rowSpan="3" className="sticky-col col-sno">S.No.</th>
                                 <SortTh controls={table} sortKey="zonalRailway" rowSpan="3" className="sticky-col col-railway">Zonal Railway</SortTh>
                                 <SortTh controls={table} sortKey="vendor" rowSpan="3" className="sticky-col col-vendor">Vendor</SortTh>
-                                <th rowSpan="3" className="col-type">Type of ERCs<br/>(eg. ERC MK-V)</th>
+                                <SortTh controls={table} sortKey="ercType" rowSpan="3" className="col-type">Type of ERCs<br/>(eg. ERC MK-V)</SortTh>
                                 <SortTh controls={table} sortKey="poNumber" rowSpan="3">P.O. No. & Date</SortTh>
-                                <th rowSpan="3" style={{ minWidth: '180px' }}>Specification (T-31-2025- Sixth Revision/ T-31-2021) Mention the specification</th>
+                                <SortTh controls={table} sortKey="specification" rowSpan="3" style={{ minWidth: '180px' }}>Specification (T-31-2025- Sixth Revision/ T-31-2021) Mention the specification</SortTh>
                                 <SortTh controls={table} sortKey="poQty" rowSpan="3" style={{ minWidth: '130px' }}>Total P.O. Quantity for Process Inspection</SortTh>
-                                <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity Inspected in Process inspection</th>
-                                <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity Accepted in Process inspection</th>
-                                <th rowSpan="3" style={{ minWidth: '130px' }}>Quantity offered for final inspection</th>
+                                <SortTh controls={table} sortKey="processInspectedQty" rowSpan="3" style={{ minWidth: '130px' }}>Quantity Inspected in Process inspection</SortTh>
+                                <SortTh controls={table} sortKey="processAcceptedQty" rowSpan="3" style={{ minWidth: '130px' }}>Quantity Accepted in Process inspection</SortTh>
+                                <SortTh controls={table} sortKey="offeredForFinalInspectionQty" rowSpan="3" style={{ minWidth: '130px' }}>Quantity offered for final inspection</SortTh>
                                 <SortTh controls={table} sortKey="noOfIcIssued" rowSpan="3" style={{ minWidth: '110px' }}>No. of IC Issued for this PO</SortTh>
                                 <SortTh controls={table} sortKey="finalAcceptedQty" rowSpan="3" style={{ minWidth: '140px' }}>IC Issued Qty. (Accepted in Final inspection)</SortTh>
-                                <th rowSpan="3" style={{ minWidth: '130px' }}>Last Date of IC Issued for final inspection</th>
+                                <SortTh controls={table} sortKey="lastIcIssuedDate" rowSpan="3" style={{ minWidth: '130px' }}>Last Date of IC Issued for final inspection</SortTh>
                                 <th colSpan="24" className="rejection-main-header">No. of ERC rejected & reasons for rejection</th>
-                                <th rowSpan="3">Remarks, if any</th>
-                                <th rowSpan="3">%age rejection</th>
+                                <SortTh controls={table} sortKey="remarks" rowSpan="3">Remarks, if any</SortTh>
+                                <SortTh controls={table} sortKey="rejectionPercentage" rowSpan="3">%age rejection</SortTh>
                             </tr>
                             <tr>
-                                <th rowSpan="2">Total Nos.</th>
+                                <SortTh controls={table} sortKey="totalRejectedNos" rowSpan="2">Total Nos.</SortTh>
                                 <th colSpan="6" className="rm-check-header">Raw material check</th>
                                 <th colSpan="8" className="process-header">Processs</th>
                                 <th colSpan="9" className="acceptance-header">Acceptance (Final)</th>
                             </tr>
                             <tr>
                                 {/* Raw Material Check */}
-                                <th>Chemical composition</th>
-                                <th>Diameter of bar</th>
-                                <th>Grain size</th>
-                                <th>Inclusion rating</th>
-                                <th>Depth of decarb.</th>
-                                <th>Hardness</th>
+                                <SortTh controls={table} sortKey="chemicalCompositionRej">Chemical composition</SortTh>
+                                <SortTh controls={table} sortKey="diameterBarRej">Diameter of bar</SortTh>
+                                <SortTh controls={table} sortKey="grainSizeRej">Grain size</SortTh>
+                                <SortTh controls={table} sortKey="inclusionRatingRej">Inclusion rating</SortTh>
+                                <SortTh controls={table} sortKey="depthOfDecarbRej">Depth of decarb.</SortTh>
+                                <SortTh controls={table} sortKey="hardnessRawRej">Hardness</SortTh>
                                 {/* Process */}
-                                <th>Shearing</th>
-                                <th>MPI</th>
-                                <th>Turning</th>
-                                <th>Forging</th>
-                                <th>Quenching</th>
-                                <th>Tempering</th>
-                                <th>Dimension (finished ERC)</th>
-                                <th>Hardness</th>
+                                <SortTh controls={table} sortKey="shearingRej">Shearing</SortTh>
+                                <SortTh controls={table} sortKey="mpiRej">MPI</SortTh>
+                                <SortTh controls={table} sortKey="turningRej">Turning</SortTh>
+                                <SortTh controls={table} sortKey="forgingRej">Forging</SortTh>
+                                <SortTh controls={table} sortKey="quenchingRej">Quenching</SortTh>
+                                <SortTh controls={table} sortKey="temperingRej">Tempering</SortTh>
+                                <SortTh controls={table} sortKey="dimensionFinishedErcRej">Dimension (finished ERC)</SortTh>
+                                <SortTh controls={table} sortKey="hardnessProcessRej">Hardness</SortTh>
                                 {/* Final Acceptance */}
-                                <th>Depth of Decarburization</th>
-                                <th>Dimension tolerance</th>
-                                <th>Application & Deflection test</th>
-                                <th>Toe Load test</th>
-                                <th>Weight</th>
-                                <th>Visual test</th>
-                                <th>Micro Structure</th>
-                                <th>Freedom from defects</th>
-                                <th>Other rejections</th>
+                                <SortTh controls={table} sortKey="depthOfDecarburizationRej">Depth of Decarburization</SortTh>
+                                <SortTh controls={table} sortKey="dimensionToleranceRej">Dimension tolerance</SortTh>
+                                <SortTh controls={table} sortKey="applicationAndDeflectionTestRej">Application & Deflection test</SortTh>
+                                <SortTh controls={table} sortKey="toeLoadTestRej">Toe Load test</SortTh>
+                                <SortTh controls={table} sortKey="weightRej">Weight</SortTh>
+                                <SortTh controls={table} sortKey="visualTestRej">Visual test</SortTh>
+                                <SortTh controls={table} sortKey="microStructureRej">Micro Structure</SortTh>
+                                <SortTh controls={table} sortKey="freedomFromDefectsRej">Freedom from defects</SortTh>
+                                <SortTh controls={table} sortKey="otherRejections">Other rejections</SortTh>
                             </tr>
                         </thead>
                         <tbody>
@@ -524,12 +530,12 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                                     {zone.vendors.map((vendor, vIdx) => (
                                         <tr key={`${zIdx}-${vIdx}`} className={vIdx % 2 === 0 ? 'row-even' : 'row-odd'}>
                                             {vIdx === 0 && (
-                                                <td rowSpan={zone.vendors.length + 1} className={`text-center font-bold sticky-col col-sno ${zone.sNo % 2 === 0 ? 'zone-dark' : 'zone-light'}`}>
+                                                <td rowSpan={zone.vendors.length + (zone.flat ? 0 : 1)} className={`text-center font-bold sticky-col col-sno ${zone.sNo % 2 === 0 ? 'zone-dark' : 'zone-light'}`}>
                                                     {zone.sNo}
                                                 </td>
                                             )}
                                             {vIdx === 0 && (
-                                                <td rowSpan={zone.vendors.length + 1} className={`text-center font-bold sticky-col col-railway ${zone.sNo % 2 === 0 ? 'zone-dark' : 'zone-light'}`}>
+                                                <td rowSpan={zone.vendors.length + (zone.flat ? 0 : 1)} className={`text-center font-bold sticky-col col-railway ${zone.sNo % 2 === 0 ? 'zone-dark' : 'zone-light'}`}>
                                                     {zone.zonalRailway}
                                                 </td>
                                             )}
@@ -583,7 +589,7 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                                             </td>
                                         </tr>
                                     ))}
-                                    <tr className="subtotal-row">
+                                    {!zone.flat && <tr className="subtotal-row">
                                         <td colSpan="4" className="text-right font-bold sticky-col" style={{ left: 150, zIndex: 10 }}>Sub Total</td>
                                         <td className="text-right font-bold">{zone.subTotal.totalPoQuantity ? zone.subTotal.totalPoQuantity.toLocaleString() : ''}</td>
                                         <td className="text-right font-bold">{zone.subTotal.processInspectedQty ? zone.subTotal.processInspectedQty.toLocaleString() : ''}</td>
@@ -621,7 +627,7 @@ const PoWiseMonthlyReport = ({ fromDate, toDate, selectedZone, onZonesUpdate }) 
                                         <td className="text-right font-bold">{fmt(zone.subTotal.otherRejections)}</td>
                                         <td></td> {/* Remarks subtotal empty */}
                                         <td className="text-right font-bold">{zone.subTotal.percentage}</td>
-                                    </tr>
+                                    </tr>}
                                 </React.Fragment>
                             ))}
                             {/* Grand Total */}

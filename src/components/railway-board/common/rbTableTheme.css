@@ -113,3 +113,8 @@ table thead tr th[data-rb-accent="orange"] { background: linear-gradient(180deg,
 .rb-report-area table tbody td > span:not([class]) {
     font-size: inherit !important;
 }
+
+/* One Zone filter per screen: when the top filter bar has Zone, the table bar does not repeat it */
+.rb-has-top-zone .rb-table-zone {
+    display: none !important;
+}

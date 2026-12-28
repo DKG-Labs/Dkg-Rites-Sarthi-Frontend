@@ -667,6 +667,9 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
     // Sidebar items for non-Rites-Admin roles (Railway Board, Zonal Railway, SBU Head "RB View").
     // `children` = Reports submenu: entries with `report` open a report, entries with `tab` switch tab.
     // Uniform report order for all products: Progress → Inspection → Quality → RM → People/Docs
+    // The top filter bar (dates + Zone) is shown on these screens; tables under it then drop their own Zone filter
+    const showTopFilters = activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad');
+
     const reportMenu = [
         { report: 'mpr', label: 'PO Wise Monthly Progress Report' },
         { report: 'mau', label: 'Monthly Analysis of Units - Final Inspection' },
@@ -967,7 +970,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                 </>)}
 
                 {/* MAIN */}
-                <div id="prof-main" className={activeMainCard === 'reports' && activeReport !== 'ic_annexures' ? 'rb-report-area' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div id="prof-main" className={[activeMainCard === 'reports' && activeReport !== 'ic_annexures' ? 'rb-report-area' : '', showTopFilters ? 'rb-has-top-zone' : ''].join(' ').trim() || undefined} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* GLOBAL PRODUCT SELECTION - Above everything */}
                     {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' && activeMainCard !== 'passive-login' ? (
                         <div className="sub-tabs rb-glass-bar" style={{ padding: '0 24px', marginTop: '24px', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1064,7 +1067,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                     )}
 
                     {/* TOPBAR / FILTERS - Hidden on Dashboard (summary), Quality, Lifecycle, Feedback, Scada Monitor, SQC tabs, and ERC/Sleeper SWP Reports, and Lot Wise Closed Loop Reports, and IC Annexures */}
-                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
+                    {showTopFilters && (
                         <div id="prof-topbar" className="rbf-bar">
                             <div className="rbf-field">
                                 <label htmlFor="rbf-from"><i className="fa-regular fa-calendar"></i>From</label>

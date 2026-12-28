@@ -1648,11 +1648,7 @@ const ProfessionalCardSection = ({
                                                     <div className="sec-title">Monthly Rejection Trend</div>
                                                     <div className="chart-wrap" style={{ height: '170px' }}>
                                                         <ResponsiveContainer width="100%" height="100%">
-                                                            <AreaChart data={monthlyRejectionTrendData?.length ? monthlyRejectionTrendData : [
-                                                                { name: 'Apr', value: 1.4 }, { name: 'May', value: 1.2 },
-                                                                { name: 'Jun', value: 1.6 }, { name: 'Jul', value: 1.3 },
-                                                                { name: 'Aug', value: 1.1 }, { name: 'Sep', value: 0.9 }
-                                                            ]}>
+                                                            <AreaChart data={monthlyRejectionTrendData}>
                                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0fdf4" />
                                                                 <XAxis dataKey="name" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
                                                                 <YAxis axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />

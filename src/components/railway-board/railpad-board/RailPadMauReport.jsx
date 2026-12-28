@@ -89,7 +89,7 @@ const RailPadMauReport = ({ mauData = [], loading = false }) => {
                 </div>
             </div>
 
-            <TableFilterBar controls={table} placeholder="Search Plant / RIO..." style={{ marginTop: '12px' }} />
+            <TableFilterBar exportName="RailPad_MAU_Final_Inspection" controls={table} placeholder="Search Plant / RIO..." style={{ marginTop: '12px' }} />
 
             {/* KPI cards */}
             <div className="mau-kpis">

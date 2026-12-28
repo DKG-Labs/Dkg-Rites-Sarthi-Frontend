@@ -300,23 +300,25 @@ const WaterPage = ({ t, i, n, mor, mr, ieName }) => {
         return [...list, null, null, null].slice(0, 3);
     };
     const s1 = sample('S1'); const s2 = sample('S2');
-    const small = { ...sans, fontSize: 10, textAlign: 'left' };
+    const small = { ...sans, fontSize: 10, textAlign: 'center', fontWeight: 700, background: '#f1f5f9', verticalAlign: 'middle', padding: '4px 5px' };
+    const head = { ...sans, fontSize: 11, textAlign: 'center', fontWeight: 700, background: '#f1f5f9', verticalAlign: 'middle', padding: '4px 5px' };
+    const section = { fontFamily: SANS, fontSize: 13, fontWeight: 700, letterSpacing: 0.3, lineHeight: 1.4, display: 'block', margin: '18px 0 6px', paddingBottom: 3, borderBottom: '2px solid #000' };
     const sbt = [...mr, null, null, null].slice(0, Math.max(3, mr.length));
     const beams = [...mor, null, null].slice(0, Math.max(2, mor.length));
     const det = (x) => (x?.details || [])[0] || {};
     return (
         <AnnexureSheet page={17} landscape ieName={ieName} sign>
             {t && n > 1 && <RecordTag>Record {i + 1} of {n} · Batch {t.batch_number}</RecordTag>}
-            <div style={{ fontFamily: SANS, fontSize: 14 }}>WATER CUBE STRENGTH (WATER CURING){t ? <span style={{ fontSize: 11, marginLeft: 16 }}>Batch {t.batch_number} · Cast {fmtDate(t.casting_date)} · fck {t.fck_target ?? '-'}</span> : null}</div>
+            <div style={{ ...section, marginTop: 6 }}>WATER CUBE STRENGTH (WATER CURING){t ? <span style={{ fontSize: 11, fontWeight: 400, marginLeft: 16 }}>Batch {t.batch_number} · Cast {fmtDate(t.casting_date)} · fck {t.fck_target ?? '-'}</span> : null}</div>
             <T style={{ margin: 0 }}>
-                <tr style={{ verticalAlign: 'top' }}>
-                    <Th style={small}>Sample No</Th><Th style={small}><br /><br />Cube No.</Th><Th style={small}><br /><br />Date of<br />Testing</Th><Th style={small}><br /><br />Time<br />(in Hrs.)</Th>
-                    <Th style={small}><br /><br />Age<br />(in days)</Th><Th style={small}><br /><br />Weight<br />(in Kgs)</Th><Th style={small}><br /><br />Load<br />(in KN)</Th><Th style={small}>Strength<br />(N/mm²)</Th>
-                    <Th style={small}><br /><br />Test Result (Average<br />of the strength of Three<br />Cubes (N/mm²)</Th>
+                <tr>
+                    <Th style={small}>Sample No</Th><Th style={small}>Cube No.</Th><Th style={small}>Date of<br />Testing</Th><Th style={small}>Time<br />(in Hrs.)</Th>
+                    <Th style={small}>Age<br />(in days)</Th><Th style={small}>Weight<br />(in Kgs)</Th><Th style={small}>Load<br />(in KN)</Th><Th style={small}>Strength<br />(N/mm²)</Th>
+                    <Th style={small}>Test Result (Average<br />of the strength of Three<br />Cubes (N/mm²)</Th>
                     <Th style={small}>Mean of two test results of<br />two samples X &gt; fck<br />(N/mm²)<br />X = (S1+S2)/2</Th>
                     <Th style={small}>Minimum of two test<br />results of two samples<br />Y &gt; (fck -5) &nbsp;N/mm²</Th>
                     <Th style={{ ...small, padding: 0 }}>
-                        <div style={{ padding: '2px 4px' }}>X ≥ (fck + 3)<br /><br />Y ≥ (fck -3)<br />then Test 1 Sleeper</div>
+                        <div style={{ padding: '2px 4px' }}>X ≥ (fck + 3)Y ≥ (fck -3)<br />then Test 1 Sleeper</div>
                         <div style={{ borderTop: '1px solid #000', padding: '2px 4px' }}>(fck-3)&gt;Y&gt;(fck-5) then<br />Test 2 Sleepers</div>
                         <div style={{ borderTop: '1px solid #000', padding: '2px 4px' }}>X&lt;fck &amp;/OR Y&lt; (fck-5)<br />Rejected</div>
                     </Th>
@@ -337,9 +339,9 @@ const WaterPage = ({ t, i, n, mor, mr, ieName }) => {
                 )))}
             </T>
 
-            <div style={{ fontSize: 14, marginTop: 14 }}>FLEXURAL STRENGTH</div>
+            <div style={section}>FLEXURAL STRENGTH</div>
             <T style={{ margin: 0 }}>
-                <tr>{['Beam No.', 'Date of Testing', 'Age ( in days )', 'Load ( in KN )', <>Strength ( in N/mm<sup>2</sup> )</>, 'Remarks'].map((h, k) => <Th key={k} style={{ ...sans, textAlign: 'left' }}>{h}</Th>)}</tr>
+                <tr>{['Beam No.', 'Date of Testing', 'Age ( in days )', 'Load ( in KN )', <>Strength ( in N/mm<sup>2</sup> )</>, 'Remarks'].map((h, k) => <Th key={k} style={head}>{h}</Th>)}</tr>
                 {beams.map((b, k) => (
                     <tr key={k}>
                         <Td style={sans}>{b?.sample_identification_number}</Td><Td style={sans}>{b ? fmtDate(b.testing_date) : ''}</Td><Td style={sans}>{' '}</Td>
@@ -348,15 +350,15 @@ const WaterPage = ({ t, i, n, mor, mr, ieName }) => {
                 ))}
             </T>
 
-            <div style={{ fontSize: 14, marginTop: 14 }}>STATIC BENDING TEST</div>
-            <T style={{ margin: 0, width: '72%' }}>
+            <div style={section}>STATIC BENDING TEST</div>
+            <T style={{ margin: 0 }}>
                 <tr>
-                    <Th rowSpan={3} style={{ ...sans, textAlign: 'left' }}>Sleeper No.</Th><Th rowSpan={3} style={{ ...sans, textAlign: 'left' }}>Date of Testing</Th>
-                    <Th colSpan={2} style={{ ...sans, textAlign: 'left' }}>CENTRE</Th><Th colSpan={2} style={{ ...sans, textAlign: 'left' }}>MR</Th><Th colSpan={2} style={{ ...sans, textAlign: 'left' }}>MF</Th>
-                    <Th rowSpan={3} style={{ ...sans, textAlign: 'left', verticalAlign: 'top' }}>Remarks</Th>
+                    <Th rowSpan={3} style={head}>Sleeper No.</Th><Th rowSpan={3} style={head}>Date of Testing</Th>
+                    <Th colSpan={2} style={head}>CENTRE</Th><Th colSpan={2} style={head}>MR</Th><Th colSpan={2} style={head}>MF</Th>
+                    <Th rowSpan={3} style={head}>Remarks</Th>
                 </tr>
-                <tr>{['Top', 'Bottom', 'I', 'II', 'I', 'II'].map((h, k) => <Th key={k} style={{ ...sans, textAlign: 'left' }}>{h}</Th>)}</tr>
-                <tr>{fill(6).map((k) => <Th key={k} style={{ ...sans, textAlign: 'left' }}>(KN)</Th>)}</tr>
+                <tr>{['Top', 'Bottom', 'I', 'II', 'I', 'II'].map((h, k) => <Th key={k} style={head}>{h}</Th>)}</tr>
+                <tr>{fill(6).map((k) => <Th key={k} style={head}>(KN)</Th>)}</tr>
                 {sbt.map((x, k) => (
                     <tr key={k}>
                         <Td style={sans}>{x?.sleeper_no}</Td><Td style={sans}>{x ? fmtDate(x.date_of_testing) : ''}</Td>

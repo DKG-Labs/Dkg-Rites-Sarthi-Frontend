@@ -139,7 +139,7 @@ const RailPadVwpqrReport = ({ refreshTick = 0 }) => {
             </div>
 
             {/* Main Table */}
-            <TableFilterBar controls={table} placeholder="Search Manufacturer / Plant..." style={{ marginTop: '12px' }} />
+            <TableFilterBar exportName="RailPad_Vendor_Wise_Process_Quality" controls={table} placeholder="Search Manufacturer / Plant..." style={{ marginTop: '12px' }} />
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
                 {loading && (
                     <div className="rpq-loading-overlay" role="status" aria-live="polite">

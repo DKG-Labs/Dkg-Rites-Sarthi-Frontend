@@ -206,7 +206,7 @@ const SleeperShiftWiseProductionReport = () => {
                     </div>
                 </div>
 
-                <TableFilterBar controls={table} placeholder="Search date, shift, line, sleeper type..." />
+                <TableFilterBar exportName="Sleeper_Shift_Wise_Production" controls={table} placeholder="Search date, shift, line, sleeper type..." />
                 <div className="table-responsive">
                     <table className="prof-table">
                         <thead>

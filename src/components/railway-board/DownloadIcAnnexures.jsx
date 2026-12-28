@@ -14,7 +14,13 @@ import { fetchCallLetterDetails } from '../../call-desk-module/src/services/call
 import { generateCallLetterPDF } from '../../call-desk-module/src/utils/generateCallLetterPDF';
 import { Snackbar, Alert } from '@mui/material';
 import './DownloadIcAnnexures.css';
+import '../productionStatus/ProductionStatus.css';
 import SleeperCallAnnexuresModal from './sleeper-annexures/SleeperCallAnnexuresModal';
+import SearchSelect from './SearchSelect';
+import { buildSleeperCallAnnexuresPdf } from './sleeper-annexures/sleeperCallAnnexurePdf';
+
+// Same labels as the Production Status page's product-type filter
+const ITEM_CATEGORY_LABEL = { ERC: 'ERC Type', Sleeper: 'Sleeper Category', 'Rail Pad': 'Rail Pad Type' };
 
 const formatPoNumber = (record) => {
     if (!record) return '';
@@ -182,6 +188,8 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
     const [totalCount, setTotalCount] = useState(0);
     const [stageCounts, setStageCounts] = useState({ total: 0, rawMaterial: 0, process: 0, final: 0 });
     const [debouncedSearch, setDebouncedSearch] = useState('');
+    const [itemCategories, setItemCategories] = useState([]);
+    const [categoryOptions, setCategoryOptions] = useState([]);
     useEffect(() => {
         const t = setTimeout(() => setDebouncedSearch(searchQuery), 400);
         return () => clearTimeout(t);
@@ -194,6 +202,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         if (initialFromDate) qs.append('startDate', initialFromDate);
         if (initialToDate) qs.append('endDate', initialToDate);
         if (poNumber) qs.append('poNumber', poNumber);
+        itemCategories.forEach(c => qs.append('itemCategory', c));
         const st = activeFilters.stage || stageFilter;
         if (st && st !== 'all') qs.append('stage', st);
         const q = (debouncedSearch || activeFilters.search || '').trim();
@@ -206,7 +215,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         qs.append('sortDir', sortConfig.direction || 'asc');
         return `${API_ENDPOINTS.REPORTS}/downloadIcAnnexures/page?${qs.toString()}`;
     }, [selectedProduct, vendorPlantCode, zonalRailway, initialFromDate, initialToDate, poNumber, activeFilters,
-        stageFilter, debouncedSearch, searchType, hideFilters, sortConfig]);
+        stageFilter, debouncedSearch, searchType, hideFilters, sortConfig, itemCategories]);
 
     const fetchRecords = useCallback(async () => {
         setLoading(true);
@@ -217,6 +226,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
             setRecords(res && Array.isArray(res.content) ? res.content : []);
             setTotalCount(res ? (res.total || 0) : 0);
             if (res && res.counts) setStageCounts(res.counts);
+            if (res && Array.isArray(res.categories)) setCategoryOptions(res.categories);
         } catch (err) {
             console.error("Error fetching IC Annexures report:", err);
             setRecords([]);
@@ -238,10 +248,27 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         return data && data.responseData && Array.isArray(data.responseData.content) ? data.responseData.content : [];
     };
 
+    // Item category filter, same control and look as the Production Status page
+    const categoryFilter = (
+        <div className="ps-field ps-field--select">
+            <SearchSelect
+                label={ITEM_CATEGORY_LABEL[selectedProduct] || 'Item Category'}
+                value={itemCategories}
+                onChange={(v) => setItemCategories(v || [])}
+                options={[...new Set([...categoryOptions, ...itemCategories])]}
+                placeholder="All"
+                multiple
+            />
+        </div>
+    );
+
     // Reset pagination when filter triggers or tab changes
     useEffect(() => {
         setPage(0);
-    }, [selectedProduct, activeFilters]);
+    }, [selectedProduct, activeFilters, itemCategories]);
+
+    // A product switch starts with no category selected
+    useEffect(() => { setItemCategories([]); setCategoryOptions([]); }, [selectedProduct]);
 
     // Apply filters
     const handleApplyFilters = () => {
@@ -263,6 +290,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         setGlobalSearch('');
         setSearchQuery('');
         setSearchType('global');
+        setItemCategories([]);
         setPage(0);
         setActiveFilters({
             stage: 'all',
@@ -522,6 +550,27 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         setCheckingAnnexureCallNo(callNo);
 
         try {
+            // Sleeper: a PDF of the ITP + annexures built now from the call's records in the current format
+            // (not the case-letter PDF the IE saved earlier, which keeps the format of the day it was generated)
+            if (moduleType === 'SLEEPER') {
+                try {
+                    const blob = await buildSleeperCallAnnexuresPdf(callNo, record);
+                    // Direct download: a new tab opened seconds after the click is blocked by the browser
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${callNo}_ITP_Annexures.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+                } catch (pdfErr) {
+                    console.error('[Annexures] Sleeper PDF build failed:', pdfErr);
+                    notify(`Could not build annexures PDF: ${pdfErr?.message || pdfErr}`, 'error');
+                }
+                return;
+            }
+
             // ==========================================
             // TIER 1: Check Stored Case Letter
             // ==========================================
@@ -785,6 +834,8 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                             </div>
                             )}
 
+                            {categoryFilter}
+
                             {/* From Date */}
                             <div className="ic-filter-group">
                                 <label className="ic-filter-label">From Date</label>
@@ -915,6 +966,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                 </div>
 
                 <div className="ic-toolbar-filters">
+                    {hideFilters && categoryFilter}
                     {!isSleeperProduct && (
                     <div className="ic-toolbar-stage-wrapper">
                         <select
@@ -1229,7 +1281,7 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                                 }}
                             >✕</button>
                         </div>
-                        <div style={{ flex: 1, overflowY: 'auto' }}>
+                        <div className="rb-annexure-compact" style={{ flex: 1, overflowY: 'auto' }}>
                             <AnnexurePage onBack={() => setAnnexurePageModal({ isOpen: false, callNo: '' })} />
                         </div>
                     </div>

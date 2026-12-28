@@ -55,8 +55,8 @@ export const AnnexureSheet = ({ page, code, children, landscape, ieName, sign = 
     <article
         className="sleeper-annexure-sheet"
         style={{
-            background: '#fff', padding: '18px 22px', margin: '0 auto 16px', maxWidth: landscape ? 1180 : 860,
-            fontFamily: SERIF, color: '#000', border: '1px solid #e2e8f0', borderRadius: 4, breakAfter: 'page',
+            background: '#fff', padding: '18px 22px', margin: '0 auto 32px', maxWidth: landscape ? 1180 : 860,
+            fontFamily: SERIF, color: '#000', lineHeight: 1.35, border: '1px solid #e2e8f0', borderRadius: 4, breakAfter: 'page',
         }}
     >
         <PageHeader page={page} />
@@ -87,9 +87,10 @@ export const RecordTag = ({ children }) => (
 );
 
 export const T = ({ children, style }) => (
-    <table style={{ width: '100%', borderCollapse: 'collapse', margin: '4px 0 8px', ...style }}><tbody>{children}</tbody></table>
+    <table style={{ width: '100%', borderCollapse: 'collapse', margin: '6px 0 12px', ...style }}><tbody>{children}</tbody></table>
 );
-export const Th = ({ children, ...p }) => <td {...p} style={{ ...thCell, background: 'transparent', fontWeight: 400, ...(p.style || {}) }}>{children}</td>;
+// Header cell: bold, vertically centred on a light grey band (same on every annexure table)
+export const Th = ({ children, ...p }) => <td {...p} style={{ ...thCell, verticalAlign: 'middle', ...(p.style || {}), fontWeight: 700, background: '#f1f5f9' }}>{children}</td>;
 export const Td = ({ children, ...p }) => <td {...p} style={{ ...cell, ...(p.style || {}) }}>{show(children)}</td>;
 
 export const NoData = ({ text }) => (

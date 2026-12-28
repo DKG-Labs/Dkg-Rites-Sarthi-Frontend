@@ -20,6 +20,9 @@ const addElementToPdf = async (element, pdf, options) => {
   const isPortrait = element.classList.contains('portrait') || isItpPage || options.orientation === 'portrait';
   const captureWidth = isItpPage ? 720 : (isPortrait ? 950 : 1600);
   const windowWidth = isItpPage ? 800 : (isPortrait ? 1000 : 1700);
+  // Process Inspection Register: bottoms of table rows (CSS px from the sheet top) = safe page-break points
+  const isRegister = Boolean(element.querySelector('.pi-register-table'));
+  let rowBottoms = [];
 
   const canvas = await html2canvas(element, {
     scale,
@@ -28,7 +31,7 @@ const addElementToPdf = async (element, pdf, options) => {
     logging: false,
     width: captureWidth, 
     windowWidth: windowWidth,
-    onclone: (clonedDoc) => {
+    onclone: (clonedDoc, clonedEl) => {
       // Expand stage
       clonedDoc.body.style.width = `${windowWidth}px`;
       clonedDoc.body.style.overflow = 'visible';
@@ -193,6 +196,13 @@ const addElementToPdf = async (element, pdf, options) => {
           }
         });
       });
+      if (isRegister && clonedEl) {
+        const top = clonedEl.getBoundingClientRect().top;
+        rowBottoms = Array.from(clonedEl.querySelectorAll('tr'))
+          .map(r => r.getBoundingClientRect().bottom - top)
+          .filter(b => b > 0)
+          .sort((a, b) => a - b);
+      }
     }
   });
 
@@ -203,6 +213,37 @@ const addElementToPdf = async (element, pdf, options) => {
 
   const imgWidth = pdfWidth;
   const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+  // Tall register: keep the full page width (no side margins) and continue on the next page, breaking between rows
+  if (isRegister && imgHeight > pdfHeight * 1.02 && rowBottoms.length > 0) {
+    const cssPageHeight = (pdfHeight * canvas.width) / pdfWidth / scale;   // page height in CSS px
+    const totalCss = canvas.height / scale;
+    const orientation = pdfWidth > pdf.internal.pageSize.getHeight() ? 'landscape' : 'portrait';
+    let startCss = 0;
+    let first = true;
+    while (startCss < totalCss - 1) {
+      let endCss = Math.min(totalCss, startCss + cssPageHeight);
+      if (endCss < totalCss) {
+        const from = startCss + 40;
+        let best = -1;
+        for (const b of rowBottoms) { if (b > from && b <= endCss) best = b; }
+        if (best > 0) endCss = best;
+      }
+      const sliceH = Math.max(1, Math.round((endCss - startCss) * scale));
+      const part = document.createElement('canvas');
+      part.width = canvas.width;
+      part.height = sliceH;
+      const ctx = part.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, part.width, part.height);
+      ctx.drawImage(canvas, 0, Math.round(startCss * scale), canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+      if (!first) pdf.addPage('a4', orientation);
+      pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, pdfWidth, (sliceH * pdfWidth) / canvas.width, undefined, 'FAST');
+      first = false;
+      startCss = endCss;
+    }
+    return;
+  }
 
   if (imgHeight > pdfHeight) {
     const scaledWidth = (canvas.width * pdfHeight) / canvas.height;

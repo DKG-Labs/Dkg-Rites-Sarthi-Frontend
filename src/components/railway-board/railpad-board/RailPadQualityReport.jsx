@@ -224,7 +224,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
             </div>
 
             {/* Main Table */}
-            <TableFilterBar controls={table} placeholder="Search PO / Zone / Vendor..." style={{ marginTop: '12px' }} />
+            <TableFilterBar exportName="Quality_of_Rubber_Pad" controls={table} placeholder="Search PO / Zone / Vendor..." style={{ marginTop: '12px' }} />
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto' }}>
                 {loading && (
                     <div className="rpq-loading-overlay" role="status" aria-live="polite">
@@ -265,7 +265,7 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <th colSpan="4" style={thGreen}>Process Inspection</th>
                                 <th colSpan="5" style={thBlue}>Final Inspection</th>
                                 <th colSpan={1 + PROCESS_REASON_COLS.length + FINAL_TEST_COLS.length} style={thOrange}>No. of Rubber Pads Rejected &amp; Reasons for Rejection</th>
-                                <th rowSpan="3" style={thBase}>Remarks</th>
+                                <SortTh controls={table} sortKey="remarks" rowSpan="3" style={thBase}>Remarks</SortTh>
                                 <SortTh controls={table} sortKey="rejectionPercent" rowSpan="3" style={thBase}>%age Rejection</SortTh>
                             </tr>
                             {/* Row 2: Sub-groups */}
@@ -273,27 +273,27 @@ const RailPadQualityReport = ({ refreshTick = 0, fromDate, toDate }) => {
                                 <th colSpan="2" style={thGreenSub}>Inspected</th>
                                 <th colSpan="2" style={thGreenSub}>Accepted</th>
                                 <th colSpan="2" style={thBlueSub}>IC Issued Qty</th>
-                                <th rowSpan="2" style={thBlueSub}>Last Date of IC</th>
+                                <SortTh controls={table} sortKey="lastDateIcIssued" rowSpan="2" style={thBlueSub}>Last Date of IC</SortTh>
                                 <th colSpan="2" style={thBlueSub}>No. of ICs Issued</th>
                                 <th colSpan={1 + PROCESS_REASON_COLS.length} style={thRed}>Process</th>
                                 <th colSpan={FINAL_TEST_COLS.length} style={thBrown}>Acceptance</th>
                             </tr>
                             {/* Row 3: Individual columns */}
                             <tr>
-                                <th style={thGreenSub}>Nos.</th>
-                                <th style={thGreenSub}>Sets</th>
-                                <th style={thGreenSub}>Nos.</th>
-                                <th style={thGreenSub}>Sets</th>
-                                <th style={thBlueSub}>Nos.</th>
-                                <th style={thBlueSub}>Sets</th>
-                                <th style={thBlueSub}>Process</th>
-                                <th style={thBlueSub}>Final</th>
-                                <th style={thRed}>TOTAL</th>
+                                <SortTh controls={table} sortKey="qtyInspectedNos" style={thGreenSub}>Nos.</SortTh>
+                                <SortTh controls={table} sortKey="qtyInspectedSets" style={thGreenSub}>Sets</SortTh>
+                                <SortTh controls={table} sortKey="qtyAcceptedNos" style={thGreenSub}>Nos.</SortTh>
+                                <SortTh controls={table} sortKey="qtyAcceptedSets" style={thGreenSub}>Sets</SortTh>
+                                <SortTh controls={table} sortKey="icIssuedQtyNos" style={thBlueSub}>Nos.</SortTh>
+                                <SortTh controls={table} sortKey="icIssuedQtySets" style={thBlueSub}>Sets</SortTh>
+                                <SortTh controls={table} sortKey="processIcCount" style={thBlueSub}>Process</SortTh>
+                                <SortTh controls={table} sortKey="finalIcCount" style={thBlueSub}>Final</SortTh>
+                                <SortTh controls={table} sortKey="totalProcessRejection" style={thRed}>TOTAL</SortTh>
                                 {PROCESS_REASON_COLS.map(c => (
-                                    <th key={c.key} style={thRed}>{c.head}</th>
+                                    <SortTh controls={table} sortKey={c.key} key={c.key} style={thRed}>{c.head}</SortTh>
                                 ))}
                                 {FINAL_TEST_COLS.map(c => (
-                                    <th key={c.key} style={thBrown}>{c.label}</th>
+                                    <SortTh controls={table} sortKey={c.key} key={c.key} style={thBrown}>{c.label}</SortTh>
                                 ))}
                             </tr>
                         </thead>

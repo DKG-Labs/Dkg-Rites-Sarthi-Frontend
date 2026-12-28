@@ -23,7 +23,7 @@ const printSheet = (selector, title) => {
     const w = window.open('', '_blank');
     if (!w) return;
     const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((n) => n.outerHTML).join('');
-    w.document.write(`<html><head><title>${title}</title>${styles}<style>@page{size:A4;margin:10mm}body{margin:0;background:#fff}</style></head><body>${el.outerHTML}</body></html>`);
+    w.document.write(`<html><head><title>${title}</title>${styles}<style>@page{size:A4;margin:4mm}body{margin:0;background:#fff}</style></head><body>${el.outerHTML}</body></html>`);
     w.document.close();
     w.onload = () => { w.focus(); w.print(); };
 };

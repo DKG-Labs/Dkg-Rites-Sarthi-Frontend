@@ -550,8 +550,37 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
         setCheckingAnnexureCallNo(callNo);
 
         try {
-            // Sleeper: a PDF of the ITP + annexures built now from the call's records in the current format
-            // (not the case-letter PDF the IE saved earlier, which keeps the format of the day it was generated)
+            // ==========================================
+            // TIER 1: Check Stored Case Letter
+            // ==========================================
+            try {
+                const caseLetterInfo = await fetchSavedCaseLetterInfo(callNo);
+                if (caseLetterInfo && caseLetterInfo.exists && caseLetterInfo.data) {
+                    const blob = await viewSavedCaseLetterPdf(callNo);
+                    // Direct download: a new tab opened after the await is blocked by the browser
+                    const fileUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+                    const a = document.createElement('a');
+                    a.href = fileUrl;
+                    a.download = `${callNo}_Case_Letter.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => window.URL.revokeObjectURL(fileUrl), 60000);
+                    return;
+                }
+            } catch (caseErr) {
+                console.warn('[Annexures] No case letter found or error checking case letter:', caseErr);
+            }
+
+            // ==========================================
+            // TIER 2: System Annexures (ERC) / Uploaded Annexures (others)
+            // ==========================================
+            if (moduleType === 'ERC') {
+                setSelectedCall({ call_no: callNo });
+                setAnnexurePageModal({ isOpen: true, callNo });
+                return;
+            }
+            // Sleeper with no saved case letter: a PDF of the ITP + annexures built from the call's inspection records
             if (moduleType === 'SLEEPER') {
                 try {
                     const blob = await buildSleeperCallAnnexuresPdf(callNo, record);
@@ -571,34 +600,6 @@ const DownloadIcAnnexures = ({ selectedProduct = 'ERC', fromDate: initialFromDat
                 return;
             }
 
-            // ==========================================
-            // TIER 1: Check Stored Case Letter
-            // ==========================================
-            try {
-                const caseLetterInfo = await fetchSavedCaseLetterInfo(callNo);
-                if (caseLetterInfo && caseLetterInfo.exists && caseLetterInfo.data) {
-                    const blob = await viewSavedCaseLetterPdf(callNo);
-                    const fileUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-                    window.open(fileUrl, '_blank');
-                    return;
-                }
-            } catch (caseErr) {
-                console.warn('[Annexures] No case letter found or error checking case letter:', caseErr);
-            }
-
-            // ==========================================
-            // TIER 2: System Annexures (ERC) / Uploaded Annexures (others)
-            // ==========================================
-            if (moduleType === 'ERC') {
-                setSelectedCall({ call_no: callNo });
-                setAnnexurePageModal({ isOpen: true, callNo });
-                return;
-            }
-            // Sleeper: system ITP & annexures built from the call's inspection records, same as ERC
-            if (moduleType === 'SLEEPER') {
-                setSleeperAnnexureModal({ isOpen: true, callNo, record });
-                return;
-            }
             try {
                 const annexRes = await getAnnexureDocuments(callNo, moduleType);
                 if (annexRes && annexRes.success && Array.isArray(annexRes.data) && annexRes.data.length > 0) {

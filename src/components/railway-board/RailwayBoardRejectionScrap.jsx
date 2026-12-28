@@ -167,6 +167,12 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
   const [filterCompany, setFilterCompany] = useState('');
   const [filterPlant, setFilterPlant] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL'); // ALL | PENDING | COMPLETED
+  // Date range (yyyy-mm-dd): Total Rejected / Total Disposed count only this period; Pending stays the current balance
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const ranged = Boolean(fromDate && toDate);
+  // Reload only when the range is complete or cleared, not while just one date is picked
+  const rangeKey = ranged ? `${fromDate}|${toDate}` : '';
 
   // Sorting
   const [sortCol, setSortCol] = useState('totalRejected');
@@ -189,18 +195,21 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     setFilterCompany('');
     setFilterPlant('');
     setFilterStatus('ALL');
+  }, [selectedProduct]);
 
+  useEffect(() => {
+    const [from, to] = rangeKey ? rangeKey.split('|') : [undefined, undefined];
     if (selectedProduct === 'ERC') {
       setSummaryLoading(true);
       setSummaryError('');
-      getBoardSummary('ERC')
+      getBoardSummary('ERC', from, to)
         .then(data => setSummaryRows(data || []))
         .catch(e => setSummaryError(e.message || 'Failed to load summary'))
         .finally(() => setSummaryLoading(false));
     } else if (selectedProduct === 'Rail Pad') {
       setSummaryLoading(true);
       setSummaryError('');
-      getRailpadBoardSummary()
+      getRailpadBoardSummary(rangeKey ? { fromDate: from, toDate: to } : {})
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${r.productType || ''}|${idx}`,
@@ -221,7 +230,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else if (selectedProduct === 'Sleeper') {
       setSummaryLoading(true);
       setSummaryError('');
-      getSleeperBoardSummary()
+      getSleeperBoardSummary(from, to)
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${idx}`,
@@ -243,7 +252,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else {
       setSummaryRows([]);
     }
-  }, [selectedProduct]);
+  }, [selectedProduct, rangeKey]);
 
   useEffect(() => {
     if (view !== 'detail' || !selectedPoi) return;
@@ -646,6 +655,19 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
             placeholder="All statuses"
             searchable={false}
           />
+          <div className="rbrs-date-range">
+            <label className="rbrs-date-label">From
+              <input type="date" className="rbrs-date-input" value={fromDate} max={toDate || undefined}
+                onChange={e => setFromDate(e.target.value)} />
+            </label>
+            <label className="rbrs-date-label">To
+              <input type="date" className="rbrs-date-input" value={toDate} min={fromDate || undefined}
+                onChange={e => setToDate(e.target.value)} />
+            </label>
+            {(fromDate || toDate) && (
+              <button type="button" className="rbrs-date-clear" onClick={() => { setFromDate(''); setToDate(''); }}>Clear</button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -661,8 +683,8 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
               <SortTh col="companyName" label="Manufacturer & Plant" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               {isSleeper && <SortTh col="productionLast30Days" label="Production (30 Days)" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />}
               {isSleeper && <SortTh col="rejectedLast30Days" label="Rejected (30 Days)" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />}
-              <SortTh col="totalRejected" label="Total Rejected" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
-              <SortTh col="totalScrapped" label="Total Disposed" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
+              <SortTh col="totalRejected" label={ranged ? 'Rejected (Period)' : 'Total Rejected'} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
+              <SortTh col="totalScrapped" label={ranged ? 'Disposed (Period)' : 'Total Disposed'} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="pendingBalance" label="Balance Pending" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="lastScrappingDate" label="Last Disposal" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="status" label="Status" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />

@@ -149,7 +149,7 @@ export const TableFilterBar = ({ controls, placeholder = 'Search...', children, 
             }}
         >
             {showZone && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="rb-table-zone" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <label style={labelStyle}>ZONE:</label>
                     <select value={t.zone} onChange={(e) => t.setZone(e.target.value)} style={selectStyle}>
                         <option value={ALL}>All Zones</option>

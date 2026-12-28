@@ -103,8 +103,9 @@ export const deleteScrapEntry = async (id, reason, actionBy) => {
   }
 };
 
-export const getBoardSummary = async (productType = 'ERC') => {
-  const res = await fetch(`${BASE}/board-summary?productType=${productType}`);
+export const getBoardSummary = async (productType = 'ERC', fromDate, toDate) => {
+  const range = fromDate && toDate ? `&fromDate=${fromDate}&toDate=${toDate}` : '';
+  const res = await fetch(`${BASE}/board-summary?productType=${productType}${range}`);
   if (!res.ok) throw new Error('Failed to fetch board summary');
   return res.json();
 };

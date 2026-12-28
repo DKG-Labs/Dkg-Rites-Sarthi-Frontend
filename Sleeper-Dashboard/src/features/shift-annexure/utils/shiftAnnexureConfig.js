@@ -85,7 +85,11 @@ const defectiveSleeperText = (d) => {
     const reasons = [d.visualReason && `V: ${d.visualReason}`, d.dimReason && `D: ${d.dimReason}`].filter(Boolean);
     return reasons.length > 0 ? `${sleeper} (${reasons.join(', ')})` : sleeper;
 };
-const defectiveSleepers = (r) => list(r.defectiveSleepers).map(defectiveSleeperText).filter(Boolean).join('; ');
+// Both checks All OK: the form still saves every checked sleeper (blank reasons), so none is rejected
+const isAllOk = (v) => String(v || '').trim().toLowerCase() === 'all ok';
+const defectiveSleepers = (r) => (isAllOk(r.visualCheck) && isAllOk(r.dimCheck)
+    ? 'Nil'
+    : list(r.defectiveSleepers).map(defectiveSleeperText).filter(Boolean).join('; '));
 
 // Batch weighment: one observation per weighed batch (SCADA then manual, as the duty screen lists them);
 // "Adjusted" is the batch declaration's moisture-adjusted reference weight

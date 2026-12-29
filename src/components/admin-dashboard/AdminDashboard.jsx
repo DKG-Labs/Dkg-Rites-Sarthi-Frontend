@@ -37,12 +37,13 @@ const MappingManagement = React.lazy(() => import('./mapping/MappingManagement')
 const ProductionStatusPanel = React.lazy(() => import('../productionStatus/ProductionStatusPanel'));
 const ProcessCallAutoWithdraw = React.lazy(() => import('./ProcessCallAutoWithdraw'));
 const RailpadDrawingMasters = React.lazy(() => import('./RailpadDrawingMasters'));
+const PoCaseNumberManager = React.lazy(() => import('./PoCaseNumberManager'));
 
 // Sections of the admin screen (value of ?section=). User Management is the default.
 const ADMIN_SECTIONS = ['users', 'masters', 'calibration', 'mapping', 'certificates', 'ibs-data', 'process-defect-summary',
-    'all-calls', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings',
+    'all-calls', 'monthly-report', 'production-status', 'process-auto-withdraw', 'railpad-drawings', 'po-case-number',
     'ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change', 'vendor-inventory', 'case-letter'];
-const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change', 'vendor-inventory', 'case-letter'];
+const SUPER_ADMIN_SECTIONS = ['ic-dates', 'cancel-transaction', 'offered-qty', 'dp-change', 'vendor-inventory', 'case-letter', 'po-case-number'];
 
 export const parseUserFriendlyErrorMessage = (rawErrorMsg) => {
     if (!rawErrorMsg) return 'Failed to save user. Please try again.';
@@ -704,6 +705,15 @@ export const AdminDashboard = () => {
                                     <span>Update Case Letter</span>
                                 </button>
                             </li>
+                            <li className="nav-item">
+                                <button
+                                    className={`nav-link ${activeModule === 'po-case-number' ? 'active' : ''}`}
+                                    onClick={() => handleModuleSelect('po-case-number')}
+                                >
+                                    <i className="fa-solid fa-hashtag nav-ico" aria-hidden="true"></i>
+                                    <span>PO Case Numbers</span>
+                                </button>
+                            </li>
                         </>
                     )}
 
@@ -734,6 +744,7 @@ export const AdminDashboard = () => {
                         {activeModule === 'production-status' && 'Production Status'}
                         {activeModule === 'process-auto-withdraw' && 'Process Call Auto-Withdraw'}
                         {activeModule === 'railpad-drawings' && 'Rail Pad Drawings'}
+                        {activeModule === 'po-case-number' && 'PO Case Numbers'}
                         {activeModule === 'ic-dates' && 'IC Date Change'}
                         {activeModule === 'cancel-transaction' && 'Cancel Last Transaction'}
                         {activeModule === 'offered-qty' && 'Change Offered Qty'}
@@ -858,6 +869,13 @@ export const AdminDashboard = () => {
                         <UpdateCaseLetter
                             onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
                         />
+                    )}
+                    {isSuperAdmin && activeModule === 'po-case-number' && (
+                        <React.Suspense fallback={<div className="ps-state">Loading…</div>}>
+                            <PoCaseNumberManager
+                                onNotify={(msg, severity) => setSnackbar({ open: true, message: msg, severity: severity || 'info' })}
+                            />
+                        </React.Suspense>
                     )}
 
                 </div>

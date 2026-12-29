@@ -1629,9 +1629,8 @@ export const CMDashboardPage = ({ isEmbedded = false, activeTabFromProps = null,
       String(c?.cmName || '').split(',').map((s) => s.trim()).filter(Boolean).some((cm) => selCmKeys.has(cmKey(cm))));
 
     const ieMap = new Map();
-    // Only my mapped IEs while just my own CM is selected; picking other CMs shows their IEs too
-    const myCmKey = cmKey(String(localStorage.getItem('employeeCode') || '').trim());
-    const onlyMapped = isCmOnlyRole && mappedIeCodes instanceof Set && ieSelectedCMs.every((cm) => cmKey(cm) === myCmKey);
+    // CM: same IE list as SBU Head (all IEs on the selected CMs' calls), not just IEs mapped to this CM
+    const onlyMapped = false;
     afterCm.forEach((list) => list.forEach((c) => String(c?.ieName || '').split(',').forEach((entry) => {
       const parsed = parsePersonEntry(entry);
       if (!parsed || ieMap.has(parsed.key)) return;

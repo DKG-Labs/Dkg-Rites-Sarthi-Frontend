@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { annexureService } from '../../services/annexureService';
 import './AnnexureHeader.css';
 
 // Product line in the header: ELASTIC RAIL CLIP MK-III / MK-V / ERC-J from the call when known, else the combined default
 const GENERIC_ERC_PRODUCT = 'ELASTIC RAIL CLIP MK-III/MK-V';
 const ercTypeOfCall = (call) => {
   if (!call) return '';
+  // Type looked up from the call's IC (AnnexurePage) wins over free-text fields that may name several types
+  if (/^(MK-III|MK-V|ERC-J)$/.test(call.resolvedErcType || '')) return call.resolvedErcType;
   const text = [call.erc_type, call.ercType, call.type_of_erc, call.typeOfErc, call.product_type, call.productType, call.item_description, call.itemDescription]
     .filter(Boolean).join(' ').toUpperCase();
   // Same names as the ITP's ERC_DRAWING keys: MK-III, MK-V, ERC-J (J type)
@@ -16,11 +19,15 @@ const ercTypeOfCall = (call) => {
   return found.length === 1 ? found[0] : '';
 };
 const headerProductName = (productName, call) => {
+  // Type looked up for this call no (AnnexurePage) is the source of truth for ERC annexures
+  if (/^(MK-III|MK-V|ERC-J)$/.test(call?.resolvedErcType || '')) return `ELASTIC RAIL CLIP ${call.resolvedErcType}`;
   const bare = ercTypeOfCall({ product_type: productName });
   if (bare && /^\s*(ERC\s*-?\s*)?(MK\s*-?\s*(III|V|3|5)|J\s*-?\s*TYPE|J)\s*$/i.test(productName || '')) return `ELASTIC RAIL CLIP ${bare}`;
-  if (productName && productName !== GENERIC_ERC_PRODUCT) return productName;
+  // A stage label (ERC-Raw Material / Process / Final) names no clip, so it gets the type from the call like the default
+  const isStageLabel = /^\s*ERC\s*-?\s*(RAW\s*MATERIAL|PROCESS|FINAL)/i.test(productName || '');
+  if (productName && productName !== GENERIC_ERC_PRODUCT && !isStageLabel) return productName;
   const type = ercTypeOfCall(call);
-  return type ? `ELASTIC RAIL CLIP ${type}` : (productName || call?.product_type || GENERIC_ERC_PRODUCT);
+  return type ? `ELASTIC RAIL CLIP ${type}` : GENERIC_ERC_PRODUCT;
 };
 
 /**
@@ -59,11 +66,24 @@ const AnnexureHeader = ({
   note = '',
   selectedCall = null,
   productName = '',
+  ercType = '', // from the annexure's own API data (inspection_calls.erc_type): wins over everything
   callNo = '',
   extraInfo = null,
   showPrepared = false, // ITP only: print PREPARED BY / CHECKED BY lines
   productSub = '' // ITP only: stage line under the product name
 }) => {
+  // ERC type for this call no (cached per call in the service), so the product line names the actual clip
+  const [lookedUpType, setLookedUpType] = useState('');
+  const suppliedType = /^(MK-III|MK-V|ERC-J)$/.test(ercType || selectedCall?.resolvedErcType || '');
+  useEffect(() => {
+    if (!selectedCall || suppliedType) return undefined; // type already given by the annexure's own API data
+    let alive = true;
+    annexureService.getCallErcType(selectedCall).then((t) => { if (alive) setLookedUpType(t || ''); });
+    return () => { alive = false; };
+  }, [selectedCall?.call_no, suppliedType]); // eslint-disable-line react-hooks/exhaustive-deps
+  const callWithType = /^(MK-III|MK-V|ERC-J)$/.test(ercType || '') ? { ...(selectedCall || {}), resolvedErcType: ercType }
+    : (lookedUpType && !suppliedType ? { ...selectedCall, resolvedErcType: lookedUpType } : selectedCall);
+
    return (
      <>
        {/* HEADER TABLE */}
@@ -84,7 +104,7 @@ const AnnexureHeader = ({
  
              <td className="header-center-cell">
                <div className="header-title">निरीक्षण एवं जाँच योजना INSPECTION & TEST PLAN</div>
-               <div className="header-product">{headerProductName(productName, selectedCall)}</div>
+               <div className="header-product">{headerProductName(productName, callWithType)}</div>
                {productSub && <div className="header-product header-product-sub">{productSub}</div>}
                
                {/* New Highlighted Info Box (Yellow part from requirement) */}

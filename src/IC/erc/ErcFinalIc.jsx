@@ -588,8 +588,9 @@ const ErcFinalIc = ({ data = {}, isEditing = false, isBusy = false, onFieldChang
           </div>
           <div className="border-r border-black p-1 flex flex-col">
             <div className="font-bold leading-tight">निरीक्षण की तिथि / Date(s) of inspection</div>
-            <div className="mt-1">
-              <EditableField isEditing={isEditing} onFieldChange={onFieldChange} isBusy={isBusy} value={datesOfInspection} fieldName="datesOfInspection" className="text-black font-bold leading-tight text-[9px] whitespace-nowrap" />
+            {/* Dates are often typed without spaces ("05.12.26,15.12.26,…"): allow breaks anywhere so they wrap in the cell */}
+            <div className="mt-1 min-w-0" style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
+              <EditableField isEditing={isEditing} onFieldChange={onFieldChange} isBusy={isBusy} value={isEditing ? datesOfInspection : String(datesOfInspection ?? '').replace(/,(?=\S)/g, ',\u200B')} fieldName="datesOfInspection" className="text-black font-bold leading-tight text-[9px]" />
             </div>
           </div>
           <div className="p-1 flex flex-col">

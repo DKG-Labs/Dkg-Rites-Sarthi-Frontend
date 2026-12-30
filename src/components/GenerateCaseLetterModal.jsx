@@ -21,9 +21,7 @@ import {
 } from '../services/caseLetterService';
 import PictureAsPdfRoundedIcon from '@mui/icons-material/PictureAsPdfRounded';
 import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded';
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 // eslint-disable-next-line no-unused-vars
 import MergeTypeRoundedIcon from '@mui/icons-material/MergeTypeRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
@@ -1037,10 +1035,22 @@ const GenerateCaseLetterModal = ({
   // Confirm and Save to Azure Blob Storage
   const handleConfirmSave = async () => {
     setShowConfirmDialog(false);
+    // E-sign save: live step in the status banner + step timings in the console (where a slow save spends its time)
+    const needsEsign = CASE_LETTER_ESIGN_STAGES.includes(stage);
+    const ESIGN_STEPS = { prepare: 'Preparing documents', upload: 'Uploading documents',
+      compress: 'Merging & compressing on server', token: 'Checking USB token', sign: 'Waiting for digital signature (enter PIN)', store: 'Saving signed case letter' };
+    const stepKeys = Object.keys(ESIGN_STEPS);
+    const t0 = Date.now();
+    const stepTimes = {};
+    let currentStep = null;
+    const showStep = (note = '') => currentStep && setSuccessMessage(
+      `Step ${stepKeys.indexOf(currentStep) + 1} of ${stepKeys.length} · ${ESIGN_STEPS[currentStep]}${note ? ` (${note})` : ''}. Keep the USB token connected.`);
+    const enterStep = (step) => { stepTimes[step] = Date.now(); currentStep = step; showStep(); };
     try {
       setSaving(true);
       setErrorMessage('');
       setSuccessMessage('');
+      if (needsEsign) enterStep('prepare');
 
       const orderedList = getOrderedDocuments();
       const formData = new FormData();
@@ -1050,19 +1060,29 @@ const GenerateCaseLetterModal = ({
       formData.append('stage', stage);
       formData.append('uploadedBy', localStorage.getItem('username') || localStorage.getItem('userName') || 'Inspecting Engineer');
 
-      // Download lazy docs (e.g. TC) now — only once, at save time — unless the user uploaded a replacement
+      // Download lazy docs now — only once, at save time — unless the user uploaded a replacement.
+      // All of them in parallel (stored files and the jsPDF photo dossier share nothing), so the wait is the slowest one.
       const resolvedBlobs = { ...systemDocBlobs };
-      for (const key of Object.keys(lazyDocs)) {
-        if (!resolvedBlobs[key] && !uploadedFiles[key]?.file) {
+      const pendingKeys = Object.keys(lazyDocs).filter(key => !resolvedBlobs[key] && !uploadedFiles[key]?.file);
+      let doneCount = 0;
+      if (pendingKeys.length && needsEsign) showStep(`0 of ${pendingKeys.length}`);
+      try {
+        await Promise.all(pendingKeys.map(async (key) => {
           try {
             resolvedBlobs[key] = await ensureLazyBlob(key);
           } catch (e) {
             const d = orderedList.find(x => x.key === key);
-            setErrorMessage(`Could not download "${d?.name || key}" for merging. Please try again.`);
-            setSaving(false);
-            return;
+            throw new Error(`Could not download "${d?.name || key}" for merging. Please try again.`);
+          } finally {
+            doneCount++;
+            if (needsEsign) showStep(`${doneCount} of ${pendingKeys.length}`);
           }
-        }
+        }));
+      } catch (e) {
+        setSuccessMessage('');
+        setErrorMessage(e.message);
+        setSaving(false);
+        return;
       }
 
       let attachedCount = 0;
@@ -1089,9 +1109,9 @@ const GenerateCaseLetterModal = ({
       }
 
       // ER / EF / SF / RPF: saved only after the IE's digital signature (pages after the IC), compressed before signing
-      const needsEsign = CASE_LETTER_ESIGN_STAGES.includes(stage);
-      if (needsEsign) setSuccessMessage('Preparing the case letter for e-sign. Connect the USB token and enter the PIN when asked.');
-      const res = needsEsign ? await esignAndSaveCaseLetter(formData) : await saveCaseLetter(formData);
+      const hooks = { onStep: enterStep };
+      if (needsEsign) hooks.onUploadProgress = (e) => { if (currentStep === 'upload' && e?.total) showStep(`${Math.round((e.loaded * 100) / e.total)}% of ${(e.total / 1048576).toFixed(1)} MB`); };
+      const res = needsEsign ? await esignAndSaveCaseLetter(formData, hooks) : await saveCaseLetter(formData);
       if (res && res.status === 'success') {
         setSavedCaseLetter(res.data);
         setSuccessMessage(`Case Letter for call ${callNo} has been ${needsEsign ? 'e-signed' : 'merged'} and saved successfully!`);
@@ -1106,6 +1126,11 @@ const GenerateCaseLetterModal = ({
       setSuccessMessage('');
       if (!err?.shownByBridge) setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
     } finally {
+      const order = stepKeys.filter(k => stepTimes[k]);
+      if (order.length) {
+        const secs = order.map((k, i) => `${k} ${(((stepTimes[order[i + 1]] || Date.now()) - stepTimes[k]) / 1000).toFixed(1)}s`);
+        console.info(`[Case letter ${callNo}] ${secs.join(' · ')} · total ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      }
       setSaving(false);
     }
   };
@@ -1188,17 +1213,28 @@ const GenerateCaseLetterModal = ({
           gap: '16px',
           borderBottom: '1px solid #e2e8f0'
         }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>{({ ERC: 'ERC', RAILPAD: 'Rail Pad', SLEEPER: 'Sleeper' })[moduleType] || moduleType} · {stage}</div>
-            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: '2px 0 0', color: '#0f172a' }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' }}>
               Inspection call documents
+              <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>{({ ERC: 'ERC', RAILPAD: 'Rail Pad', SLEEPER: 'Sleeper' })[moduleType] || moduleType} · {stage}</span>
             </h2>
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b', display: 'flex', flexWrap: 'wrap', columnGap: '16px', rowGap: '2px' }}>
-              <span>Call No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{callNo}</span></span>
-              <span>PO No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{poNumber}</span></span>
-              <span>IC No. <span style={{ color: '#0f172a', fontWeight: 500 }}>{icNumber}</span></span>
-              <span>Vendor <span style={{ color: '#0f172a', fontWeight: 500 }}>{vendorName}</span></span>
-            </p>
+            {/* Call details: small label over each value; the vendor shows its name, the full address on hover */}
+            <dl style={{ margin: '10px 0 0', display: 'flex', flexWrap: 'wrap', columnGap: '28px', rowGap: '8px' }}>
+              {[
+                ['Call no.', callNo],
+                ['PO no.', poNumber],
+                ['IC no.', icNumber],
+                ['Vendor', String(vendorName || '').split('~')[0].trim(), vendorName]
+              ].map(([label, value, full]) => (
+                <div key={label} style={{ minWidth: 0, maxWidth: label === 'Vendor' ? '420px' : 'none' }}>
+                  <dt style={{ fontSize: '11px', color: '#94a3b8' }}>{label}</dt>
+                  <dd title={full || value || ''} style={{
+                    margin: '2px 0 0', fontSize: '13px', fontWeight: 500, color: '#0f172a', fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                  }}>{value || '—'}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           <button
@@ -1246,10 +1282,9 @@ const GenerateCaseLetterModal = ({
                 alignItems: 'center',
                 gap: '12px'
               }}>
-                <span style={{ fontSize: '22px' }}>🔒</span>
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: '700', color: '#166534' }}>
-                    Case Letter already generated & saved for this call
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#166534' }}>
+                    Case letter already saved for this call
                   </div>
                   <div style={{ fontSize: '12px', color: '#15803d', marginTop: '2px' }}>
                     Document upload and merging are disabled. You can preview, view, or download the active Case Letter below. To upload new documents or re-merge, delete the current Case Letter first.
@@ -1260,11 +1295,11 @@ const GenerateCaseLetterModal = ({
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div>
-                <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  Required document matrix ({docList.length} Items)
+                <h3 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: '#0f172a' }}>
+                  Documents <span style={{ color: '#94a3b8', fontWeight: 500 }}>{docList.length}</span>
                 </h3>
                 <span style={{ fontSize: '12px', color: '#64748b' }}>
-                  Accepted format: PDF only. Max size: {moduleType === 'SLEEPER' ? '50 MB' : '20 MB'} for ITP/Annexure, 3 MB for other documents.
+                  PDF only · up to {moduleType === 'SLEEPER' ? '50' : '20'} MB for ITP / Annexures, 3 MB for other documents
                 </span>
               </div>
             </div>
@@ -1273,20 +1308,19 @@ const GenerateCaseLetterModal = ({
             <div style={{
               border: '1px solid #e2e8f0',
               borderRadius: '12px',
-              overflow: 'hidden',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
               maxHeight: '480px',
-              overflowY: 'auto',
+              overflow: 'auto',
+              background: '#ffffff',
               opacity: savedCaseLetter ? 0.85 : 1
             }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+              <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
-                  <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', fontWeight: '700' }}>
-                    <th style={{ padding: '10px 12px', width: '60px', textAlign: 'center' }}>SR NO</th>
-                    <th style={{ padding: '10px 12px' }}>Name of Document</th>
-                    <th style={{ padding: '10px 12px', width: '140px' }}>Current Source</th>
-                    <th style={{ padding: '10px 12px', width: '110px', textAlign: 'center' }}>Status</th>
-                    <th style={{ padding: '10px 12px', width: '190px', textAlign: 'right' }}>Actions</th>
+                  <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '12px' }}>
+                    <th style={{ padding: '10px 12px', width: '48px', textAlign: 'right', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>No.</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Document</th>
+                    <th style={{ padding: '10px 12px', width: '140px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Source</th>
+                    <th style={{ padding: '10px 12px', width: '120px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Status</th>
+                    <th style={{ padding: '10px 12px', width: '170px', textAlign: 'right', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1310,103 +1344,54 @@ const GenerateCaseLetterModal = ({
                     return (
                       <tr
                         key={doc.key}
-                        style={{
-                          borderBottom: index !== docList.length - 1 ? '1px solid #f1f5f9' : 'none',
-                          background: available ? '#f0fdf4' : (doc.isDisabled ? '#fafafa' : (index % 2 === 0 ? '#ffffff' : '#f8fafc')),
-                          opacity: doc.isDisabled ? 0.75 : 1,
-                          transition: 'background 0.2s'
-                        }}
+                        style={{ borderBottom: index !== docList.length - 1 ? '1px solid #f1f5f9' : 'none', background: '#ffffff' }}
                       >
-                        <td style={{ padding: '10px 12px', fontWeight: '700', color: '#64748b', textAlign: 'center' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            width: '24px',
-                            height: '24px',
-                            lineHeight: '24px',
-                            borderRadius: '50%',
-                            background: '#e2e8f0',
-                            color: '#1e293b',
-                            fontSize: '11px',
-                            fontWeight: '700'
-                          }}>
-                            {index + 1}
-                          </span>
+                        <td style={{ padding: '12px', color: '#94a3b8', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'top' }}>
+                          {index + 1}
                         </td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: '600', color: '#1e293b', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                        <td style={{ padding: '12px', verticalAlign: 'top' }}>
+                          <div style={{ fontWeight: 500, color: doc.isDisabled ? '#94a3b8' : '#0f172a', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                             <span>{doc.name}</span>
                             {doc.isMandatory && (
-                              <span style={{ fontSize: '10px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fca5a5', padding: '1px 6px', borderRadius: '4px', fontWeight: '700' }}>
-                                Mandatory
-                              </span>
+                              <span style={{ fontSize: '11px', color: '#b91c1c', fontWeight: 500 }}>Required</span>
                             )}
                             {doc.isDisabled && (
-                              <span style={{ fontSize: '10px', background: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', padding: '1px 6px', borderRadius: '4px', fontWeight: '600' }}>
-                                To be Developed
+                              <span style={{ fontSize: '11px', color: '#94a3b8', border: '1px solid #e2e8f0', padding: '0 6px', borderRadius: '6px', fontWeight: 500 }}>
+                                Coming soon
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                          <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
                             {uploaded ? (
-                              <span style={{ color: '#059669', fontWeight: '600' }}>
-                                📁 {uploaded.name} ({(uploaded.size / (1024 * 1024)).toFixed(2)} MB)
+                              <span style={{ color: '#15803d' }}>
+                                {uploaded.name} · {(uploaded.size / (1024 * 1024)).toFixed(2)} MB
                               </span>
                             ) : (
                               <span>
-                                Final Source: {doc.finalSource} {doc.remarks && !doc.isDisabled ? `(${doc.remarks})` : ''}
-                                {!doc.isDisabled && (
-                                  <span style={{ marginLeft: '6px', color: '#94a3b8' }}>
-                                    • Max {maxMb} MB
-                                  </span>
-                                )}
+                                {doc.finalSource}{doc.remarks && !doc.isDisabled ? ` (${doc.remarks})` : ''}
+                                {!doc.isDisabled && ` · max ${maxMb} MB`}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            background: doc.isDisabled ? '#f1f5f9' : (doc.isSystem ? '#e0f2fe' : '#f1f5f9'),
-                            color: doc.isDisabled ? '#94a3b8' : (doc.isSystem ? '#0369a1' : '#475569'),
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            fontWeight: '600',
-                            fontSize: '11px'
-                          }}>
-                            {doc.currentSource}
-                          </span>
+                        <td style={{ padding: '12px', color: '#475569', fontSize: '12px', verticalAlign: 'top' }}>
+                          <span style={{ color: doc.isDisabled ? '#cbd5e1' : '#475569' }}>{doc.currentSource}</span>
                         </td>
-                        <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                          {isLoadingThis ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#eff6ff', color: '#1d4ed8',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '600'
-                            }}>
-                              <CircularProgress size={12} color="inherit" /> Fetching...
-                            </span>
-                          ) : available ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#dcfce7', color: '#166534',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '700'
-                            }}>
-                              <CheckCircleRoundedIcon style={{ fontSize: '14px' }} /> Available
-                            </span>
-                          ) : (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#f1f5f9', color: '#64748b',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '600'
-                            }}>
-                              Pending
-                            </span>
-                          )}
+                        <td style={{ padding: '12px', verticalAlign: 'top' }}>
+                          {(() => {
+                            const [label, dot, color] = isLoadingThis ? ['Fetching', '#3b82f6', '#1d4ed8']
+                              : available ? ['Available', '#22c55e', '#15803d']
+                                : doc.isDisabled ? ['—', null, '#cbd5e1']
+                                  : ['Pending', '#f59e0b', '#b45309'];
+                            return (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 500, color }}>
+                                {dot && <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />}
+                                {label}
+                              </span>
+                            );
+                          })()}
                         </td>
-                        <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                        <td style={{ padding: '12px', textAlign: 'right', verticalAlign: 'top' }}>
                           <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end' }}>
                             {/* View PDF Button */}
                             {available && (
@@ -1414,43 +1399,22 @@ const GenerateCaseLetterModal = ({
                                 onClick={() => handleViewIndividualDoc(doc)}
                                 style={{
                                   display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                  padding: '5px 10px',
-                                  background: '#3b82f6',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  borderRadius: '6px',
-                                  fontSize: '11px',
-                                  fontWeight: '600',
-                                  cursor: 'pointer'
+                                  padding: '6px 12px', minHeight: '32px',
+                                  background: '#ffffff', color: '#4338ca',
+                                  border: '1px solid #c7d2fe', borderRadius: '8px',
+                                  fontSize: '12px', fontWeight: 500, cursor: 'pointer'
                                 }}
                                 title="View document in viewer"
                               >
-                                <VisibilityRoundedIcon style={{ fontSize: '13px' }} /> View PDF
+                                View
                               </button>
                             )}
 
                             {/* Disabled rows show To be Developed message */}
                             {doc.isDisabled ? (
-                              <span style={{
-                                fontSize: '11px',
-                                color: '#94a3b8',
-                                fontStyle: 'italic',
-                                padding: '4px 8px',
-                                background: '#f8fafc',
-                                borderRadius: '4px',
-                                border: '1px dashed #cbd5e1'
-                              }}>
-                                To be Developed
-                              </span>
+                              null
                             ) : isLoadingThis ? (
-                              <span style={{
-                                fontSize: '11px',
-                                color: '#64748b',
-                                fontStyle: 'italic',
-                                padding: '4px 8px'
-                              }}>
-                                Fetching...
-                              </span>
+                              <span style={{ fontSize: '12px', color: '#94a3b8' }}>Fetching…</span>
                             ) : isFetched && !canReplaceSystem ? (
                               /* Documents fetched from system should not provide a replace button */
                               null
@@ -1471,13 +1435,10 @@ const GenerateCaseLetterModal = ({
                                     onClick={() => !savedCaseLetter && !merging && !saving && fileInputRefs.current[doc.key]?.click()}
                                     style={{
                                       display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                      padding: '5px 10px',
-                                      background: uploaded ? '#f8fafc' : '#ffffff',
-                                      color: '#334155',
-                                      border: '1px solid #cbd5e1',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: '600',
+                                      padding: '6px 12px', minHeight: '32px',
+                                      background: '#ffffff', color: '#334155',
+                                      border: '1px solid #cbd5e1', borderRadius: '8px',
+                                      fontSize: '12px', fontWeight: 500,
                                       cursor: merging || saving || savedCaseLetter ? 'not-allowed' : 'pointer',
                                       opacity: merging || saving || savedCaseLetter ? 0.4 : 1
                                     }}
@@ -1494,19 +1455,19 @@ const GenerateCaseLetterModal = ({
                                     disabled={merging || saving || Boolean(savedCaseLetter)}
                                     onClick={() => handleRemoveUploadedFile(doc.key)}
                                     style={{
-                                      padding: '5px 8px',
-                                      background: '#fee2e2',
-                                      color: '#991b1b',
+                                      padding: '6px 8px', minHeight: '32px',
+                                      background: 'transparent',
+                                      color: '#b91c1c',
                                       border: 'none',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: '600',
+                                      borderRadius: '8px',
+                                      fontSize: '12px',
+                                      fontWeight: 500,
                                       cursor: merging || saving || savedCaseLetter ? 'not-allowed' : 'pointer',
                                       opacity: merging || saving || savedCaseLetter ? 0.4 : 1
                                     }}
                                     title={savedCaseLetter ? 'Case Letter already saved. Delete current Case Letter to modify documents.' : 'Remove uploaded document'}
                                   >
-                                    <DeleteOutlineRoundedIcon style={{ fontSize: '13px' }} />
+                                    Remove
                                   </button>
                                 )}
                               </>
@@ -1537,7 +1498,7 @@ const GenerateCaseLetterModal = ({
                 <div style={{ flex: 1, minWidth: '260px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ color: '#16a34a', fontWeight: '700', fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>📁</span> Saved Case Letter Available
+                      Saved case letter
                     </span>
                     <span style={{ fontSize: '11px', background: '#bbf7d0', color: '#166534', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
                       ACTIVE
@@ -1664,7 +1625,7 @@ const GenerateCaseLetterModal = ({
                     }}
                     title="Delete current Case Letter to unlock matrix"
                   >
-                    🗑️ {deletingCaseLetter ? 'Deleting...' : 'Delete'}
+                    {deletingCaseLetter ? 'Deleting…' : 'Delete'}
                   </button>
                 </div>
               </div>
@@ -1744,7 +1705,16 @@ const GenerateCaseLetterModal = ({
             Cancel
           </button>
 
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {(() => {
+              const ready = docList.filter(d => isDocAvailable(d)).length;
+              const active = docList.filter(d => !d.isDisabled).length || docList.length;
+              return (
+                <span style={{ fontSize: '13px', color: '#64748b' }}>
+                  <span style={{ fontWeight: 600, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>{ready} of {active}</span> documents ready
+                </span>
+              );
+            })()}
             {/* SAVE BUTTON — merges on the server during save (no Merge & Preview round trip, saves outbound MB).
                 Users check each document with the 👁 view in the list (local, 0 MB) before saving. */}
             {(() => {
@@ -1765,20 +1735,19 @@ const GenerateCaseLetterModal = ({
                 title={saveTitle}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  padding: '9px 22px',
-                  background: savedCaseLetter ? '#94a3b8' : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                  padding: '10px 20px', minHeight: '40px',
+                  background: savedCaseLetter ? '#94a3b8' : '#059669',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '8px',
                   fontSize: '13px',
-                  fontWeight: '700',
+                  fontWeight: 600,
                   cursor: saveBlocked ? 'not-allowed' : 'pointer',
-                  boxShadow: savedCaseLetter ? 'none' : '0 4px 6px -1px rgba(16, 185, 129, 0.2)',
                   opacity: savedCaseLetter ? 0.6 : (saveBlocked ? 0.7 : 1)
                 }}
               >
                 <SaveRoundedIcon style={{ fontSize: '18px' }} />
-                {saving ? 'Merging & Saving...' : (savedCaseLetter ? '🔒 Case Letter Saved' : 'Save Case Letter')}
+                {saving ? 'Saving…' : (savedCaseLetter ? 'Case letter saved' : 'Save case letter')}
               </button>
               );
             })()}
@@ -1986,6 +1955,7 @@ const GenerateCaseLetterModal = ({
                 initialData={data}
                 readOnly={true}
                 hideActions={true}
+                selectedCall={{ ...call, call_no: callNo, resolvedErcType: data?.ercType }}
               />
             </div>
           );
@@ -1998,7 +1968,7 @@ const GenerateCaseLetterModal = ({
           ref={hiddenItpRef}
           style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '800px', background: '#ffffff' }}
         >
-          <InspectionTestPlanAnnexure data={itpData} selectedCall={{ ...call, call_no: callNo }} />
+          <InspectionTestPlanAnnexure data={itpData} selectedCall={{ ...call, call_no: callNo, resolvedErcType: itpData?.ercType }} />
         </div>
       )}
 

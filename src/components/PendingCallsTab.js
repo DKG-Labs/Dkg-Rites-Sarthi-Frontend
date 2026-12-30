@@ -378,6 +378,10 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
     return '-';
   };
   const subTextStyle = { fontSize: '11px', color: '#64748b', marginTop: '2px' };
+  // Desired / Scheduled date cell: label column + value column, values aligned
+  const dateGridStyle = { display: 'inline-grid', gridTemplateColumns: 'auto auto', columnGap: '8px', rowGap: '2px', alignItems: 'baseline', whiteSpace: 'nowrap', lineHeight: 1.35 };
+  const dateLabelStyle = { fontSize: '11px', color: '#94a3b8' };
+  const dateValueStyle = { fontSize: '12.5px', color: '#0f172a' };
 
   const columns = [
     {
@@ -402,7 +406,7 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
     { key: 'ibsCaseNo', label: 'IBS Case Number' },
     {
       key: 'product_type',
-      label: 'Call Details',
+      label: 'Product',
       render: (val, row) => (
         <div>
           <div>{getErcTypeLabel(row)}</div>
@@ -415,16 +419,25 @@ const PendingCallsTab = ({ calls, onSchedule, onReschedule, onStart, onBulkSched
       label: 'Quantity Offered',
       render: (val, row) => (val != null && val !== '' ? `${Number(val).toLocaleString('en-IN')} ${row?.uom || ''}`.trim() : '-')
     },
-    { key: 'inspection_detail', label: 'Call Details', render: (_val, row) => getInspectionDetail(row) },
+    { key: 'inspection_detail', label: 'Lots', render: (_val, row) => getInspectionDetail(row) },
     {
       key: 'desired_inspection_date',
-      label: 'Desired Date of Inspection / Scheduled Date',
-      render: (val, row) => (
-        <div>
-          <div>{formatDate(val)}</div>
-          <div style={subTextStyle}>{renderScheduledDate(row)}</div>
-        </div>
-      )
+      label: 'Desired / Scheduled Date',
+      render: (val, row) => {
+        // Two labelled lines with aligned dates: Desired (vendor's request) and Scheduled (IE's schedule)
+        const scheduled = renderScheduledDate(row);
+        const hasSchedule = scheduled && scheduled !== '-';
+        return (
+          <div style={dateGridStyle}>
+            <span style={dateLabelStyle}>Desired</span>
+            <span style={dateValueStyle}>{formatDate(val)}</span>
+            <span style={dateLabelStyle}>Scheduled</span>
+            <span style={hasSchedule ? { ...dateValueStyle, color: '#1d4ed8' } : { ...dateValueStyle, color: '#94a3b8' }}>
+              {hasSchedule ? scheduled : 'Not scheduled'}
+            </span>
+          </div>
+        );
+      }
     },
     {
       key: 'status',

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // Same lookup as calculateSignatureCoords: the IE signature box of IC page 1
 const findIeBox = (page) => page?.querySelector('.ie-signature-box')
@@ -51,6 +51,15 @@ const IcPhotoPage = ({ photo }) => {
   const headerRef = useRef(null);
   const footerRef = useRef(null);
   const [layout, setLayout] = useState({ width: null, height: null, header: 0, footer: null, sign: null });
+  // Page 1 changes width without a React render (window resize, PDF export sets it to A4): re-measure then too
+  const [, setResizeTick] = useState(0);
+  useEffect(() => {
+    const first = pageRef.current?.parentElement?.querySelector('.certificate-page');
+    if (!first || first === pageRef.current || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => setResizeTick(t => t + 1));
+    observer.observe(first);
+    return () => observer.disconnect();
+  }, []);
 
   // Runs after every render so the copied header follows edits on page 1; state changes only when sizes change
   // No dependency list on purpose: re-measure after every render; setLayout only fires when a size changes

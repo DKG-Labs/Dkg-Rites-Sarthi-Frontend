@@ -34,7 +34,8 @@ export const fetchSleeperCallAnnexure = (callNo) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Renders `element` off-screen, waits until `isReady(host)` (max 30 s), captures each page into one A4 PDF. */
-const renderToPdf = async (element, pageSelector, isReady = () => true) => {
+const renderToPdf = async (element, pageSelector, isReady = () => true, label = 'pdf') => {
+    const t0 = performance.now();
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1240px;background:#fff;z-index:-1;';
     document.body.appendChild(host);
@@ -44,6 +45,7 @@ const renderToPdf = async (element, pageSelector, isReady = () => true) => {
         for (let waited = 0; !isReady(host) && waited < 30000; waited += 250) await sleep(250);
         await Promise.all([...host.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; }))));
         await sleep(100);
+        const tReady = performance.now();
 
         const sheets = [...host.querySelectorAll(pageSelector)];
         if (sheets.length === 0) throw new Error('Nothing to print');
@@ -108,7 +110,10 @@ const renderToPdf = async (element, pageSelector, isReady = () => true) => {
                 start = end;
             }
         }
-        return pdf.output('blob');
+        const out = pdf.output('blob');
+        // Where the time goes: data / register wait vs page capture (shown in the browser console)
+        console.info(`[${label}] ${sheets.length} sheets · wait ${((tReady - t0) / 1000).toFixed(1)}s · capture ${((performance.now() - tReady) / 1000).toFixed(1)}s · ${(out.size / 1048576).toFixed(1)} MB`);
+        return out;
     } finally {
         root.unmount();
         host.remove();
@@ -118,7 +123,7 @@ const renderToPdf = async (element, pageSelector, isReady = () => true) => {
 /** ITP filled with the call's details and observed values. */
 export const buildSleeperItpPdf = async (call, callNo) => {
     const annexure = await fetchSleeperCallAnnexure(callNo);
-    return renderToPdf(<SleeperItpAnnexure call={call} annexure={annexure} />, '.sleeper-itp-sheet');
+    return renderToPdf(<SleeperItpAnnexure call={call} annexure={annexure} />, '.sleeper-itp-sheet', undefined, `ITP ${callNo}`);
 };
 
 /** Raw-material annexures A–H followed by final-inspection annexures 1–4. */
@@ -134,5 +139,6 @@ export const buildSleeperAnnexuresPdf = async (call, callNo, ieName) => {
         </div>,
         '.sleeper-annexure-sheet, .sa-sheet-page',
         ready,
+        `Annexures ${callNo}`,
     );
 };

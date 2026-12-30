@@ -100,6 +100,50 @@ export const generateInspectionPhotosPDF = async (images = [], call = {}) => {
     });
   };
 
+  // Camera photos are 3000-4000 px; a 6-per-page cell prints well at 1000 px. Shrinking keeps the dossier small
+  // (faster upload, merge and compression). Falls back to the original when the image can't be redrawn.
+  const PHOTO_MAX_PX = 1000;
+  const shrinkForPdf = (dataUrl) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const k = Math.min(1, PHOTO_MAX_PX / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * k));
+        canvas.height = Math.max(1, Math.round(h * k));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.75));
+      } catch (e) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+
+  // Load + shrink every photo up front, 6 at a time (one by one was the slow part with many photos)
+  const photoSrcOf = (item) => item?.url || item?.photoUrl || item?.preview || item?.base64Data || item?.src || (typeof item === 'string' ? item : null);
+  const preparedPhotos = new Array(validImages.length).fill(null);
+  let nextPhoto = 0;
+  const photoWorker = async () => {
+    while (nextPhoto < validImages.length) {
+      const i = nextPhoto++;
+      try {
+        const src = photoSrcOf(validImages[i]);
+        const loaded = src ? await loadImageData(src) : null;
+        preparedPhotos[i] = loaded ? await shrinkForPdf(loaded) : null;
+      } catch (e) {
+        preparedPhotos[i] = null;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(6, validImages.length) }, photoWorker));
+
   const totalPages = Math.ceil(validImages.length / photosPerPage);
 
   for (let p = 0; p < totalPages; p++) {
@@ -148,7 +192,7 @@ export const generateInspectionPhotosPDF = async (images = [], call = {}) => {
 
       if (photoSrc) {
         try {
-          const base64Img = await loadImageData(photoSrc);
+          const base64Img = preparedPhotos[startIndex + i];
           if (base64Img) {
             const format = base64Img.startsWith('data:image/png') ? 'PNG' : 'JPEG';
             doc.addImage(base64Img, format, x + 1, y + 1, imgW - 2, photoH - 2, undefined, 'NONE');

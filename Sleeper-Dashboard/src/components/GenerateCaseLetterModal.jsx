@@ -16,6 +16,8 @@ import {
 
 import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPDF';
 import { CASE_LETTER_ESIGN_STAGES, esignAndSaveCaseLetter } from '../utils/caseLetterEsign';
+import CornerToast from './common/CornerToast';
+import HoldToCancelButton from './common/HoldToCancelButton';
 import { buildSleeperItpPdf, buildSleeperAnnexuresPdf } from '../utils/sleeperAnnexurePdf';
 
 
@@ -49,7 +51,7 @@ export const SLEEPER_DOC_DEFINITIONS = [
 ];
 
 // Full-card overlay shown while the dossier is uploaded and merged/saved on the server
-const MergeProgressOverlay = ({ mode, progress }) => {
+const MergeProgressOverlay = ({ mode, progress, step, stepNote, onCancel }) => {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const started = Date.now();
@@ -64,10 +66,22 @@ const MergeProgressOverlay = ({ mode, progress }) => {
   const mmss = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
   const isSave = mode === 'save';
 
-  const steps = [
-    { label: 'Uploading documents', done: total > 0 && !uploading, active: uploading || total === 0 },
-    { label: isSave ? 'Merging & saving to storage' : 'Merging & preparing preview', done: false, active: total > 0 && !uploading }
+  // E-sign save reports its real step; merge / plain save keep the two upload-based steps
+  const ESIGN_STEPS = [
+    ['prepare', 'Preparing documents'],
+    ['upload', uploading ? `Uploading documents (${pct}% of ${mb(total)} MB)` : 'Uploading documents'],
+    ['compress', 'Merging & compressing on server'],
+    ['token', 'Checking USB token'],
+    ['sign', 'Waiting for digital signature (enter PIN)'],
+    ['store', 'Saving signed case letter']
   ];
+  const at = ESIGN_STEPS.findIndex(([k]) => k === step);
+  const steps = step && at >= 0
+    ? ESIGN_STEPS.map(([k, label], i) => ({ label: i === at && stepNote ? `${label} — ${stepNote}` : label, done: i < at, active: i === at }))
+    : [
+      { label: 'Uploading documents', done: total > 0 && !uploading, active: uploading || total === 0 },
+      { label: isSave ? 'Merging & saving to storage' : 'Merging & preparing preview', done: false, active: total > 0 && !uploading }
+    ];
 
   return (
     <div
@@ -122,6 +136,12 @@ const MergeProgressOverlay = ({ mode, progress }) => {
         )}
 
         <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '14px' }}>Elapsed {mmss}</div>
+        {/* Cancel until the signed file is being stored (after that the save must finish) */}
+        {onCancel && step !== 'store' && (
+          <div style={{ marginTop: '14px' }}>
+            <HoldToCancelButton onConfirm={onCancel} label="Hold to cancel save" />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -155,20 +175,32 @@ const GenerateCaseLetterModal = ({
     }
     return new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
   };
-  // Download a lazy doc once and keep it for later views / save
-  const ensureLazyBlob = async (docKey) => {
-    if (systemDocBlobs[docKey]) return systemDocBlobs[docKey];
+  // Download a lazy doc once and keep it for later views / save. One load per doc at a time: a View, the
+  // background prefetch and Save all share the same in-flight promise (never two renders of the annexures).
+  const lazyInflightRef = useRef({}); // docKey -> Promise<Blob>
+  const lazyBlobsRef = useRef({});    // docKey -> Blob (state can be stale inside a running save)
+  const ensureLazyBlob = async (docKey, { silent = false } = {}) => {
+    const have = lazyBlobsRef.current[docKey] || systemDocBlobs[docKey];
+    if (have) return have;
+    if (lazyInflightRef.current[docKey]) return lazyInflightRef.current[docKey];
     const loader = lazyLoadersRef.current[docKey];
     if (!loader) return null;
-    setLoadingItems(prev => ({ ...prev, [docKey]: true }));
-    try {
-      const blob = await loader();
-      if (!blob || blob.size === 0) throw new Error('Document is empty');
-      setSystemDocBlobs(prev => ({ ...prev, [docKey]: blob }));
-      return blob;
-    } finally {
-      setLoadingItems(prev => ({ ...prev, [docKey]: false }));
-    }
+    // Background prefetch is silent: the row and the Save button are not blocked while it runs
+    if (!silent) setLoadingItems(prev => ({ ...prev, [docKey]: true }));
+    const job = (async () => {
+      try {
+        const blob = await loader();
+        if (!blob || blob.size === 0) throw new Error('Document is empty');
+        lazyBlobsRef.current[docKey] = blob;
+        setSystemDocBlobs(prev => ({ ...prev, [docKey]: blob }));
+        return blob;
+      } finally {
+        delete lazyInflightRef.current[docKey];
+        if (!silent) setLoadingItems(prev => ({ ...prev, [docKey]: false }));
+      }
+    })();
+    lazyInflightRef.current[docKey] = job;
+    return job;
   };
   const [loadingItems, setLoadingItems] = useState({});
   const [fetchFailed, setFetchFailed] = useState({});
@@ -176,6 +208,9 @@ const GenerateCaseLetterModal = ({
   const [merging, setMerging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
+  const [saveStep, setSaveStep] = useState(null);       // e-sign save: token / prepare / upload / compress / sign / store
+  const [saveStepNote, setSaveStepNote] = useState('');  // e.g. "3 of 6" while preparing documents
+  const saveAbortRef = useRef(null);                      // hold-to-cancel of the e-sign save
   const trackUpload = (e) => setUploadProgress({ loaded: e.loaded || 0, total: e.total || 0 });
   const [deletingCaseLetter, setDeletingCaseLetter] = useState(false);
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
@@ -229,6 +264,9 @@ const GenerateCaseLetterModal = ({
     setSystemDocBlobs({});
     setLazyDocs({});
     lazyLoadersRef.current = {};
+    lazyInflightRef.current = {};
+    lazyBlobsRef.current = {};
+    prefetchedForRef.current = null;
     // Pre-populate loading items for all auto-fetched documents so upload button is not shown initially
     const initialLoading = {};
     SLEEPER_DOC_DEFINITIONS.forEach(d => {
@@ -248,6 +286,22 @@ const GenerateCaseLetterModal = ({
     // Auto-fetch metadata and all system documents
     loadAllDocuments(callNo, SLEEPER_DOC_DEFINITIONS);
   }, [isOpen, call, callNo]);
+
+  // Build the slow documents (ITP, annexures, photo dossier) in the background once the popup has loaded,
+  // one after another, so they are usually ready by the time the IE presses Save. Skipped once a case letter is saved.
+  const prefetchedForRef = useRef(null);
+  useEffect(() => {
+    if (!isOpen || !callNo || loadingDocs || savedCaseLetter || prefetchedForRef.current === callNo) return;
+    const keys = ['ITP', 'RELEVANT_ANNEXURES', 'PHOTO_PDF'].filter(k => lazyDocs[k]);
+    if (!keys.length) return;
+    prefetchedForRef.current = callNo;
+    (async () => {
+      for (const k of keys) {
+        if (prefetchedForRef.current !== callNo) return; // popup reopened for another call
+        if (!uploadedFiles[k]?.file) await ensureLazyBlob(k, { silent: true }).catch(() => {}); // Save retries and reports
+      }
+    })();
+  }, [isOpen, callNo, loadingDocs, savedCaseLetter, lazyDocs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getAuthToken = () => {
     return localStorage.getItem('authToken') || localStorage.getItem('token') || '';
@@ -690,10 +744,18 @@ const GenerateCaseLetterModal = ({
   // Confirm and Save to Azure Blob Storage
   const handleConfirmSave = async () => {
     setShowConfirmDialog(false);
+    const needsEsign = CASE_LETTER_ESIGN_STAGES.includes('SF');
+    const t0 = Date.now();
+    const stepTimes = {};
+    const enterStep = (step) => { stepTimes[step] = Date.now(); setSaveStep(step); setSaveStepNote(''); };
+    const abort = new AbortController();
+    saveAbortRef.current = abort;
+    const cancelled = () => abort.signal.aborted;
     try {
       setSaving(true);
       setErrorMessage('');
       setSuccessMessage('');
+      if (needsEsign) enterStep('prepare');
 
       const orderedList = getOrderedDocuments();
       const formData = new FormData();
@@ -703,20 +765,55 @@ const GenerateCaseLetterModal = ({
       formData.append('stage', 'SF');
       formData.append('uploadedBy', localStorage.getItem('username') || localStorage.getItem('userName') || 'Inspecting Engineer');
 
-      // Download lazy docs now — only once, at save time — unless the user uploaded a replacement
+      // Download lazy docs now — only once, at save time — unless the user uploaded a replacement.
+      // Stored documents (PO, signed IC, …) download in parallel; documents drawn from the page (ITP, annexures,
+      // photo dossier) render one after another because they share the page and the browser's main thread.
       const resolvedBlobs = { ...systemDocBlobs };
-      for (const key of Object.keys(lazyDocs)) {
-        if (!resolvedBlobs[key] && !uploadedFiles[key]?.file) {
-          try {
-            resolvedBlobs[key] = await ensureLazyBlob(key);
-          } catch (e) {
-            const d = orderedList.find(x => x.key === key);
-            setErrorMessage(`Could not download "${d?.name || key}" for merging. Please try again.`);
-            setSaving(false);
-            return;
-          }
+      const pendingKeys = Object.keys(lazyDocs).filter(key => !resolvedBlobs[key] && !uploadedFiles[key]?.file);
+      const RENDERED_KEYS = ['ITP', 'RELEVANT_ANNEXURES', 'PHOTO_PDF'];
+      let doneCount = 0;
+      const waiting = new Set(pendingKeys);
+      // Short names for the progress line (the matrix names are long)
+      const SHORT_NAMES = { RELEVANT_ANNEXURES: 'Annexures', PHOTO_PDF: 'Photos', ITP: 'ITP', PO: 'PO', IC: 'IC' };
+      const docName = (k) => SHORT_NAMES[k]
+        || String(orderedList.find(x => x.key === k)?.name || k).split(/\s*\(|\s+as per\b/i)[0].trim();
+      // e.g. "Relevant Annexures (4 of 5)": names what the step is still waiting for
+      const noteProgress = () => setSaveStepNote(waiting.size
+        ? `${[...waiting].map(docName).join(', ')} (${doneCount} of ${pendingKeys.length})`
+        : `${doneCount} of ${pendingKeys.length}`);
+      if (pendingKeys.length) noteProgress();
+      const loadOne = async (key) => {
+        try {
+          resolvedBlobs[key] = await ensureLazyBlob(key);
+        } catch (e) {
+          const d = orderedList.find(x => x.key === key);
+          throw Object.assign(new Error(`Could not download "${d?.name || key}" for merging. Please try again.`), { lazyFail: true });
+        } finally {
+          doneCount++;
+          waiting.delete(key);
+          noteProgress();
         }
+      };
+      try {
+        const rendered = pendingKeys.filter(k => RENDERED_KEYS.includes(k));
+        // Cancel returns at once; a document still downloading / rendering finishes unused in the background
+        const whenCancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
+          () => reject(Object.assign(new Error('Save cancelled.'), { cancelled: true })), { once: true }));
+        await Promise.race([
+          Promise.all([
+            ...pendingKeys.filter(k => !RENDERED_KEYS.includes(k)).map(loadOne),
+            (async () => { for (const k of rendered) { if (cancelled()) return; await loadOne(k); } })()
+          ]),
+          whenCancelled
+        ]);
+      } catch (e) {
+        if (cancelled()) setSuccessMessage('Save cancelled. Nothing was saved.');
+        else setErrorMessage(e.message);
+        setSaving(false);
+        setSaveStep(null);
+        return;
       }
+      if (cancelled()) throw Object.assign(new Error('Save cancelled.'), { cancelled: true });
 
       let attachedCount = 0;
       for (let i = 0; i < orderedList.length; i++) {
@@ -742,9 +839,10 @@ const GenerateCaseLetterModal = ({
       }
 
       // ER / EF / SF / RPF: saved only after the IE's digital signature (pages after the IC), compressed before signing
-      const needsEsign = CASE_LETTER_ESIGN_STAGES.includes('SF');
-      if (needsEsign) setSuccessMessage('Preparing the case letter for e-sign. Connect the USB token and enter the PIN when asked.');
-      const res = needsEsign ? await esignAndSaveCaseLetter(formData) : await saveCaseLetter(formData, trackUpload);
+      if (needsEsign) setSuccessMessage('Preparing the case letter for e-sign. Keep the USB token connected and enter the PIN when asked.');
+      const res = needsEsign
+        ? await esignAndSaveCaseLetter(formData, { onStep: enterStep, onUploadProgress: trackUpload, signal: abort.signal })
+        : await saveCaseLetter(formData, trackUpload);
       if (res && res.status === 'success') {
         setSavedCaseLetter(res.data);
         setSuccessMessage(`Case Letter for call ${callNo} has been ${needsEsign ? 'e-signed' : 'merged'} and saved successfully!`);
@@ -755,11 +853,24 @@ const GenerateCaseLetterModal = ({
         setErrorMessage(res?.message || 'Failed to save Case Letter.');
       }
     } catch (err) {
-      console.error('Save Case Letter error:', err);
-      setSuccessMessage('');
-      if (!err?.shownByBridge) setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
+      if (err?.cancelled || cancelled()) {
+        setErrorMessage('');
+        setSuccessMessage('Save cancelled. Nothing was saved.');
+      } else {
+        console.error('Save Case Letter error:', err);
+        setSuccessMessage('');
+        if (!err?.shownByBridge) setErrorMessage(err.message || 'Error occurred while saving Case Letter. Please try again.');
+      }
     } finally {
+      // Step timings for support: where a slow save spent its time (seconds)
+      const order = ['prepare', 'upload', 'compress', 'token', 'sign', 'store'].filter(k => stepTimes[k]);
+      if (order.length) {
+        const secs = order.map((k, i) => `${k} ${(((stepTimes[order[i + 1]] || Date.now()) - stepTimes[k]) / 1000).toFixed(1)}s`);
+        console.info(`[Case letter ${callNo}] ${secs.join(' · ')} · total ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      }
+      saveAbortRef.current = null;
       setUploadProgress(null);
+      setSaveStep(null);
       setSaving(false);
     }
   };
@@ -799,7 +910,7 @@ const GenerateCaseLetterModal = ({
         backgroundColor: 'rgba(15, 23, 42, 0.75)',
         backdropFilter: 'blur(6px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        zIndex: 99999, padding: '14px'
+        zIndex: 99999, padding: '20px'
       }}
       onClick={e => {
         if (e.target === e.currentTarget && !merging && !saving) {
@@ -820,106 +931,70 @@ const GenerateCaseLetterModal = ({
         position: 'relative',
         border: '1px solid #e2e8f0'
       }}>
-        {(merging || saving) && <MergeProgressOverlay mode={saving ? 'save' : 'merge'} progress={uploadProgress} />}
+        {(merging || saving) && <MergeProgressOverlay mode={saving ? 'save' : 'merge'} progress={uploadProgress} step={saving ? saveStep : null} stepNote={saveStepNote}
+          onCancel={saving && saveStep ? () => saveAbortRef.current?.abort() : null} />}
         
         {/* MODAL HEADER */}
         <div style={{
-          padding: '14px 18px',
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          color: '#ffffff',
+          padding: '16px 24px',
+          background: '#ffffff',
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'space-between',
-          borderBottom: '1px solid #334155'
+          gap: '16px',
+          borderBottom: '1px solid #e2e8f0'
         }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <span style={{
-                background: 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
-                color: '#ffffff',
-                padding: '4px 10px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '700',
-                letterSpacing: '0.5px'
-              }}>
-                SLEEPER • SF
-              </span>
-              <h2 style={{ fontSize: '19px', fontWeight: '700', margin: 0, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#818cf8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                  <polyline points="10 9 9 9 8 9"></polyline>
-                </svg>
-                Upload/ Generate Inspection Call Documents
-              </h2>
-            </div>
-            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>
-              Call No: <strong style={{ color: '#e2e8f0' }}>{callNo}</strong> | 
-              PO No: <strong style={{ color: '#e2e8f0' }}>{poNumber}</strong> | 
-              IC No: <strong style={{ color: '#e2e8f0' }}>{icNumber}</strong> | 
-              Vendor: <strong style={{ color: '#e2e8f0' }}>{vendorName}</strong>
-            </p>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' }}>
+              Inspection call documents
+              <span style={{ fontSize: '12px', fontWeight: 500, color: '#64748b' }}>Sleeper · SF</span>
+            </h2>
+            {/* Call details: small label over each value; the vendor shows its name, the full address on hover */}
+            <dl style={{ margin: '10px 0 0', display: 'flex', flexWrap: 'wrap', columnGap: '28px', rowGap: '8px' }}>
+              {[
+                ['Call no.', callNo],
+                ['PO no.', poNumber],
+                ['IC no.', icNumber],
+                ['Vendor', String(vendorName || '').split('~')[0].trim(), vendorName]
+              ].map(([label, value, full]) => (
+                <div key={label} style={{ minWidth: 0, maxWidth: label === 'Vendor' ? '420px' : 'none' }}>
+                  <dt style={{ fontSize: '11px', color: '#94a3b8' }}>{label}</dt>
+                  <dd title={full || value || ''} style={{
+                    margin: '2px 0 0', fontSize: '13px', fontWeight: 500, color: '#0f172a', fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                  }}>{value || '—'}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
 
           <button
+            type="button"
             disabled={merging || saving}
             onClick={onClose}
+            aria-label="Close"
+            title={merging || saving ? 'Please wait, operation in progress' : 'Close'}
             style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: 'none',
-              borderRadius: '50%',
-              width: '36px',
-              height: '36px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              cursor: merging || saving ? 'not-allowed' : 'pointer',
-              opacity: merging || saving ? 0.4 : 1,
-              fontSize: '18px',
-              transition: 'background 0.2s'
+              background: 'transparent', border: '1px solid #e2e8f0', borderRadius: '8px',
+              width: '36px', height: '36px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: '#475569', fontSize: '18px', lineHeight: 1,
+              cursor: merging || saving ? 'not-allowed' : 'pointer', opacity: merging || saving ? 0.4 : 1
             }}
-            onMouseEnter={e => {
-              if (!merging && !saving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
-            }}
-            onMouseLeave={e => {
-              if (!merging && !saving) e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
-            }}
-            title={merging || saving ? 'Please wait, operation in progress...' : 'Close Modal'}
           >
-            ✕
+            ×
           </button>
         </div>
 
-        {/* NOTIFICATIONS */}
-        {errorMessage && (
-          <div style={{
-            background: '#fef2f2', color: '#991b1b',
-            borderLeft: '4px solid #ef4444',
-            padding: '10px 24px', fontSize: '13px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '8px'
-          }}>
-            <span>⚠️</span> <span>{errorMessage}</span>
-          </div>
-        )}
-        {successMessage && (
-          <div style={{
-            background: '#f0fdf4', color: '#166534',
-            borderLeft: '4px solid #22c55e',
-            padding: '10px 24px', fontSize: '13px', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '8px'
-          }}>
-            <span>✅</span> <span>{successMessage}</span>
-          </div>
-        )}
+        {/* NOTIFICATIONS: top-right toasts */}
+        <CornerToast message={errorMessage} tone="error" onClose={() => setErrorMessage('')} />
+        {!errorMessage && <CornerToast message={successMessage} tone="success" onClose={() => setSuccessMessage('')} />}
 
         {/* MODAL BODY (TWO COLUMN LAYOUT) */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: previewBlobUrl ? '1.15fr 1fr' : '1fr',
-          gap: '14px',
-          padding: '14px 18px',
+          gap: '20px',
+          padding: '20px 24px',
           overflowY: 'auto',
           flex: 1
         }}>
@@ -937,10 +1012,9 @@ const GenerateCaseLetterModal = ({
                 alignItems: 'center',
                 gap: '12px'
               }}>
-                <span style={{ fontSize: '22px' }}>🔒</span>
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: '700', color: '#166534' }}>
-                    Case Letter already generated & saved for this call
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#166534' }}>
+                    Case letter already saved for this call
                   </div>
                   <div style={{ fontSize: '12px', color: '#15803d', marginTop: '2px' }}>
                     Document upload and merging are disabled. You can preview, view, or download the active Case Letter below. To upload new documents or re-merge, delete the current Case Letter first.
@@ -951,11 +1025,11 @@ const GenerateCaseLetterModal = ({
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div>
-                <h3 style={{ fontSize: '15px', fontWeight: '700', margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span>📋</span> Required Document Matrix ({docList.length} Items)
+                <h3 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: '#0f172a' }}>
+                  Documents <span style={{ color: '#94a3b8', fontWeight: 500 }}>{docList.length}</span>
                 </h3>
                 <span style={{ fontSize: '12px', color: '#64748b' }}>
-                  Accepted format: PDF only. Max size: 50 MB for ITP/Annexure, 3 MB for other documents.
+                  PDF only · up to 50 MB for ITP / Annexures, 3 MB for other documents
                 </span>
               </div>
             </div>
@@ -964,20 +1038,19 @@ const GenerateCaseLetterModal = ({
             <div style={{
               border: '1px solid #e2e8f0',
               borderRadius: '12px',
-              overflow: 'hidden',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
               maxHeight: '480px',
-              overflowY: 'auto',
+              overflow: 'auto',
+              background: '#ffffff',
               opacity: savedCaseLetter ? 0.85 : 1
             }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
+              <table style={{ width: '100%', minWidth: '640px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
-                  <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', color: '#475569', fontWeight: '700' }}>
-                    <th style={{ padding: '10px 12px', width: '60px', textAlign: 'center' }}>SR NO</th>
-                    <th style={{ padding: '10px 12px' }}>Name of Document</th>
-                    <th style={{ padding: '10px 12px', width: '140px' }}>Current Source</th>
-                    <th style={{ padding: '10px 12px', width: '110px', textAlign: 'center' }}>Status</th>
-                    <th style={{ padding: '10px 12px', width: '190px', textAlign: 'right' }}>Actions</th>
+                  <tr style={{ background: '#f8fafc', color: '#64748b', fontSize: '12px' }}>
+                    <th style={{ padding: '10px 12px', width: '48px', textAlign: 'right', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>No.</th>
+                    <th style={{ padding: '10px 12px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Document</th>
+                    <th style={{ padding: '10px 12px', width: '140px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Source</th>
+                    <th style={{ padding: '10px 12px', width: '120px', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Status</th>
+                    <th style={{ padding: '10px 12px', width: '170px', textAlign: 'right', fontWeight: 500, borderBottom: '1px solid #e2e8f0' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -999,110 +1072,52 @@ const GenerateCaseLetterModal = ({
                     return (
                       <tr
                         key={doc.key}
-                        style={{
-                          borderBottom: index !== docList.length - 1 ? '1px solid #f1f5f9' : 'none',
-                          background: available ? '#f0fdf4' : (doc.isDisabled ? '#fafafa' : (index % 2 === 0 ? '#ffffff' : '#f8fafc')),
-                          opacity: doc.isDisabled ? 0.75 : 1,
-                          transition: 'background 0.2s'
-                        }}
+                        style={{ borderBottom: index !== docList.length - 1 ? '1px solid #f1f5f9' : 'none', background: '#ffffff' }}
                       >
-                        <td style={{ padding: '10px 12px', fontWeight: '700', color: '#64748b', textAlign: 'center' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            width: '24px',
-                            height: '24px',
-                            lineHeight: '24px',
-                            borderRadius: '50%',
-                            background: '#e2e8f0',
-                            color: '#1e293b',
-                            fontSize: '11px',
-                            fontWeight: '700'
-                          }}>
-                            {index + 1}
-                          </span>
+                        <td style={{ padding: '12px', color: '#94a3b8', textAlign: 'right', fontVariantNumeric: 'tabular-nums', verticalAlign: 'top' }}>
+                          {index + 1}
                         </td>
-                        <td style={{ padding: '10px 12px' }}>
-                          <div style={{ fontWeight: '600', color: '#1e293b', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+                        <td style={{ padding: '12px', verticalAlign: 'top' }}>
+                          <div style={{ fontWeight: 500, color: doc.isDisabled ? '#94a3b8' : '#0f172a', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                             <span>{doc.name}</span>
                             {doc.isMandatory && (
-                              <span style={{ fontSize: '10px', background: '#fef2f2', color: '#dc2626', border: '1px solid #fca5a5', padding: '1px 6px', borderRadius: '4px', fontWeight: '700' }}>
-                                Mandatory
-                              </span>
+                              <span style={{ fontSize: '11px', color: '#b91c1c', fontWeight: 500 }}>Required</span>
                             )}
                             {doc.isDisabled && (
-                              <span style={{ fontSize: '10px', background: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', padding: '1px 6px', borderRadius: '4px', fontWeight: '600' }}>
-                                To be Developed
+                              <span style={{ fontSize: '11px', color: '#94a3b8', border: '1px solid #e2e8f0', padding: '0 6px', borderRadius: '6px', fontWeight: 500 }}>
+                                Coming soon
                               </span>
                             )}
                           </div>
-                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                          <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
                             {uploaded ? (
-                              <span style={{ color: '#059669', fontWeight: '600' }}>
-                                📁 {uploaded.name} ({(uploaded.size / (1024 * 1024)).toFixed(2)} MB)
+                              <span style={{ color: '#15803d' }}>
+                                {uploaded.name} · {(uploaded.size / (1024 * 1024)).toFixed(2)} MB
                               </span>
                             ) : (
                               <span>
-                                Final Source: {doc.finalSource} {doc.remarks && !doc.isDisabled ? `(${doc.remarks})` : ''}
-                                {!doc.isDisabled && (
-                                  <span style={{ marginLeft: '6px', color: '#94a3b8' }}>
-                                    • Max {maxMb} MB
-                                  </span>
-                                )}
+                                {doc.finalSource}{doc.remarks && !doc.isDisabled ? ` (${doc.remarks})` : ''}
+                                {!doc.isDisabled && ` · max ${maxMb} MB`}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td style={{ padding: '10px 12px', color: '#475569', fontSize: '12px' }}>
-                          <span style={{
-                            display: 'inline-block',
-                            background: doc.isDisabled ? '#f1f5f9' : (doc.isSystem ? '#e0f2fe' : '#f1f5f9'),
-                            color: doc.isDisabled ? '#94a3b8' : (doc.isSystem ? '#0369a1' : '#475569'),
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            fontWeight: '600',
-                            fontSize: '11px'
-                          }}>
-                            {doc.currentSource}
-                          </span>
+                        <td style={{ padding: '12px', color: '#475569', fontSize: '12px', verticalAlign: 'top' }}>
+                          <span style={{ color: doc.isDisabled ? '#cbd5e1' : '#475569' }}>{doc.currentSource}</span>
                         </td>
-                        <td style={{ padding: '10px 12px', textAlign: 'center' }}>
-                          {isLoadingThis ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#eff6ff', color: '#1d4ed8',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '600'
-                            }}>
-                              Fetching...
-                            </span>
-                          ) : available ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#dcfce7', color: '#166534',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '700'
-                            }}>
-                              ✓ Available
-                            </span>
-                          ) : doc.isDisabled ? (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#f8fafc', color: '#94a3b8',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '500'
-                            }}>
-                              Inactive
-                            </span>
-                          ) : (
-                            <span style={{
-                              display: 'inline-flex', alignItems: 'center', gap: '4px',
-                              background: '#f1f5f9', color: '#64748b',
-                              padding: '3px 8px', borderRadius: '6px',
-                              fontSize: '11px', fontWeight: '600'
-                            }}>
-                              Pending
-                            </span>
-                          )}
+                        <td style={{ padding: '12px', verticalAlign: 'top' }}>
+                          {(() => {
+                            const [label, dot, color] = isLoadingThis ? ['Fetching', '#3b82f6', '#1d4ed8']
+                              : available ? ['Available', '#22c55e', '#15803d']
+                                : doc.isDisabled ? ['—', null, '#cbd5e1']
+                                  : ['Pending', '#f59e0b', '#b45309'];
+                            return (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 500, color }}>
+                                {dot && <span aria-hidden="true" style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />}
+                                {label}
+                              </span>
+                            );
+                          })()}
                         </td>
                         <td style={{ padding: '10px 12px', textAlign: 'right' }}>
                           <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -1111,44 +1126,22 @@ const GenerateCaseLetterModal = ({
                               <button
                                 onClick={() => handleViewIndividualDoc(doc)}
                                 style={{
-                                  display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                  padding: '5px 10px',
-                                  background: '#3b82f6',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  borderRadius: '6px',
-                                  fontSize: '11px',
-                                  fontWeight: '600',
-                                  cursor: 'pointer'
+                                  padding: '6px 12px', minHeight: '32px',
+                                  background: '#ffffff', color: '#4338ca',
+                                  border: '1px solid #c7d2fe', borderRadius: '8px',
+                                  fontSize: '12px', fontWeight: 500, cursor: 'pointer'
                                 }}
                                 title="View document in viewer"
                               >
-                                View PDF
+                                View
                               </button>
                             )}
 
                             {/* Disabled rows show To be Developed message */}
                             {doc.isDisabled ? (
-                              <span style={{
-                                fontSize: '11px',
-                                color: '#94a3b8',
-                                fontStyle: 'italic',
-                                padding: '4px 8px',
-                                background: '#f8fafc',
-                                borderRadius: '4px',
-                                border: '1px dashed #cbd5e1'
-                              }}>
-                                To be Developed
-                              </span>
+                              null
                             ) : isLoadingThis && !doc.allowUploadOverride ? (
-                              <span style={{
-                                fontSize: '11px',
-                                color: '#64748b',
-                                fontStyle: 'italic',
-                                padding: '4px 8px'
-                              }}>
-                                Fetching...
-                              </span>
+                              <span style={{ fontSize: '12px', color: '#94a3b8' }}>Fetching…</span>
                             ) : isFetched && !doc.allowUploadOverride ? (
                               /* Documents fetched from system should not provide a replace button */
                               null
@@ -1168,14 +1161,10 @@ const GenerateCaseLetterModal = ({
                                     disabled={merging || saving || Boolean(savedCaseLetter)}
                                     onClick={() => !savedCaseLetter && fileInputRefs.current[doc.key]?.click()}
                                     style={{
-                                      display: 'inline-flex', alignItems: 'center', gap: '4px',
-                                      padding: '5px 10px',
-                                      background: uploaded ? '#f8fafc' : '#ffffff',
-                                      color: '#334155',
-                                      border: '1px solid #cbd5e1',
-                                      borderRadius: '6px',
-                                      fontSize: '11px',
-                                      fontWeight: '600',
+                                      padding: '6px 12px', minHeight: '32px',
+                                      background: '#ffffff', color: '#334155',
+                                      border: '1px solid #cbd5e1', borderRadius: '8px',
+                                      fontSize: '12px', fontWeight: 500,
                                       cursor: merging || saving || savedCaseLetter ? 'not-allowed' : 'pointer',
                                       opacity: merging || saving || savedCaseLetter ? 0.4 : 1
                                     }}
@@ -1191,18 +1180,15 @@ const GenerateCaseLetterModal = ({
                                     disabled={merging || saving || Boolean(savedCaseLetter)}
                                     onClick={() => handleRemoveUploadedFile(doc.key)}
                                     style={{
-                                      background: '#fee2e2',
-                                      color: '#b91c1c',
-                                      border: '1px solid #fecaca',
-                                      borderRadius: '6px',
-                                      padding: '5px 8px',
+                                      background: 'transparent', color: '#b91c1c', border: 'none',
+                                      borderRadius: '8px', padding: '6px 8px', minHeight: '32px',
                                       cursor: merging || saving || savedCaseLetter ? 'not-allowed' : 'pointer',
                                       opacity: merging || saving || savedCaseLetter ? 0.4 : 1,
-                                      fontSize: '11px'
+                                      fontSize: '12px', fontWeight: 500
                                     }}
                                     title={savedCaseLetter ? 'Case Letter already saved. Delete current Case Letter to modify documents.' : 'Remove uploaded file'}
                                   >
-                                    🗑️
+                                    Remove
                                   </button>
                                 )}
                               </>
@@ -1221,17 +1207,28 @@ const GenerateCaseLetterModal = ({
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              padding: '16px',
-              background: '#f8fafc',
+              flexWrap: 'wrap',
+              gap: '12px',
+              padding: '14px 16px',
+              background: '#ffffff',
               borderRadius: '12px',
-              border: '1px solid #e2e8f0',
-              marginTop: '4px'
+              border: '1px solid #e2e8f0'
             }}>
-              <div>
-                <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b' }}>
-                  Available to Merge: {docList.filter(d => isDocAvailable(d)).length} of {docList.length}
-                </span>
-              </div>
+              {(() => {
+                const ready = docList.filter(d => isDocAvailable(d)).length;
+                const active = docList.filter(d => !d.isDisabled).length || docList.length;
+                return (
+                  <div style={{ minWidth: '200px', flex: '1 1 220px' }}>
+                    <div style={{ fontSize: '13px', color: '#0f172a' }}>
+                      <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{ready} of {active}</span>
+                      <span style={{ color: '#64748b' }}> documents ready to merge</span>
+                    </div>
+                    <div style={{ marginTop: '6px', height: '4px', borderRadius: '2px', background: '#f1f5f9', maxWidth: '320px', overflow: 'hidden' }}>
+                      <div style={{ width: `${Math.min(100, Math.round((ready * 100) / active))}%`, height: '100%', background: '#4f46e5' }} />
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div style={{ display: 'flex', gap: '10px' }}>
                 {(() => {
@@ -1251,20 +1248,19 @@ const GenerateCaseLetterModal = ({
                   onClick={() => setShowConfirmDialog(true)}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '6px',
-                    padding: '10px 18px',
-                    background: (merging || loadingDocs || savedCaseLetter) ? '#94a3b8' : 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)',
+                    padding: '10px 18px', minHeight: '40px',
+                    background: (merging || loadingDocs || savedCaseLetter) ? '#94a3b8' : '#4f46e5',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '8px',
                     fontSize: '13px',
-                    fontWeight: '700',
+                    fontWeight: 600,
                     cursor: mergeBlocked ? 'not-allowed' : 'pointer',
-                    boxShadow: (merging || loadingDocs || savedCaseLetter) ? 'none' : '0 4px 12px rgba(79, 70, 229, 0.25)',
                     opacity: savedCaseLetter ? 0.6 : (mergeBlocked ? 0.7 : 1)
                   }}
                   title={mergeTitle}
                 >
-                  {saving ? 'Merging & Saving...' : (loadingDocs ? 'Loading Documents...' : (savedCaseLetter ? '🔒 Case Letter Saved' : 'Save Case Letter'))}
+                  {saving ? 'Saving…' : (loadingDocs ? 'Loading documents…' : (savedCaseLetter ? 'Case letter saved' : 'Save case letter'))}
                 </button>
                   );
                 })()}
@@ -1309,7 +1305,7 @@ const GenerateCaseLetterModal = ({
                 <div style={{ flex: 1, minWidth: '260px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ color: '#16a34a', fontWeight: '700', fontSize: '13.5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>📁</span> Saved Case Letter Available
+                      Saved case letter
                     </span>
                     <span style={{ fontSize: '11px', background: '#bbf7d0', color: '#166534', padding: '2px 8px', borderRadius: '4px', fontWeight: '700' }}>
                       ACTIVE
@@ -1435,7 +1431,7 @@ const GenerateCaseLetterModal = ({
                     }}
                     title="Delete current Case Letter to unlock matrix"
                   >
-                    🗑️ {deletingCaseLetter ? 'Deleting...' : 'Delete'}
+                    {deletingCaseLetter ? 'Deleting…' : 'Delete'}
                   </button>
                 </div>
               </div>
@@ -1543,7 +1539,7 @@ const GenerateCaseLetterModal = ({
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(0, 0, 0, 0.85)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 100000, padding: '16px'
+          zIndex: 100000, padding: '24px'
         }}>
           <div style={{
             background: '#ffffff',
@@ -1589,14 +1585,14 @@ const GenerateCaseLetterModal = ({
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.7)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 100001, padding: '14px'
+          zIndex: 100001, padding: '20px'
         }}>
           <div style={{
             background: '#ffffff',
             borderRadius: '16px',
             width: '100%',
             maxWidth: '480px',
-            padding: '16px',
+            padding: '24px',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
           }}>
             <h3 style={{ margin: '0 0 12px', fontSize: '18px', fontWeight: '700', color: '#0f172a' }}>
@@ -1657,14 +1653,14 @@ const GenerateCaseLetterModal = ({
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.7)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 100002, padding: '14px'
+          zIndex: 100002, padding: '20px'
         }}>
           <div style={{
             background: '#ffffff',
             borderRadius: '16px',
             width: '100%',
             maxWidth: '460px',
-            padding: '16px',
+            padding: '24px',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
           }}>
             <div style={{

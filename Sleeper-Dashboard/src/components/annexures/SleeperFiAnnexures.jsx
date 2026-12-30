@@ -13,16 +13,10 @@ import { fmtDate, num } from './sleeperAnnexureUtils';
  *  Annexure-3 Visual, FTC & critical dimension report, Annexure-4 Steam cube, water cube, SBT, MR & MF.
  */
 
-const MAX_PROCESS_DAYS = 31;
 const SHIFTS = ['A', 'B', 'C', 'General'];
 const sans = { fontFamily: SANS, fontSize: 10.5 };
 const hd = { ...sans, fontWeight: 700 };
 
-const addDays = (iso, n) => {
-    const d = new Date(`${iso}T00:00:00`);
-    d.setDate(d.getDate() + n);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 const up = (v) => String(v ?? '').trim().toUpperCase();
 const isOk = (v) => ['OK', 'PASS', 'PASSED', 'ACCEPTED', 'YES', 'TRUE'].includes(up(v));
 const mark = (v) => (v === undefined || v === null || String(v).trim() === '' ? '' : (isOk(v) ? 'OK' : String(v)));
@@ -45,20 +39,68 @@ const groupSleepers = (rows) => {
 const remarkOf = (s) => (up(s.result) === 'REJECTED' ? (s.reason || 'Rejected') : '');
 
 /* ---------- Annexure-1: process inspection ---------- */
+// Register records of this call only (call → sleeper type → batch no. → casting date): a record is kept when its
+// sleeper type matches the call's (if it has one) and its batch no. is one of the call's batches —
+// cast on the record's own casting date when it has one (steam cube tests), else on the sheet's date.
+// A sheet left with no record of the call is dropped.
+const REGISTER_STAGES = ['moistureAnalysis', 'mouldPreparation', 'htsWire', 'wireTensioning', 'compaction',
+    'steamCuring', 'steamCube', 'steamCubeTesting', 'demoulding'];
+const recordDate = (r) => {
+    const v = r?.castingDate ?? r?.dateOfCasting;
+    if (!v) return null;
+    const s = String(v).trim();
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    return dmy ? `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}` : null;
+};
+// Same sleeper type / drawing ignoring case, spaces and punctuation; a blank type on either side matches
+const typeKey = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const sameType = (a, b) => { const x = typeKey(a); const y = typeKey(b); return !x || !y || x === y || x.includes(y) || y.includes(x); };
+const onlyCallBatches = (sheets, sheetDate, keys, callType) => (sheets || []).map((sheet) => {
+    const isCall = (batchNo, date, type) => keys.has(`${String(batchNo ?? '').trim().toUpperCase()}|${date || sheetDate}`) && sameType(type, callType);
+    const out = { ...sheet };
+    let kept = 0;
+    REGISTER_STAGES.forEach((stage) => {
+        out[stage] = (sheet[stage] || []).filter((r) => isCall(r?.batchNo, recordDate(r), r?.sleeperType));
+        kept += out[stage].length;
+    });
+    // Batch weighment: one session holds several batches; keep the call's batches of each session
+    out.batchWeighment = (sheet.batchWeighment || [])
+        .map((w) => ({ ...w, batchDetails: (w.batchDetails || []).filter((d) => isCall(d?.batchNo)) }))
+        .filter((w) => w.batchDetails.length > 0 || isCall(w?.batchNo));
+    kept += out.batchWeighment.length;
+    return kept ? out : null;
+}).filter(Boolean);
+
 const Annexure1 = ({ annexure, specification, ieName }) => {
     const ctx = annexure?.context;
-    const canLoad = Boolean(ctx?.plantId && ctx?.firstCastDate && ctx?.lastCastDate);
+    // Register only for the casting dates of this call's batches (not every day between the first and last cast)
+    // cast_date arrives as 'yyyy-mm-dd…' or epoch millis (same inputs fmtDate accepts)
+    const isoOf = (v) => {
+        if (typeof v === 'number') {
+            const d = new Date(v);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        return String(v || '').slice(0, 10);
+    };
+    const castDates = [...new Set((annexure?.batches || []).map((b) => isoOf(b.cast_date)).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+    const castKey = castDates.join(',');
+    // The call's own batches: "batchNo|yyyy-mm-dd" (casting date)
+    const callBatchKeys = new Set((annexure?.batches || []).map((b) => `${String(b.batch_no ?? '').trim().toUpperCase()}|${isoOf(b.cast_date)}`));
+    const canLoad = Boolean(ctx?.plantId && castDates.length);
     const [state, setState] = useState({ loading: canLoad, sheets: [], error: '' });
 
     useEffect(() => {
         if (!canLoad) return undefined;
         const ctrl = new AbortController();
-        const from = ctx.firstCastDate < addDays(ctx.lastCastDate, -(MAX_PROCESS_DAYS - 1)) ? addDays(ctx.lastCastDate, -(MAX_PROCESS_DAYS - 1)) : ctx.firstCastDate;
-        getShiftAnnexureSheets({ plantId: ctx.plantId, vendorCode: ctx.vendorCode, fromDate: isoToApi(from), toDate: isoToApi(ctx.lastCastDate), shifts: SHIFTS }, ctrl.signal)
-            .then((sheets) => setState({ loading: false, sheets, error: '' }))
+        // One request per casting date (from = to = that date); the dates' sheets in date order
+        Promise.all(castDates.map((d) => getShiftAnnexureSheets(
+            { plantId: ctx.plantId, vendorCode: ctx.vendorCode, fromDate: isoToApi(d), toDate: isoToApi(d), shifts: SHIFTS }, ctrl.signal)))
+            .then((perDate) => setState({ loading: false, sheets: perDate.flatMap((sheets, i) => onlyCallBatches(sheets, castDates[i], callBatchKeys, annexure?.call?.sleeper_type)), error: '' }))
             .catch((e) => { if (!ctrl.signal.aborted) setState({ loading: false, sheets: [], error: e?.message || 'Could not load the process register' }); });
         return () => ctrl.abort();
-    }, [canLoad, ctx?.plantId, ctx?.vendorCode, ctx?.firstCastDate, ctx?.lastCastDate]);
+    }, [canLoad, ctx?.plantId, ctx?.vendorCode, castKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const batches = annexure?.batches || [];
     const defects = annexure?.fi?.demouldingDefects || [];

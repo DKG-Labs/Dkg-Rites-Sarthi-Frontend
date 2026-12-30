@@ -23,7 +23,7 @@ const getAnnexureSafe = async (path, callNo) => {
         const res = await fetch(`${API_BASE_URL}/api/annexures/${path}/${encodeURIComponent(callNo)}`, { headers: getAuthHeaders() });
         if (!res.ok) return null;
         const body = await res.json();
-        return body?.responseData || body;
+        return primeErcType(callNo, body?.responseData || body);
     } catch {
         return null;
     }
@@ -94,7 +94,7 @@ const getIcPreview = async (callNo, isFinal, isProcess) => {
     try {
         const generate = isFinal ? generateFinalCertificate : (isProcess ? generateProcessMaterialCertificate : generateRawMaterialCertificate);
         const res = await generate(callNo);
-        return res?.responseData || res || {};
+        return primeErcType(callNo, res?.responseData || res || {});
     } catch {
         return {};
     }
@@ -113,6 +113,39 @@ const resolveErcType = (...values) => {
         if (/MK[\s-]*(III|3)\b|T-?3701/.test(s)) return 'MK-III';
         if (/MK[\s-]*(V|5)\b|T-?5919/.test(s)) return 'MK-V';
         if (/ERC[\s-]*J\b|\bJ[\s-]*TYPE|MK[\s-]*J\b|^J$|T-?8258/.test(s)) return 'ERC-J';
+    }
+    return '';
+};
+
+// ERC type of one call (MK-III / MK-V / ERC-J) from the call row, else its IC preview (inspection call erc_type).
+// One lookup per call no for the session: every annexure header asks for it.
+const ercTypeByCall = new Map();
+// Every annexure API response carries the call's ercType: keep it so the header needs no preview call
+const primeErcType = (callNo, data) => {
+    const t = resolveErcType(data?.ercType);
+    if (t && callNo) ercTypeByCall.set(String(callNo), Promise.resolve(t));
+    return data;
+};
+const getCallErcType = (call = {}) => {
+    const callNo = String(call.call_no || call.callNo || '');
+    if (!/^E[RPF]/i.test(callNo)) return Promise.resolve(''); // ERC calls only (ER / EP / EF)
+    if (!ercTypeByCall.has(callNo)) {
+        ercTypeByCall.set(callNo, lookupCallErcType(call).catch(() => { ercTypeByCall.delete(callNo); return ''; }));
+    }
+    return ercTypeByCall.get(callNo);
+};
+const lookupCallErcType = async (call = {}) => {
+    const callNo = String(call.call_no || call.callNo || '');
+    const fromCall = resolveErcType(call.ercType, call.erc_type, call.typeOfErc, call.productType, call.product_type);
+    if (fromCall || !callNo) return fromCall;
+    const up = callNo.toUpperCase();
+    // The preview is keyed by IC number; the call no is the last resort
+    const keys = [...new Set([call.ic_number, call.icNo, call.icNumber, call.certificateNo, call.certificate_no, callNo]
+        .filter(k => k && String(k).trim()))];
+    for (const k of keys) {
+        const cert = await getIcPreview(k, up.startsWith('EF'), up.startsWith('EP'));
+        const t = resolveErcType(cert.ercType, cert.typeOfErc, cert.productType, cert.description, cert.drgNo);
+        if (t) return t;
     }
     return '';
 };
@@ -205,6 +238,7 @@ const getItpHeader = async (call = {}) => {
  */
 export const annexureService = {
     getItpHeader,
+    getCallErcType,
     /**
      * Fetches Chemical Analysis data for a specific Inspection Call
      * @param {string} callNo - The inspection call number
@@ -216,7 +250,7 @@ export const annexureService = {
                 method: 'GET',
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error(`Error fetching Chemical Analysis for call ${callNo}:`, error);
             throw error;
@@ -234,7 +268,7 @@ export const annexureService = {
                 method: 'GET',
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error(`Error fetching Dimensional Check for call ${callNo}:`, error);
             throw error;
@@ -251,7 +285,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-chemical-analysis/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error('Error fetching final chemical analysis:', error);
             throw error;
@@ -268,7 +302,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-hardness-test/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error(`Error fetching Final Hardness Test for call ${callNo}:`, error);
             throw error;
@@ -285,7 +319,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-toe-load-test/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error(`Error fetching Final Toe Load Test for call ${callNo}:`, error);
             throw error;
@@ -297,7 +331,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-weight-test/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error("Error fetching Final Weight Test data:", error);
             throw error;
@@ -309,7 +343,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-inclusion/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error("Error fetching Final Inclusion Annexure data:", error);
             throw error;
@@ -321,7 +355,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-application-deflection/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error("Error fetching Final Application & Deflection data:", error);
             throw error;
@@ -333,7 +367,7 @@ export const annexureService = {
             const response = await fetch(`${API_BASE_URL}/api/annexures/final-dimensional-inspection/${callNo}`, {
                 headers: getAuthHeaders()
             });
-            return await handleResponse(response);
+            return primeErcType(callNo, await handleResponse(response));
         } catch (error) {
             console.error("Error fetching Final Dimensional Inspection data:", error);
             throw error;

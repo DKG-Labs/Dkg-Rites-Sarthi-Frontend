@@ -112,12 +112,12 @@
   border-collapse: collapse;
   width: 100%;
   max-width: 100%;
-  font-size: 10px;
+  font-size: 12.5px;
   table-layout: auto;
 }
 
 .chemical-table .annexure-th {
-  font-size: 9px;
+  font-size: 11px;
   padding: 4px 2px;
   line-height: 1.2;
   font-weight: bold;
@@ -127,7 +127,7 @@
 }
 
 .chemical-table .annexure-td {
-  font-size: 10px;
+  font-size: 12.5px;
   padding: 4px 2px;
   border: 1px solid #000;
   text-align: center;
@@ -137,7 +137,7 @@
 
 /* Sub-header - readable text */
 .chemical-table .sub-header {
-  font-size: 8.5px;
+  font-size: 10.5px;
   line-height: 1.25;
   font-weight: normal;
   padding: 4px 6px;
@@ -224,7 +224,7 @@
 .chemical-table .rotated-text {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 11px; /* Increased for maximum clarity */
+  font-size: 12px; /* Increased for maximum clarity */
   color: #000; /* Force black color for official look */
   white-space: nowrap;
   padding: 10px 0; /* More top/bottom clearance */

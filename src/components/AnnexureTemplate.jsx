@@ -26,13 +26,15 @@ const AnnexureTemplate = ({
   tableData = [],
   footerData = {},
   customStyles = {},
-  selectedCall = null
+  selectedCall = null,
+  ercType = ''
 }) => {
   return (
     <div className="annexure-template" style={customStyles.container}>
       {/* HEADER SECTION */}
       <AnnexureHeader
         selectedCall={selectedCall}
+        ercType={ercType}
         docNo={headerData.docNo}
         issueNo={headerData.issueNo}
         pageNo={headerData.pageNo}

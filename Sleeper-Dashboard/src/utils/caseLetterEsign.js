@@ -3,9 +3,19 @@ import { prepareCaseLetterForSign, saveSignedCaseLetter } from '../services/case
 /** Stages whose case letter is saved only after the IE's digital signature (process calls EP / RPP are not e-signed). */
 export const CASE_LETTER_ESIGN_STAGES = ['ER', 'EF', 'SF', 'RPF'];
 
-// Signature box: bottom-right, inside both portrait (595 pt) and landscape (842 pt) A4 pages, above the footer
-const SIGN_COOD = '400,40';
-const SIGN_SIZE = '170,36';
+// Signature box (pt): bottom-right, 25 pt from the right edge and 40 pt from the bottom of the smallest signed page
+const SIGN_W = 170;
+const SIGN_H = 36;
+const SIGN_RIGHT = 25;
+const SIGN_BOTTOM = 40;
+
+const signBoxFor = (minPageWidth, minPageHeight) => {
+  const x = Math.floor(minPageWidth - SIGN_W - SIGN_RIGHT);
+  if (x < 0 || minPageHeight < SIGN_BOTTOM + SIGN_H) {
+    throw new Error(`A page in the case letter is too small for the signature (${Math.round(minPageWidth)} x ${Math.round(minPageHeight)} pt). Re-upload that document as an A4 PDF.`);
+  }
+  return { cood: `${x},${SIGN_BOTTOM}`, size: `${SIGN_W},${SIGN_H}` };
+};
 
 const istTimestamp = () => {
   const now = new Date();
@@ -14,7 +24,7 @@ const istTimestamp = () => {
 };
 
 // Same pkiNetworkSign request as the IC e-sign; `pages` = "1,2,…" (all but the IC pages)
-const buildSignRequest = (pdfBase64, pages) => `
+const buildSignRequest = (pdfBase64, pages, box) => `
   <request>
     <command>pkiNetworkSign</command>
     <ts>${istTimestamp()}</ts>
@@ -25,7 +35,7 @@ const buildSignRequest = (pdfBase64, pages) => `
       <attribute name='CA'></attribute><attribute name='TC'>SG</attribute><attribute name='AP'>1</attribute>
     </certificate>
     <file><attribute name='type'>pdf</attribute></file>
-    <pdf><page>${pages}</page><cood>${SIGN_COOD}</cood><size>${SIGN_SIZE}</size></pdf>
+    <pdf><page>${pages}</page><cood>${box.cood}</cood><size>${box.size}</size></pdf>
     <data>${pdfBase64}</data>
   </request>`.replace(/>\s+</g, '><').trim();
 
@@ -67,13 +77,13 @@ export const esignAndSaveCaseLetter = (formData) => runEsignSave(formData).catch
 const runEsignSave = async (formData) => {
   const callNo = formData.get('callNo');
   // signPages: every page except the Inspection Certificate's, wherever the IC sits in the merge order
-  const { pdfBase64, signPages = [] } = await prepareCaseLetterForSign(formData);
+  const { pdfBase64, signPages, minPageWidth, minPageHeight } = await prepareCaseLetterForSign(formData);
   if (!pdfBase64 || !signPages.length) {
     throw new Error('There are no pages other than the Inspection Certificate to sign.');
   }
   const pages = signPages.join(',');
   const fileName = `Case_Letter_${String(callNo).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-  const signed = await signWithBridge(buildSignRequest(pdfBase64, pages), `CASE_LETTER_${callNo}`, fileName);
+  const signed = await signWithBridge(buildSignRequest(pdfBase64, pages, signBoxFor(minPageWidth, minPageHeight)), `CASE_LETTER_${callNo}`, fileName);
 
   const out = new FormData();
   out.append('file', base64ToPdfFile(signed, fileName));

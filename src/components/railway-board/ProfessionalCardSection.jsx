@@ -1482,7 +1482,7 @@ const ProfessionalCardSection = ({
                                                         <div className="prof-card" style={{ textAlign: 'center', background: '#fffbeb', border: '1px solid #fef3c7' }}>
                                                             <div className="kpi-lbl" style={{ color: '#92400e' }}>Plant with Max Rejection</div>
                                                             <div style={{ fontSize: '12px', fontWeight: '800', marginTop: '8px', color: '#78350f', lineHeight: '1.2' }}>
-                                                                {processPerformanceData?.worstPerforming?.length > 0 ? processPerformanceData.worstPerforming[0]?.name : manufacturerRejectionData?.length > 0 ? [...manufacturerRejectionData].sort((a, b) => b.value - a.value)[0]?.name : 'Adinath Industries'}
+                                                                {processPerformanceData?.worstPerforming?.filter(c => c.name !== 'Dummy Po Hyd Company').length > 0 ? processPerformanceData.worstPerforming.filter(c => c.name !== 'Dummy Po Hyd Company')[0]?.name : manufacturerRejectionData?.length > 0 ? [...manufacturerRejectionData].sort((a, b) => b.value - a.value)[0]?.name : 'Adinath Industries'}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1648,11 +1648,7 @@ const ProfessionalCardSection = ({
                                                     <div className="sec-title">Monthly Rejection Trend</div>
                                                     <div className="chart-wrap" style={{ height: '170px' }}>
                                                         <ResponsiveContainer width="100%" height="100%">
-                                                            <AreaChart data={monthlyRejectionTrendData?.length ? monthlyRejectionTrendData : [
-                                                                { name: 'Apr', value: 1.4 }, { name: 'May', value: 1.2 },
-                                                                { name: 'Jun', value: 1.6 }, { name: 'Jul', value: 1.3 },
-                                                                { name: 'Aug', value: 1.1 }, { name: 'Sep', value: 0.9 }
-                                                            ]}>
+                                                            <AreaChart data={monthlyRejectionTrendData}>
                                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0fdf4" />
                                                                 <XAxis dataKey="name" axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
                                                                 <YAxis axisLine={false} tickLine={false} style={{ fontSize: '12px', fontWeight: 'bold' }} />
@@ -1681,78 +1677,6 @@ const ProfessionalCardSection = ({
                                                                         barSize={20}
                                                                     />
                                                                 ))}
-                                                            </BarChart>
-                                                        </ResponsiveContainer>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* Benchmark Row: Top vs Worst Performers using processPerformance API */}
-                                            <div className="g2">
-                                                <div className="prof-card">
-                                                    <div className="sec-title" style={{ fontSize: '11px', color: '#166534' }}>Top 5 Performing Companies (Process Rejection %)</div>
-                                                    <div className="chart-wrap" style={{ height: '220px' }}>
-                                                        <ResponsiveContainer width="100%" height="100%">
-                                                            <BarChart
-                                                                data={processPerformanceData?.topPerforming?.length > 0
-                                                                    ? processPerformanceData.topPerforming.slice(0, 5)
-                                                                    : [
-                                                                        { name: 'JSPL', value: 0.15 }, { name: 'Surya Steel', value: 0.22 },
-                                                                        { name: 'RINL', value: 0.28 }, { name: 'Bhushan Steel', value: 0.32 },
-                                                                        { name: 'Surya', value: 0.45 }
-                                                                    ]
-                                                                }
-                                                                layout="vertical"
-                                                                margin={{ left: 5, right: 45, top: 10, bottom: 10 }}
-                                                            >
-                                                                <XAxis type="number" hide />
-                                                                <YAxis
-                                                                    dataKey="name"
-                                                                    type="category"
-                                                                    axisLine={false}
-                                                                    tickLine={false}
-                                                                    style={{ fontSize: '12px', fontWeight: 'bold', fill: '#475569' }}
-                                                                    width={90}
-                                                                    tickFormatter={(name) => name.length > 15 ? name.substring(0, 12) + '...' : name}
-                                                                />
-                                                                <Tooltip formatter={(v) => `${v}%`} />
-                                                                <Bar dataKey="value" fill="#10b981" barSize={16} radius={[0, 4, 4, 0]}>
-                                                                    <LabelList dataKey="value" position="right" formatter={(v) => `${formatDecimal(v)}%`} style={{ fontSize: '12px', fontWeight: 'bold', fill: '#059669' }} />
-                                                                </Bar>
-                                                            </BarChart>
-                                                        </ResponsiveContainer>
-                                                    </div>
-                                                </div>
-                                                <div className="prof-card">
-                                                    <div className="sec-title" style={{ fontSize: '11px', color: '#991b1b' }}>Worst 5 Performing Companies (Process Rejection %)</div>
-                                                    <div className="chart-wrap" style={{ height: '220px' }}>
-                                                        <ResponsiveContainer width="100%" height="100%">
-                                                            <BarChart
-                                                                data={processPerformanceData?.worstPerforming?.length > 0
-                                                                    ? processPerformanceData.worstPerforming.slice(0, 5)
-                                                                    : [
-                                                                        { name: 'Adinath Ind.', value: 1.85 }, { name: 'Nova Jaiswal', value: 1.62 },
-                                                                        { name: 'Prakash Met.', value: 1.45 }, { name: 'Kalimata Ind.', value: 1.32 },
-                                                                        { name: 'Royal Comp.', value: 1.15 }
-                                                                    ]
-                                                                }
-                                                                layout="vertical"
-                                                                margin={{ left: 5, right: 45, top: 10, bottom: 10 }}
-                                                            >
-                                                                <XAxis type="number" hide />
-                                                                <YAxis
-                                                                    dataKey="name"
-                                                                    type="category"
-                                                                    axisLine={false}
-                                                                    tickLine={false}
-                                                                    style={{ fontSize: '12px', fontWeight: 'bold', fill: '#475569' }}
-                                                                    width={90}
-                                                                    tickFormatter={(name) => name.length > 15 ? name.substring(0, 12) + '...' : name}
-                                                                />
-                                                                <Tooltip formatter={(v) => `${v}%`} />
-                                                                <Bar dataKey="value" fill="#ef4444" barSize={16} radius={[0, 4, 4, 0]}>
-                                                                    <LabelList dataKey="value" position="right" formatter={(v) => `${formatDecimal(v)}%`} style={{ fontSize: '12px', fontWeight: 'bold', fill: '#dc2626' }} />
-                                                                </Bar>
                                                             </BarChart>
                                                         </ResponsiveContainer>
                                                     </div>

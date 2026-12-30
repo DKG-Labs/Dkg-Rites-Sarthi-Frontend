@@ -96,7 +96,7 @@ const RailPadMprReport = ({ mprData = [], loading = false }) => {
             </div>
 
             {/* Main Table */}
-            <TableFilterBar controls={table} placeholder="Search Rly / PO / Manufacturer..." style={{ marginTop: '12px' }} />
+            <TableFilterBar exportName="RailPad_PO_Wise_Monthly_Progress" controls={table} placeholder="Search Rly / PO / Manufacturer..." style={{ marginTop: '12px' }} />
 
             <div className="piq-table-wrapper" style={{ overflowX: 'auto', maxHeight: '620px', overflowY: 'auto', position: 'relative' }}>
                 {loading && (

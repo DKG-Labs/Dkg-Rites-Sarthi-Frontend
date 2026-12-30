@@ -39,7 +39,7 @@ const addElementToPdf = async (element, pdf, options) => {
     logging: false,
     width: captureWidth, 
     windowWidth: windowWidth,
-    onclone: (clonedDoc) => {
+    onclone: (clonedDoc, clonedEl) => {
       // Expand stage
       clonedDoc.body.style.width = `${windowWidth}px`;
       clonedDoc.body.style.overflow = 'visible';

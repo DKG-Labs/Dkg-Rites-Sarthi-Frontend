@@ -8,10 +8,11 @@ import PptxGenJS from 'pptxgenjs';
 import { PieChart, Pie, Cell } from 'recharts';
 import './ProcessInspectionQualityTable.css';
 import { MpiaReportPage } from '../ProfessionalCardSection';
-import { useTableControls, TableFilterBar } from '../common/TableControls';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 
 // Reusable Drilldown Report Page Component
 export const ProcessQualityReportPage = ({ manufacturer, data, summaryRow }) => {
+    const monthTable = useTableControls(data);
     const defectAgg = {
         'Shearing': 0, 'Turning': 0, 'Forging': 0, 'Finishing': 0, 'Quenching': 0, 'Tempering': 0
     };
@@ -174,14 +175,14 @@ export const ProcessQualityReportPage = ({ manufacturer, data, summaryRow }) => 
                         <table className="piq-monthly-table">
                             <thead>
                                 <tr>
-                                    <th className="text-left">Month</th>
-                                    <th className="text-right">Inspected (Nos.)</th>
-                                    <th className="text-right">Rejected (Nos.)</th>
-                                    <th className="text-right">% Rej</th>
+                                    <SortTh controls={monthTable} sortKey="month" className="text-left">Month</SortTh>
+                                    <SortTh controls={monthTable} sortKey="inspected" className="text-right">Inspected (Nos.)</SortTh>
+                                    <SortTh controls={monthTable} sortKey="processRejected" className="text-right">Rejected (Nos.)</SortTh>
+                                    <SortTh controls={monthTable} sortKey="processRejPercent" className="text-right">% Rej</SortTh>
                                 </tr>
                             </thead>
                             <tbody>
-                                {(data || []).map((m, i) => (
+                                {monthTable.rows.map((m, i) => (
                                     <tr key={i}>
                                         <td className="piq-month-cell">
                                             {(() => {
@@ -269,6 +270,8 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
     const [selectedPoForOpenCalls, setSelectedPoForOpenCalls] = useState(null);
     const [openCallsData, setOpenCallsData] = useState([]);
     const [openCallsLoading, setOpenCallsLoading] = useState(false);
+    const poTable = useTableControls(poDetailsData);
+    const callTable = useTableControls(openCallsData);
 
     // Drilldown View: Dedicated Rejection Drilldown Page
     const [drilldownManufacturer, setDrilldownManufacturer] = useState(null);
@@ -838,13 +841,13 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
                                     <table className="piq-modal-table piq-po-details-table">
                                         <thead>
                                             <tr>
-                                                <th className="text-left">PO Number & PO Date</th>
-                                                <th className="text-right">PO Quantity (Nos.)</th>
-                                                <th className="text-center">Open Inspection Calls</th>
+                                                <SortTh controls={poTable} sortKey="poNumber" className="text-left">PO Number & PO Date</SortTh>
+                                                <SortTh controls={poTable} sortKey="poQuantity" className="text-right">PO Quantity (Nos.)</SortTh>
+                                                <SortTh controls={poTable} sortKey="openInspectionCalls" className="text-center">Open Inspection Calls</SortTh>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {poDetailsData.map((po, idx) => (
+                                            {poTable.rows.map((po, idx) => (
                                                 <tr key={po.poNumber || idx}>
                                                     <td className="font-semibold text-slate-800">
                                                         <div className="text-blue-700 font-bold">{po.poNumber}</div>
@@ -917,17 +920,17 @@ const ProcessInspectionQualityTable = ({ refreshTick = 0 }) => {
                                     <table className="piq-modal-table">
                                         <thead>
                                             <tr>
-                                                <th>Call Number</th>
-                                                <th>Call Date</th>
-                                                <th>Desired Date</th>
-                                                <th className="text-right">Offered Quantity</th>
-                                                <th>Stage</th>
-                                                <th>Status</th>
-                                                <th>Place of Inspection</th>
+                                                <SortTh controls={callTable} sortKey="callNo">Call Number</SortTh>
+                                                <SortTh controls={callTable} sortKey="callDate">Call Date</SortTh>
+                                                <SortTh controls={callTable} sortKey="desiredDate">Desired Date</SortTh>
+                                                <SortTh controls={callTable} sortKey="offeredQty" className="text-right">Offered Quantity</SortTh>
+                                                <SortTh controls={callTable} sortKey="stage">Stage</SortTh>
+                                                <SortTh controls={callTable} sortKey="status">Status</SortTh>
+                                                <SortTh controls={callTable} sortKey="placeOfInspection">Place of Inspection</SortTh>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {openCallsData.map((call, idx) => (
+                                            {callTable.rows.map((call, idx) => (
                                                 <tr key={call.callNo || idx}>
                                                     <td className="font-bold text-blue-700">{call.callNo}</td>
                                                     <td className="text-slate-600">{call.callDate || '-'}</td>

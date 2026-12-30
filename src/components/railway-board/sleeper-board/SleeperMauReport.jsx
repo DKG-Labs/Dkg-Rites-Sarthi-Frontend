@@ -369,7 +369,9 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
     const zoneOf = (r) => String(r.zonalRailway || '').trim() || '-';
     const zoneNames = [...new Set(filteredData.map(zoneOf))].sort((a, b) => a.localeCompare(b));
     if (sortConfig.key === 'zonalRailway' && sortConfig.direction === 'desc') zoneNames.reverse();
-    const zoneGroups = zoneNames.map(zone => {
+    // Sorting by a data column shows one flat ranked list; default / zone sort keeps the zone-wise grouping
+    const flatSort = sortConfig.key && !['sno', 'zonalRailway'].includes(sortConfig.key);
+    const zoneGroups = flatSort ? [] : zoneNames.map(zone => {
         const rows = filteredData.filter(r => zoneOf(r) === zone);
         return { zone, rows, total: sumRows(rows) };
     });
@@ -377,6 +379,7 @@ const SleeperMauReport = ({ startDate, endDate, mauData: propMauData, loading: p
     // Flat list in display order (used for Sr. No. and the Excel export)
     const displayRows = [];
     let serial = 0;
+    if (flatSort) filteredData.forEach(r => displayRows.push({ type: 'plant', row: r, srNo: ++serial }));
     zoneGroups.forEach(g => {
         g.rows.forEach(r => displayRows.push({ type: 'plant', row: r, srNo: ++serial }));
         displayRows.push({ type: 'subtotal', zone: g.zone, row: g.total, count: g.rows.length });

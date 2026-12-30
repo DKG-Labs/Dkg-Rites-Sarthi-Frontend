@@ -1,4 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import '../components/railway-board/common/rbTableTheme.css';
+import useRbHeaderAccents from '../components/railway-board/common/useRbHeaderAccents';
 import CMDashboardPage from './cm/CMDashboardPage';
 
 import reportService from '../services/reportService';
@@ -44,6 +46,7 @@ const monthStartLocal = () => { const d = new Date(); return `${d.getFullYear()}
 //   navRequest       – { tab } or { report } plus a changing `seq`, sent by the host on menu click
 //   onNavStateChange – receives { items, activeTab, activeReport } so the host can draw the menu
 const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavStateChange = null } = {}) => {
+    useRbHeaderAccents();
 
     const roleName = localStorage.getItem('roleName') || '';
     const isRitesAdmin = roleName === 'Rites Admin' || roleName === 'Rites ADMin' || roleName.includes('Rites Admin') || roleName.includes('Rites ADMin');
@@ -218,9 +221,15 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
         _refresh: refreshTick
     }), [selectedProduct, selectedZone, debouncedFromDate, debouncedToDate, refreshTick]);
 
-    const trendParams = React.useMemo(() => ({
-        startDate: debouncedFromDate, endDate: debouncedToDate, product: selectedProduct, _refresh: refreshTick
-    }), [debouncedFromDate, debouncedToDate, selectedProduct, refreshTick]);
+    // The trend always covers the 12 months ending in the To date, so a one-month filter still draws a line
+    const trendParams = React.useMemo(() => {
+        const [y, m] = debouncedToDate.split('-').map(Number);
+        const start = new Date(y, m - 12, 1);
+        return {
+            startDate: `${start.getFullYear()}-${pad2(start.getMonth() + 1)}-01`,
+            endDate: debouncedToDate, product: selectedProduct, _refresh: refreshTick
+        };
+    }, [debouncedToDate, selectedProduct, refreshTick]);
     // Prefetch Level 1 PO Data on mount so it's ready in local storage immediately
     useEffect(() => {
         const cached = localStorage.getItem('cache_level1ReportPoData');
@@ -657,28 +666,34 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
 
     // Sidebar items for non-Rites-Admin roles (Railway Board, Zonal Railway, SBU Head "RB View").
     // `children` = Reports submenu: entries with `report` open a report, entries with `tab` switch tab.
+    // Uniform report order for all products: Progress → Inspection → Quality → RM → People/Docs
+    // The top filter bar (dates + Zone) is shown on these screens; tables under it then drop their own Zone filter
+    const showTopFilters = activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad');
+
+    const reportMenu = [
+        { report: 'mpr', label: 'PO Wise Monthly Progress Report' },
+        { report: 'mau', label: 'Monthly Analysis of Units - Final Inspection' },
+        selectedProduct !== 'ERC' && { report: 'mau_process', label: 'Monthly Analysis of Units - Process Inspection' },
+        { report: 'lwcl', label: 'Lot Wise Closed Loop' },
+        !isRailwayBoard && { report: 'swp', label: 'Shift Wise Production Report' },
+        selectedProduct === 'Sleeper' && { report: 'sqr', label: 'Quality of PSC Sleepers Report' },
+        selectedProduct === 'Rail Pad' && { report: 'qrp', label: 'Quality of Rubber Pad Report' },
+        selectedProduct === 'ERC' && { report: 'mpia', label: 'Vendor Wise Process Quality Report' },
+        selectedProduct === 'Rail Pad' && { report: 'vwpqr', label: 'Vendor Wise Process Quality Report' },
+        selectedProduct === 'Sleeper' && { report: 'vdb', label: 'Vendor Wise Monthly Defect Breakup' },
+        selectedProduct === 'ERC' && { report: 'pwmr', label: 'PO Wise Quality Report' },
+        selectedProduct === 'ERC' && { report: 'rmstatus', label: 'Raw Material Status Report' },
+        { tab: 'performance', label: 'Performance' },
+        { report: 'ic_annexures', label: 'Download IC & Annexures' },
+    ].filter(Boolean);
+
     const rbNavItems = [
         { tab: 'summary', icon: 'fa-chart-pie', label: 'Dashboard' },
         { tab: 'quality', icon: 'fa-shield-halved', label: selectedProduct === 'ERC' ? 'Process Inspection Quality Dashboard' : 'Quality' },
         { tab: 'lifecycle', icon: 'fa-file-contract', label: 'PO Lifecycle' },
         {
             tab: 'reports', icon: 'fa-file-lines', label: 'Reports',
-            children: [
-                { report: 'mpr', label: 'PO Wise Monthly Progress Report' },
-                { report: 'mau', label: 'Monthly Analysis of Units - Final Inspection' },
-                selectedProduct === 'Sleeper' && { report: 'mau_process', label: 'Monthly Analysis of Units - Process Inspection' },
-                selectedProduct === 'Rail Pad' && { report: 'mau_process', label: 'Monthly Analysis of Process Inspection' },
-                { report: 'lwcl', label: 'Lot Wise Closed Loop' },
-                !isRailwayBoard && { report: 'swp', label: 'Shift Wise Production Report' },
-                selectedProduct === 'Rail Pad' && { report: 'qrp', label: 'Quality of Rubber Pad Report' },
-                (selectedProduct === 'ERC' || selectedProduct === 'Rail Pad') && { report: selectedProduct === 'ERC' ? 'mpia' : 'vwpqr', label: 'Vendor Wise Process Quality Report' },
-                selectedProduct === 'ERC' && { report: 'pwmr', label: 'PO Wise Quality Report' },
-                selectedProduct === 'ERC' && { report: 'rmstatus', label: 'Raw Material Status Report' },
-                selectedProduct === 'Sleeper' && { report: 'sqr', label: 'Quality of PSC Sleepers Report' },
-                selectedProduct === 'Sleeper' && { report: 'vdb', label: 'Vendor wise Monthly Defect Breakup' },
-                { tab: 'performance', label: 'Performance' },
-                { report: 'ic_annexures', label: 'Download IC & Annexures' },
-            ].filter(Boolean),
+            children: reportMenu,
         },
         { tab: 'monthly-report', icon: 'fa-calendar-days', label: 'Monthly Report' },
         { tab: 'production-status', icon: 'fa-industry', label: 'Production Status' },
@@ -761,33 +776,12 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
 
                                         {reportSubmenuOpen && (
                                             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                                <div className={`report-link ${activeReport === 'mpr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mpr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>PO Wise Monthly Progress Report</div>
-                                                <div className={`report-link ${activeReport === 'mau' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Monthly Analysis of Units - Final Inspection</div>
-                                                {(selectedProduct === 'Sleeper' || selectedProduct === 'Rail Pad') && (
-                                                    <div className={`report-link ${activeReport === 'mau_process' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('mau_process')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>{selectedProduct === 'Rail Pad' ? 'Monthly Analysis of Process Inspection' : 'Monthly Analysis of Units - Process Inspection'}</div>
-                                                )}
-                                                <div className={`report-link ${activeReport === 'lwcl' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('lwcl')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Lot Wise Closed Loop</div>
-                                                <div className={`report-link ${activeReport === 'swp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('swp')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Shift Wise Production Report</div>
-                                                {selectedProduct === 'Rail Pad' && (
-                                                    <div className={`report-link ${activeReport === 'qrp' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('qrp')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Quality of Rubber Pad Report</div>
-                                                )}
-                                                {(selectedProduct === 'ERC' || selectedProduct === 'Rail Pad') && (
-                                                    <div className={`report-link ${activeReport === (selectedProduct === 'ERC' ? 'mpia' : 'vwpqr') && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink(selectedProduct === 'ERC' ? 'mpia' : 'vwpqr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Vendor Wise Process Quality Report</div>
-                                                )}
-                                                {selectedProduct === 'ERC' && (
-                                                    <div className={`report-link ${activeReport === 'pwmr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('pwmr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>PO Wise Quality Report</div>
-                                                )}
-                                                {selectedProduct === 'ERC' && (
-                                                    <div className={`report-link ${activeReport === 'rmstatus' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('rmstatus')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Raw Material Status Report</div>
-                                                )}
-                                                {selectedProduct === 'Sleeper' && (
-                                                    <>
-                                                    <div className={`report-link ${activeReport === 'sqr' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('sqr')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Quality of PSC Sleepers Report</div>
-                                                    <div className={`report-link ${activeReport === 'vdb' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('vdb')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Vendor wise Monthly Defect Breakup</div>
-                                                    </>
-                                                )}
-                                                <div className={`report-link ${activeMainCard === 'performance' ? 'active' : ''}`} onClick={() => handleSwitchTab('performance')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Performance</div>
-                                                <div className={`report-link ${activeReport === 'ic_annexures' && activeMainCard === 'reports' ? 'active' : ''}`} onClick={() => handleReportLink('ic_annexures')} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>Download IC & Annexures</div>
+                                                {reportMenu.map(item => {
+                                                    const isActive = item.tab ? activeMainCard === item.tab : (activeReport === item.report && activeMainCard === 'reports');
+                                                    return (
+                                                        <div key={item.report || item.tab} className={`report-link ${isActive ? 'active' : ''}`} onClick={() => (item.tab ? handleSwitchTab(item.tab) : handleReportLink(item.report))} style={{ padding: '6px 8px', paddingLeft: '28px', fontSize: '14px' }}>{item.label}</div>
+                                                    );
+                                                })}
                                             </div>
                                         )}
 
@@ -976,7 +970,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                 </>)}
 
                 {/* MAIN */}
-                <div id="prof-main" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div id="prof-main" className={[activeMainCard === 'reports' && activeReport !== 'ic_annexures' ? 'rb-report-area' : '', showTopFilters ? 'rb-has-top-zone' : ''].join(' ').trim() || undefined} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {/* GLOBAL PRODUCT SELECTION - Above everything */}
                     {activeMainCard === 'manage-ic-dates' ? null : activeMainCard !== 'cm-module' && activeMainCard !== 'udm' && activeMainCard !== 'active-login' && activeMainCard !== 'passive-login' ? (
                         <div className="sub-tabs rb-glass-bar" style={{ padding: '0 24px', marginTop: '24px', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1073,7 +1067,7 @@ const RailwayBoardDashboard = ({ embedded = false, navRequest = null, onNavState
                     )}
 
                     {/* TOPBAR / FILTERS - Hidden on Dashboard (summary), Quality, Lifecycle, Feedback, Scada Monitor, SQC tabs, and ERC/Sleeper SWP Reports, and Lot Wise Closed Loop Reports, and IC Annexures */}
-                    {activeMainCard !== 'manage-ic-dates' && activeMainCard !== 'cm-module' && activeMainCard !== 'active-login' && activeMainCard !== 'summary' && activeMainCard !== 'quality' && activeMainCard !== 'lifecycle' && activeMainCard !== 'feedback' && activeMainCard !== 'udm' && activeMainCard !== 'scada' && activeMainCard !== 'sqc' && activeMainCard !== 'sleeper-anomaly' && activeMainCard !== 'rejection-scrap' && activeMainCard !== 'org-structure' && activeMainCard !== 'monthly-report' && activeMainCard !== 'production-status' && !(activeMainCard === 'reports' && activeReport === 'swp' && (selectedProduct === 'ERC' || selectedProduct === 'Sleeper')) && !(activeMainCard === 'reports' && activeReport === 'lwcl') && !(activeMainCard === 'reports' && activeReport === 'ic_annexures') && !(activeMainCard === 'reports' && activeReport === 'rmstatus') && !(activeMainCard === 'reports' && activeReport === 'qrp' && selectedProduct === 'Rail Pad') && (
+                    {showTopFilters && (
                         <div id="prof-topbar" className="rbf-bar">
                             <div className="rbf-field">
                                 <label htmlFor="rbf-from"><i className="fa-regular fa-calendar"></i>From</label>

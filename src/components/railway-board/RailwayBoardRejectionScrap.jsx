@@ -167,6 +167,12 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
   const [filterCompany, setFilterCompany] = useState('');
   const [filterPlant, setFilterPlant] = useState('');
   const [filterStatus, setFilterStatus] = useState('ALL'); // ALL | PENDING | COMPLETED
+  // Date range (yyyy-mm-dd): Total Rejected / Total Disposed count only this period; Pending stays the current balance
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const ranged = Boolean(fromDate && toDate);
+  // Reload only when the range is complete or cleared, not while just one date is picked
+  const rangeKey = ranged ? `${fromDate}|${toDate}` : '';
 
   // Sorting
   const [sortCol, setSortCol] = useState('totalRejected');
@@ -189,18 +195,21 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     setFilterCompany('');
     setFilterPlant('');
     setFilterStatus('ALL');
+  }, [selectedProduct]);
 
+  useEffect(() => {
+    const [from, to] = rangeKey ? rangeKey.split('|') : [undefined, undefined];
     if (selectedProduct === 'ERC') {
       setSummaryLoading(true);
       setSummaryError('');
-      getBoardSummary('ERC')
+      getBoardSummary('ERC', from, to)
         .then(data => setSummaryRows(data || []))
         .catch(e => setSummaryError(e.message || 'Failed to load summary'))
         .finally(() => setSummaryLoading(false));
     } else if (selectedProduct === 'Rail Pad') {
       setSummaryLoading(true);
       setSummaryError('');
-      getRailpadBoardSummary()
+      getRailpadBoardSummary(rangeKey ? { fromDate: from, toDate: to } : {})
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${r.productType || ''}|${idx}`,
@@ -221,7 +230,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else if (selectedProduct === 'Sleeper') {
       setSummaryLoading(true);
       setSummaryError('');
-      getSleeperBoardSummary()
+      getSleeperBoardSummary(from, to)
         .then(data => {
           const mapped = (data || []).map((r, idx) => ({
             rowKey: `${r.plantId}|${idx}`,
@@ -243,7 +252,7 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
     } else {
       setSummaryRows([]);
     }
-  }, [selectedProduct]);
+  }, [selectedProduct, rangeKey]);
 
   useEffect(() => {
     if (view !== 'detail' || !selectedPoi) return;
@@ -366,6 +375,96 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
 
   // Sleeper only: 30-day production / rejection columns and a ledger export for audits
   const isSleeper = selectedProduct === 'Sleeper';
+
+  const handleExportExcel = async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const cols = [
+      { header: 'S.No', key: 'sno', width: 7, num: true },
+      { header: 'Manufacturer', key: 'company', width: 42 },
+      { header: 'Plant', key: 'plant', width: 30 },
+    ];
+    if (sortedRows.some(r => r.productType)) cols.push({ header: 'Product Type', key: 'productType', width: 16 });
+    if (isSleeper) {
+      cols.push({ header: 'Production (30 Days)', key: 'prod30', width: 18, num: true, fill: 'FFDBEAFE' });
+      cols.push({ header: 'Rejected (30 Days)', key: 'rej30', width: 17, num: true, fill: 'FFFFEDD5' });
+    }
+    cols.push(
+      { header: ranged ? 'Rejected (Period)' : 'Total Rejected', key: 'rej', width: 17, num: true, fill: 'FFFFEDD5' },
+      { header: ranged ? 'Disposed (Period)' : 'Total Disposed', key: 'disp', width: 17, num: true, fill: 'FFDCFCE7' },
+      { header: 'Balance Pending', key: 'bal', width: 17, num: true, fill: 'FFFFEDD5' },
+      { header: 'Last Disposal', key: 'last', width: 15 },
+      { header: 'Status', key: 'status', width: 16 },
+    );
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Rejection & Disposal', { views: [{ state: 'frozen', ySplit: 3 }] });
+    ws.columns = cols.map(c => ({ key: c.key, width: c.width }));
+    const lastCol = cols.length;
+    const border = { top: { style: 'thin', color: { argb: 'FFD1D5DB' } }, left: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+      bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } }, right: { style: 'thin', color: { argb: 'FFD1D5DB' } } };
+
+    ws.mergeCells(1, 1, 1, lastCol);
+    const title = ws.getCell(1, 1);
+    title.value = `${selectedProduct} - Rejection & Disposal`;
+    title.font = { bold: true, size: 14, color: { argb: 'FF065F46' } };
+    title.alignment = { vertical: 'middle' };
+    ws.getRow(1).height = 24;
+    ws.mergeCells(2, 1, 2, lastCol);
+    const fmt = d => (d ? d.split('-').reverse().join('/') : '');
+    ws.getCell(2, 1).value = (ranged ? `Period: ${fmt(fromDate)} to ${fmt(toDate)}` : 'Period: All dates')
+      + `   |   Generated: ${new Date().toLocaleDateString('en-GB')}`;
+    ws.getCell(2, 1).font = { italic: true, size: 10, color: { argb: 'FF6B7280' } };
+
+    const head = ws.getRow(3);
+    cols.forEach((c, k) => {
+      const cell = head.getCell(k + 1);
+      cell.value = c.header;
+      cell.font = { bold: true, size: 11, color: { argb: 'FF1F2937' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c.fill || 'FFE5E7EB' } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+      cell.border = border;
+    });
+    head.height = 30;
+
+    sortedRows.forEach((r, i) => {
+      const row = ws.addRow({
+        sno: i + 1, company: r.companyName || '', plant: r.unitName || r.poiCode || '', productType: r.productType || '',
+        prod30: r.productionLast30Days || 0, rej30: r.rejectedLast30Days || 0,
+        rej: r.totalRejected || 0, disp: r.totalScrapped || 0, bal: r.pendingBalance || 0,
+        last: r.lastScrappingDate && r.lastScrappingDate !== '—' ? fmt(String(r.lastScrappingDate).slice(0, 10)) : '',
+        status: r.status || '',
+      });
+      cols.forEach((c, k) => {
+        const cell = row.getCell(k + 1);
+        cell.border = border;
+        cell.alignment = { vertical: 'middle', horizontal: 'left' };
+        if (c.num && c.key !== 'sno') cell.numFmt = '#,##0';
+        if (i % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9FAFB' } };
+      });
+    });
+
+    const sum = key => sortedRows.reduce((acc, r) => acc + (r[key] || 0), 0);
+    const total = ws.addRow({ company: 'Total', rej: sum('totalRejected'), disp: sum('totalScrapped'), bal: sum('pendingBalance'),
+      prod30: sum('productionLast30Days'), rej30: sum('rejectedLast30Days') });
+    cols.forEach((c, k) => {
+      const cell = total.getCell(k + 1);
+      cell.font = { bold: true };
+      cell.border = border;
+      cell.alignment = { horizontal: 'left' };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5E7EB' } };
+      if (c.num && c.key !== 'sno') cell.numFmt = '#,##0';
+    });
+    ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: lastCol } };
+
+    const buf = await wb.xlsx.writeBuffer();
+    const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedProduct.replace(/\s+/g, '_')}_Rejection_Disposal${ranged ? `_${fromDate}_to_${toDate}` : ''}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const handleSleeperExport = (kind) => {
     if (!selectedPoi) return;
     const label = `${selectedPoi.companyName || selectedPoi.poiCode}${selectedPoi.unitName ? ` — ${selectedPoi.unitName}` : ''}`;
@@ -646,6 +745,23 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
             placeholder="All statuses"
             searchable={false}
           />
+          <div className="rbrs-date-range">
+            <label className="rbrs-date-label">From
+              <input type="date" className="rbrs-date-input" value={fromDate} max={toDate || undefined}
+                onChange={e => setFromDate(e.target.value)} />
+            </label>
+            <label className="rbrs-date-label">To
+              <input type="date" className="rbrs-date-input" value={toDate} min={fromDate || undefined}
+                onChange={e => setToDate(e.target.value)} />
+            </label>
+            {(fromDate || toDate) && (
+              <button type="button" className="rbrs-date-clear" onClick={() => { setFromDate(''); setToDate(''); }}>Clear</button>
+            )}
+          </div>
+          <button type="button" className="rbrs-export-btn" onClick={handleExportExcel}
+            disabled={summaryLoading || sortedRows.length === 0}>
+            <i className="fa-solid fa-file-excel"></i> Export Excel
+          </button>
         </div>
       </div>
 
@@ -661,8 +777,8 @@ export default function RailwayBoardRejectionScrap({ selectedProduct }) {
               <SortTh col="companyName" label="Manufacturer & Plant" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               {isSleeper && <SortTh col="productionLast30Days" label="Production (30 Days)" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />}
               {isSleeper && <SortTh col="rejectedLast30Days" label="Rejected (30 Days)" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />}
-              <SortTh col="totalRejected" label="Total Rejected" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
-              <SortTh col="totalScrapped" label="Total Disposed" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
+              <SortTh col="totalRejected" label={ranged ? 'Rejected (Period)' : 'Total Rejected'} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
+              <SortTh col="totalScrapped" label={ranged ? 'Disposed (Period)' : 'Total Disposed'} sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="pendingBalance" label="Balance Pending" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="lastScrappingDate" label="Last Disposal" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />
               <SortTh col="status" label="Status" sortCol={sortCol} sortDir={sortDir} onSort={handleSort} />

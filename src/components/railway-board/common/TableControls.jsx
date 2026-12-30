@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 /**
  * Shared Zone / RIO filter, search and column sort for Railway Board tables (ERC, Sleeper, Rail Pad).
@@ -119,12 +119,29 @@ const selectStyle = {
 const labelStyle = { fontSize: '12px', fontWeight: 600, color: '#166534', whiteSpace: 'nowrap' };
 
 /** Standard Railway Board filter bar: Zone, RIO, extra filters, search, result count and Reset. */
-export const TableFilterBar = ({ controls, placeholder = 'Search...', children, style }) => {
+/** Exports the table shown under the filter bar (current filter + sort, merged headers kept). */
+const exportVisibleTable = async (barEl, name) => {
+    let node = barEl?.parentElement;
+    let table = null;
+    while (node && !table) {
+        table = node.querySelector('table');
+        node = node.parentElement;
+    }
+    if (!table) return;
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.table_to_book(table, { sheet: 'Report', raw: false });
+    const date = new Date().toISOString().split('T')[0];
+    XLSX.writeFile(wb, `${String(name).replace(/[^\w-]+/g, '_')}_${date}.xlsx`);
+};
+
+export const TableFilterBar = ({ controls, placeholder = 'Search...', children, style, exportName }) => {
     const t = controls;
+    const barRef = useRef(null);
     const showZone = t.hasZone && t.zones.length > 0;
     const showRio = t.hasRio && t.rios.length > 0;
     return (
         <div
+            ref={barRef}
             className="rb-table-filter-bar"
             style={{
                 display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', margin: '0 0 14px',
@@ -132,7 +149,7 @@ export const TableFilterBar = ({ controls, placeholder = 'Search...', children, 
             }}
         >
             {showZone && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div className="rb-table-zone" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <label style={labelStyle}>ZONE:</label>
                     <select value={t.zone} onChange={(e) => t.setZone(e.target.value)} style={selectStyle}>
                         <option value={ALL}>All Zones</option>
@@ -173,6 +190,20 @@ export const TableFilterBar = ({ controls, placeholder = 'Search...', children, 
             >
                 Reset
             </button>
+            {exportName && (
+                <button
+                    type="button"
+                    onClick={() => exportVisibleTable(barRef.current, exportName)}
+                    disabled={t.rows.length === 0}
+                    style={{
+                        padding: '6px 14px', background: '#1e293b', color: '#fff', border: 'none', borderRadius: '6px',
+                        cursor: t.rows.length ? 'pointer' : 'default', fontWeight: 600, fontSize: '12px',
+                        opacity: t.rows.length ? 1 : 0.6, whiteSpace: 'nowrap',
+                    }}
+                >
+                    <i className="fa-solid fa-file-excel" style={{ marginRight: 6 }} />Export Excel
+                </button>
+            )}
         </div>
     );
 };
@@ -192,4 +223,13 @@ export const SortTh = ({ controls, sortKey, children, style, ...rest }) => {
             <span style={{ opacity: on ? 1 : 0.35, fontSize: '0.85em' }}>{arrow}</span>
         </th>
     );
+};
+
+/**
+ * Sorting for tables rendered inside loops (nested / expandable rows), where a hook cannot be called inline:
+ *   <WithSort rows={items}>{(t) => (<table>... <SortTh controls={t} sortKey="x">X</SortTh> ... {t.rows.map(...)}</table>)}</WithSort>
+ */
+export const WithSort = ({ rows, children }) => {
+    const t = useTableControls(rows);
+    return children(t);
 };

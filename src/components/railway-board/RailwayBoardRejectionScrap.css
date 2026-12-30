@@ -1088,3 +1088,55 @@
   .rbrs-modern .rbrs-kpi-strip { flex-wrap: wrap; }
   .rbrs-modern .rbrs-kpi-card { min-width: calc(50% - 6px); }
 }
+
+/* From / To date range */
+.rbrs-date-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.rbrs-date-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.rbrs-date-input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #fff;
+}
+.rbrs-date-input:focus {
+  outline: none;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+.rbrs-date-clear {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rbrs-export-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 14px; border-radius: 8px;
+  border: 1px solid #16a34a; background: #16a34a; color: #fff;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.rbrs-export-btn:hover:not(:disabled) { background: #15803d; }
+.rbrs-export-btn:disabled { opacity: 0.5; cursor: not-allowed; }

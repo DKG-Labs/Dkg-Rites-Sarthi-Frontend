@@ -165,7 +165,7 @@ const RailPadSwpReport = ({ refreshTick = 0 }) => {
                     </div>
                 </div>
 
-                <TableFilterBar controls={table} placeholder="Search date, shift, plant, PO..." />
+                <TableFilterBar exportName="RailPad_Shift_Wise_Production" controls={table} placeholder="Search date, shift, plant, PO..." />
 
                 <div className="table-responsive">
                     <table className="prof-table">

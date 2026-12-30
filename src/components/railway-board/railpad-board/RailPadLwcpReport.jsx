@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import reportService from '../../../services/reportService';
 import { ExportButton, downloadExcel } from '../SharedComponents';
+import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
 import './RailPadSummary.css';
 import '../erc-board/ProcessInspectionQualityTable.css';
 import './RailPadQualityReport.css';
@@ -262,6 +263,8 @@ const RailPadLwcpReport = ({ refreshTick = 0 }) => {
     };
 
     const batches = (reportData && Array.isArray(reportData.batches)) ? reportData.batches : [];
+    const bt = useTableControls(batches, { searchKeys: ['batchNo'] });
+    const shown = bt.rows;
     const suppliedTotal = batches.reduce((s, b) => s + (Number(b.quantity) || 0), 0);
     const lotSize = Number(reportData?.lotSize) || 0;
     const coveragePct = lotSize > 0 ? Math.min(100, (suppliedTotal * 100) / lotSize) : 0;
@@ -416,24 +419,25 @@ const RailPadLwcpReport = ({ refreshTick = 0 }) => {
                     </div>
 
                     {/* Table */}
+                    <TableFilterBar controls={bt} placeholder="Search batch no..." />
                     <div className="piq-table-wrapper" style={{ overflowX: 'auto' }}>
                         <table style={{ minWidth: '900px', width: '100%', borderCollapse: 'separate', borderSpacing: 0, fontSize: '12px' }}>
                             <thead>
                                 <tr>
                                     <th style={{ ...thBase, textAlign: 'left', width: '25%' }}>PO Sr. No. for which supplied</th>
-                                    <th style={{ ...thBase, width: '15%' }}>Batch Number</th>
-                                    <th style={{ ...thBase, width: '15%' }}>Date of Production</th>
-                                    <th style={{ ...thBlue, width: '15%' }}>Qty Supplied</th>
+                                    <SortTh controls={bt} sortKey="batchNo" style={{ ...thBase, width: '15%' }}>Batch Number</SortTh>
+                                    <SortTh controls={bt} sortKey="productionDate" style={{ ...thBase, width: '15%' }}>Date of Production</SortTh>
+                                    <SortTh controls={bt} sortKey="quantity" style={{ ...thBlue, width: '15%' }}>Qty Supplied</SortTh>
                                     <th style={{ ...thGreen, width: '15%' }}>Total Qty</th>
                                     <th style={{ ...thTeal, width: '15%' }}>Date of Final Inspection</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {batches.length > 0 ? (
-                                    batches.map((b, i) => (
+                                {shown.length > 0 ? (
+                                    shown.map((b, i) => (
                                         <tr key={i} className="piq-row">
                                             {i === 0 && (
-                                                <td rowSpan={batches.length} style={{ ...tdCell, ...tdMerged, textAlign: 'left' }}>
+                                                <td rowSpan={shown.length} style={{ ...tdCell, ...tdMerged, textAlign: 'left' }}>
                                                     <span className="lwcl-po">{reportData.rlyPoSrNo || 'N/A'}</span>
                                                 </td>
                                             )}
@@ -443,12 +447,12 @@ const RailPadLwcpReport = ({ refreshTick = 0 }) => {
                                                 {(Number(b.quantity) || 0).toLocaleString()} <small style={unit}>Nos.</small>
                                             </td>
                                             {i === 0 && (
-                                                <td rowSpan={batches.length} style={{ ...tdCell, ...tdMerged, background: '#f0fdf4', color: '#15803d', fontWeight: 700, fontSize: '13px' }}>
+                                                <td rowSpan={shown.length} style={{ ...tdCell, ...tdMerged, background: '#f0fdf4', color: '#15803d', fontWeight: 700, fontSize: '13px' }}>
                                                     {lotSize.toLocaleString()} <small style={unit}>Nos.</small>
                                                 </td>
                                             )}
                                             {i === 0 && (
-                                                <td rowSpan={batches.length} style={{ ...tdCell, ...tdMerged }}>
+                                                <td rowSpan={shown.length} style={{ ...tdCell, ...tdMerged }}>
                                                     <span className="lwcl-date-chip"><i className="fa-regular fa-calendar-check"></i>{formatDate(reportData.dateOfInspection)}</span>
                                                 </td>
                                             )}

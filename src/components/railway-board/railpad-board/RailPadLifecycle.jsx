@@ -3,7 +3,7 @@ import reportService from '../../../services/reportService';
 import Pagination from '../../Pagination';
 import { extractVendorName, downloadCrisPoDocument } from '../../../utils/helpers';
 import './RailPadLifecycle.css';
-import { useTableControls, TableFilterBar, SortTh } from '../common/TableControls';
+import { useTableControls, TableFilterBar, SortTh, WithSort } from '../common/TableControls';
 
 let cachedRailpadLifecycle_PO = null;
 let lastRefreshTick_RailpadLifecycle = -1;
@@ -28,6 +28,15 @@ const SetNosCell = ({ sets, nos, strong = false, color }) => {
     );
 };
 
+// Flat numeric sort keys for the Sets/Nos quantity cells (Nos. when present, else Sets)
+const qtyOf = (sets, nos) => (Number(nos) || 0) || (Number(sets) || 0);
+const withQtySort = (r) => ({
+    ...r,
+    _pi: r.setNos ? qtyOf(r.setNos.processInspectedSets, r.setNos.processInspectedNos) : 0,
+    _pa: r.setNos ? qtyOf(r.setNos.processAcceptedSets, r.setNos.processAcceptedNos) : 0,
+    _fa: r.setNos ? qtyOf(r.setNos.finalAcceptedSets, r.setNos.finalAcceptedNos) : (Number(r.acceptedQty) || 0),
+});
+
 // One call table of the lifecycle drill-down (Level 3 = process calls, Level 4 = final calls)
 const CallLevelTable = ({ label, calls, showIcNo = false }) => (
     <div className="nested-table-wrapper level-3 animate-up">
@@ -35,17 +44,18 @@ const CallLevelTable = ({ label, calls, showIcNo = false }) => (
             {label}
         </div>
         <div style={{ overflowX: 'auto' }}>
-            <table className="prof-table nested-table">
+            <WithSort rows={calls}>{(ct) => (
+<table className="prof-table nested-table">
                 <thead>
                     <tr style={{ background: '#f8fafc' }}>
                         <th>S.No.</th>
-                        <th>Inspection Call No.</th>
-                        <th>Status</th>
-                        {showIcNo && <th>IC No.</th>}
-                        <th className="text-right">Offered Qty</th>
-                        <th className="text-right">Accepted Qty</th>
-                        <th className="text-right">Rejected Qty</th>
-                        <th className="text-right">Rejection %</th>
+                        <SortTh controls={ct} sortKey="callNo">Inspection Call No.</SortTh>
+                        <SortTh controls={ct} sortKey="status">Status</SortTh>
+                        {showIcNo && <SortTh controls={ct} sortKey="icNo">IC No.</SortTh>}
+                        <SortTh controls={ct} sortKey="offeredQty" className="text-right">Offered Qty</SortTh>
+                        <SortTh controls={ct} sortKey="acceptedQty" className="text-right">Accepted Qty</SortTh>
+                        <SortTh controls={ct} sortKey="rejectedQty" className="text-right">Rejected Qty</SortTh>
+                        <SortTh controls={ct} sortKey="rejectionPercentage" className="text-right">Rejection %</SortTh>
                     </tr>
                 </thead>
                 <tbody>
@@ -55,7 +65,7 @@ const CallLevelTable = ({ label, calls, showIcNo = false }) => (
                                 No calls found
                             </td>
                         </tr>
-                    ) : calls.map((call, i) => (
+                    ) : ct.rows.map((call, i) => (
                         <tr key={call.callNo} className={i % 2 === 0 ? 'row-odd' : 'row-even'}>
                             <td>{i + 1}</td>
                             <td className="font-bold text-blue-700">{call.callNo}</td>
@@ -75,6 +85,7 @@ const CallLevelTable = ({ label, calls, showIcNo = false }) => (
                     ))}
                 </tbody>
             </table>
+)}</WithSort>
         </div>
     </div>
 );
@@ -192,7 +203,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
         }
     };
 
-    const realPoData = poMasterData.filter(po => !(po.poNo || '').toLowerCase().includes('dummy'));
+    const realPoData = poMasterData.filter(po => !(po.poNo || '').toLowerCase().includes('dummy')).map(withQtySort);
     const table = useTableControls(realPoData, {
         zoneKey: 'rly',
         rioKey: 'rio',
@@ -241,7 +252,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                     </div>
                 </div>
 
-                <TableFilterBar controls={table} placeholder="Search PO, Vendor, Rly, Type..." />
+                <TableFilterBar exportName="RailPad_PO_Lifecycle" controls={table} placeholder="Search PO, Vendor, Rly, Type..." />
 
                 <div className="rplc-kpis">
                     {kpis.map(k => (
@@ -285,9 +296,9 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                     <SortTh controls={table} sortKey="vendor">Vendor</SortTh>
                                     <SortTh controls={table} sortKey="rio">RITES RIO</SortTh>
                                     <SortTh controls={table} sortKey="totalQty" className="text-right">Total PO Qty</SortTh>
-                                    <th className="text-right">Process Inspected</th>
-                                    <th className="text-right">Process Accepted</th>
-                                    <th className="text-right">Final Accepted (IC)</th>
+                                    <SortTh controls={table} sortKey="_pi" className="text-right">Process Inspected</SortTh>
+                                    <SortTh controls={table} sortKey="_pa" className="text-right">Process Accepted</SortTh>
+                                    <SortTh controls={table} sortKey="_fa" className="text-right">Final Accepted (IC)</SortTh>
                                     <SortTh controls={table} sortKey="overallPoBalance" className="text-right">Overall PO Balance</SortTh>
                                 </tr>
                             </thead>
@@ -389,23 +400,24 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                     Loading PO items...
                                                                 </div>
                                                             ) : (
-                                                                <table className="prof-table nested-table">
+                                                                <WithSort rows={(level2Data[po.poNo] || []).map(withQtySort)}>{(t2) => (
+<table className="prof-table nested-table">
                                                                     <thead>
                                                                         <tr style={{ background: '#f8fafc' }}>
                                                                             <th style={{ width: '40px' }}></th>
-                                                                            <th>PO Sr.No.</th>
-                                                                            <th>Rail Pad Type</th>
-                                                                            <th>Consignee</th>
-                                                                            <th>DP Date / Ext Date</th>
-                                                                            <th className="text-right">PO Qty (UoM)</th>
-                                                                            <th className="text-right">Process Inspected</th>
-                                                                            <th className="text-right">Process Accepted</th>
-                                                                            <th className="text-right">Final Accepted (IC)</th>
-                                                                            <th className="text-right">Balance</th>
-                                                                            <th className="text-right">ICs Issued</th>
-                                                                            <th className="text-right">Proc. Rej %</th>
-                                                                            <th className="text-right">Final Rej %</th>
-                                                                            <th className="text-right">Total Rej %</th>
+                                                                            <SortTh controls={t2} sortKey="srNo">PO Sr.No.</SortTh>
+                                                                            <SortTh controls={t2} sortKey="railPadType">Rail Pad Type</SortTh>
+                                                                            <SortTh controls={t2} sortKey="consignee">Consignee</SortTh>
+                                                                            <SortTh controls={t2} sortKey="originalDpDate">DP Date / Ext Date</SortTh>
+                                                                            <SortTh controls={t2} sortKey="poSrNoQty" className="text-right">PO Qty (UoM)</SortTh>
+                                                                            <SortTh controls={t2} sortKey="_pi" className="text-right">Process Inspected</SortTh>
+                                                                            <SortTh controls={t2} sortKey="_pa" className="text-right">Process Accepted</SortTh>
+                                                                            <SortTh controls={t2} sortKey="_fa" className="text-right">Final Accepted (IC)</SortTh>
+                                                                            <SortTh controls={t2} sortKey="balanceQty" className="text-right">Balance</SortTh>
+                                                                            <SortTh controls={t2} sortKey="noOfIcs" className="text-right">ICs Issued</SortTh>
+                                                                            <SortTh controls={t2} sortKey="processRejectionPercentage" className="text-right">Proc. Rej %</SortTh>
+                                                                            <SortTh controls={t2} sortKey="finalRejectionPercentage" className="text-right">Final Rej %</SortTh>
+                                                                            <SortTh controls={t2} sortKey="totalRejectionPercentage" className="text-right">Total Rej %</SortTh>
                                                                         </tr>
                                                                     </thead>
                                                                     <tbody>
@@ -416,7 +428,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                                 </td>
                                                                             </tr>
                                                                         ) : (
-                                                                            (level2Data[po.poNo] || []).map((sr, idx2) => {
+                                                                            t2.rows.map((sr, idx2) => {
                                                                                 const srKey = `${po.poNo}-${sr.srNo}`;
                                                                                 const isSrExpanded = expandedSr === srKey;
                                                                                 const srRowClass = (idx2 % 2 === 0) ? 'row-odd' : 'row-even';
@@ -476,6 +488,7 @@ const RailPadLifecycle = ({ refreshTick }) => {
                                                                         )}
                                                                     </tbody>
                                                                 </table>
+)}</WithSort>
                                                             )}
                                                         </div>
                                                     </td>

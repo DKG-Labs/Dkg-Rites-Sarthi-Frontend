@@ -11,7 +11,10 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
     const [error, setError] = useState(null);
     const topScrollRef = useRef(null);
     // Zone comes from the page's own Zone dropdown (selectedZone), so this bar adds RIO, search and sort
-    const table = useTableControls(data, { rioKey: 'rio', searchKeys: ['railway', 'csp', 'type', 'rio'] });
+    const rowsWithPct = useMemo(() => (Array.isArray(data) ? data : []).map(r => ({
+        ...r, rejPct: r.produced > 0 ? (r.totalNosRej / r.produced) * 100 : 0,
+    })), [data]);
+    const table = useTableControls(rowsWithPct, { rioKey: 'rio', searchKeys: ['railway', 'csp', 'type', 'rio'] });
     const tableWrapRef = useRef(null);
     const [tableWidth, setTableWidth] = useState(0);
 
@@ -132,11 +135,15 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
 
         const railwayGroups = {};
         let rlyIndex = 1;
+        // Sorting by a data column: one ranked list (no railway grouping / subtotals)
+        const flat = table.sort.key && table.sort.key !== 'railway';
 
-        list.forEach(item => {
+        list.forEach((item, idx) => {
             const rly = item.railway || '-';
-            if (!railwayGroups[rly]) {
-                railwayGroups[rly] = {
+            const gKey = flat ? `${rly}#${idx}` : rly;
+            if (!railwayGroups[gKey]) {
+                railwayGroups[gKey] = {
+                    flat,
                     railway: rly,
                     csps: {},
                     sNo: rlyIndex++,
@@ -145,13 +152,12 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
             }
 
             const cspName = item.csp;
-            if (!railwayGroups[rly].csps[cspName]) {
-                railwayGroups[rly].csps[cspName] = [];
+            if (!railwayGroups[gKey].csps[cspName]) {
+                railwayGroups[gKey].csps[cspName] = [];
             }
-            item.sNo = railwayGroups[rly].sNo;
-            railwayGroups[rly].csps[cspName].push(item);
+            railwayGroups[gKey].csps[cspName].push(item);
 
-            const sub = railwayGroups[rly].subTotal;
+            const sub = railwayGroups[gKey].subTotal;
             sub.produced += item.produced;
             sub.inspected += item.inspected;
             sub.rejectedInProcess += item.rejectedInProcess;
@@ -168,13 +174,16 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
             sub.rejAnyOther += item.rejAnyOther;
         });
 
-        return Object.values(railwayGroups).map(group => {
+        const groupList = Object.values(railwayGroups);
+        if (!flat) groupList.sort((x, y) => (table.sort.key === 'railway' && table.sort.direction === 'desc' ? -1 : 1) * x.railway.localeCompare(y.railway));
+        return groupList.map((group, gi) => {
+            group.sNo = gi + 1;
             const sub = group.subTotal;
             sub.percentage = sub.produced > 0 ? ((sub.totalNosRej / sub.produced) * 100).toFixed(2) : '0.00';
             const cspsList = Object.entries(group.csps).map(([cspName, items]) => ({ cspName, items }));
             return { ...group, cspsList };
         });
-    }, [table.rows, selectedTypeFilter, selectedZone]);
+    }, [table.rows, table.sort.key, table.sort.direction, selectedTypeFilter, selectedZone]);
 
     const grandTotal = useMemo(() => {
         const total = { produced: 0, inspected: 0, rejectedInProcess: 0, icIssuedQty: 0, icIssuedCount: 0, totalNosRej: 0, rejDimension: 0, rejEndDamage: 0, rejHoneyCombing: 0, rejMissingDowel: 0, rejOther: 0, rejSbt: 0, rejNftc: 0, rejAnyOther: 0 };
@@ -297,7 +306,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                     <thead>
                         <tr>
                             <th rowSpan="3" className="sticky-col col-sno">S.No.</th>
-                            <th rowSpan="3" className="sticky-col col-railway">Railway</th>
+                            <SortTh controls={table} sortKey="railway" rowSpan="3" className="sticky-col col-railway">Railway</SortTh>
                             <SortTh controls={table} sortKey="csp" rowSpan="3" className="sticky-col col-csp">CSPs</SortTh>
                             <SortTh controls={table} sortKey="type" rowSpan="3" className="col-type">Type of PSC sleepers</SortTh>
                             <SortTh controls={table} sortKey="produced" rowSpan="3" className="col-prod">Produced</SortTh>
@@ -307,22 +316,22 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                             <SortTh controls={table} sortKey="icIssuedCount" rowSpan="3" className="col-ic-cnt">No. of IC issued in the month</SortTh>
                             <SortTh controls={table} sortKey="lastIcDate" rowSpan="3" className="col-ic-date">Last Date of IC Issued</SortTh>
                             <th colSpan="9" className="rejection-main-header">No. of sleepers rejected during process & final & reasons for rejection<br/>Based on IC</th>
-                            <th rowSpan="3" className="col-remarks">Remarks, if any</th>
-                            <th rowSpan="3" className="col-pct-rej">%age rejection</th>
+                            <SortTh controls={table} sortKey="remarks" rowSpan="3" className="col-remarks">Remarks, if any</SortTh>
+                            <SortTh controls={table} sortKey="rejPct" rowSpan="3" className="col-pct-rej">%age rejection</SortTh>
                         </tr>
                         <tr>
-                            <th rowSpan="2" className="col-rej-tot">Total Nos.<br/>(Process + final)</th>
+                            <SortTh controls={table} sortKey="totalNosRej" rowSpan="2" className="col-rej-tot">Total Nos.<br/>(Process + final)</SortTh>
                             <th colSpan="8" className="defect-sub-header">Defect Category</th>
                         </tr>
                         <tr className="defect-names-header">
-                            <th>for Dimension/<br/>Toe Gauge</th>
-                            <th>for End<br/>damage</th>
-                            <th>Honey combing/<br/>Surface defect/Crack</th>
-                            <th>Missing<br/>dowel</th>
-                            <th>other defects<br/>(Insert sink/Tilt)</th>
-                            <th>SBT</th>
-                            <th>NFTC</th>
-                            <th>Any other<br/>defect</th>
+                            <SortTh controls={table} sortKey="rejDimension">for Dimension/<br/>Toe Gauge</SortTh>
+                            <SortTh controls={table} sortKey="rejEndDamage">for End<br/>damage</SortTh>
+                            <SortTh controls={table} sortKey="rejHoneyCombing">Honey combing/<br/>Surface defect/Crack</SortTh>
+                            <SortTh controls={table} sortKey="rejMissingDowel">Missing<br/>dowel</SortTh>
+                            <SortTh controls={table} sortKey="rejOther">other defects<br/>(Insert sink/Tilt)</SortTh>
+                            <SortTh controls={table} sortKey="rejSbt">SBT</SortTh>
+                            <SortTh controls={table} sortKey="rejNftc">NFTC</SortTh>
+                            <SortTh controls={table} sortKey="rejAnyOther">Any other<br/>defect</SortTh>
                         </tr>
                     </thead>
                     <tbody>
@@ -349,7 +358,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                                                 <tr key={`${cIdx}-${iIdx}`} className={(rIdx + cIdx) % 2 === 0 ? 'row-even' : 'row-odd'}>
                                                     {renderRailwayCell && (
                                                         <td rowSpan={totalRowsInGroup + 1} className="text-center font-bold sticky-col col-sno">
-                                                            {item.sNo}
+                                                            {rlyGroup.sNo}
                                                         </td>
                                                     )}
                                                     {renderRailwayCell && (
@@ -389,7 +398,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                                         });
                                     })}
                                     {/* Zonal Subtotal Row */}
-                                    <tr className="subtotal-row">
+                                    {!rlyGroup.flat && <tr className="subtotal-row">
                                         <td colSpan="2" className="text-right font-bold">Sub Total ({rlyGroup.railway})</td>
                                         <td className="text-right font-bold">{rlyGroup.subTotal.produced.toLocaleString()}</td>
                                         <td className="text-right font-bold">{rlyGroup.subTotal.inspected.toLocaleString()}</td>
@@ -408,7 +417,7 @@ const SleeperQualityReport = ({ fromDate, toDate, selectedZone = 'all', onZonesU
                                         <td className="text-right font-semibold">{rlyGroup.subTotal.rejAnyOther.toLocaleString()}</td>
                                         <td></td>
                                         <td className="text-right font-bold text-slate-800">{rlyGroup.subTotal.percentage}%</td>
-                                    </tr>
+                                    </tr>}
                                 </React.Fragment>
                             );
                         })}

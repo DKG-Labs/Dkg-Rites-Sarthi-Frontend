@@ -10,18 +10,21 @@ import './InspectionTestPlanAnnexure.css';
 const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
   // ER call → Part B (finished product) N/A; EF call → Part A (raw material) N/A
   const stage = String(data.caseNo || selectedCall?.call_no || '').toUpperCase().slice(0, 2);
-  // Per ITP conditions: EP → both parts N/A; ER → Part B N/A; EF → Part A is one RM IC statement per page
-  // Header stage line "based on call raised": ER → Raw Material, EF → Final
-  const stageTitle = { ER: 'Raw Material Inspection', EF: 'Final Inspection' }[stage] || 'Raw Material / Final Inspection';
+  // Per ITP conditions: ER → Part B/C N/A; EP / EF → Part A is one RM IC statement per page, Part B the process IC(s);
+  // EP → Part C (finished product) N/A
+  // Header stage line "based on call raised": ER → Raw Material, EP → Process, EF → Final
+  const stageTitle = { ER: 'Raw Material Inspection', EP: 'Process Inspection', EF: 'Final Inspection' }[stage] || 'Raw Material / Final Inspection';
   // ERC type raised in the call → header product name + its RDSO drawing (all when unknown)
   const ERC_DRAWING = { 'MK-III': 'T-3701 ALT-7', 'MK-V': 'T-5919 Alt-2', 'ERC-J': 'T-8258 Alt-1' };
   const productName = data.ercType ? `ELASTIC RAIL CLIP ${data.ercType}` : 'ELASTIC RAIL CLIP MK-III/MK-V';
   const drawingText = `RDSO Drg. No. ${ERC_DRAWING[data.ercType] || Object.values(ERC_DRAWING).join(' & ')} & IRS/T-31-2025 (Sixth Revision)`;
-  const naA = stage === 'EP' ? 'N/A' : '';
+  const linked = stage === 'EF' || stage === 'EP';
+  const naA = '';
   const naB = stage === 'ER' || stage === 'EP' ? 'N/A' : '';
-  const rmStatement = stage === 'EF' ? (data.observations?.rmIcStatement || '') : '';
-  // Part B (process): ER / EP → N/A; EF → linked process IC(s) + result (IE can edit)
-  const processObs = stage === 'EF' ? (data.observations?.processStatement || '') : 'N/A';
+  // Part A on EP / EF: RM IC statement (EP: one line per RM IC the lots come from)
+  const rmStatement = linked ? (data.observations?.rmIcStatement || '') : '';
+  // Part B (process): ER → N/A; EP → this call's process IC; EF → linked process IC(s) + result (IE can edit)
+  const processObs = linked ? (data.observations?.processStatement || '') : 'N/A';
   const RB_REF = '(Ref.: RB letter No. 2024/RS(G)/779/12 (E3482675) dated. 06.01.25 & RB letter No. 2024/RS(G)/779/12 (E3482675) dated 27.01.25 )';
   const PROCESS_PARAMS = ['Checking of Length of cut bars, random (3 bars/Hr.)', 'Turning Length, random (3 bars/Hr.)',
     'Turning Dia, random (3 bars/Hr.)', 'MPI Test, random (3 bars/Hr.)', 'Forging Temp. (N/A)', 'Checking of Die (100%)',
@@ -34,7 +37,7 @@ const InspectionTestPlanAnnexure = ({ data = {}, selectedCall }) => {
   // Part A cell: on EF the first row of a page carries the RM IC statement over `span` rows, the rest are omitted
   const cellA = (key, span) => {
     if (!rmStatement) return <td>{obsA(key)}</td>;
-    return span ? <td rowSpan={span}>{rmStatement}</td> : null;
+    return span ? <td rowSpan={span} style={{ whiteSpace: 'pre-line' }}>{rmStatement}</td> : null;
   };
   return (
     <div className="inspection-test-plan-annexure">

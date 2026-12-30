@@ -7,6 +7,7 @@ import { generateInspectionPhotosPDF } from '../utils/generateInspectionPhotosPD
 import RailpadProcessAnnexureA from './ProcessInspection/RailpadProcessAnnexureA';
 import RailpadFinalPdfGenerator from './FinalInspection/RailpadFinalPdfGenerator';
 import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
+import { getPlantCalibration, calibrationDocBlobs, plantIdOf } from '../services/plantCalibrationService';
 import { 
   fetchCaseLetterMetadata, 
   fetchSavedCaseLetterInfo,
@@ -26,9 +27,10 @@ export const RAILPAD_DOC_DEFINITIONS = [
   { srNo: 2, key: 'PO', name: 'PO', currentSource: 'IREPS', finalSource: 'IREPS', rpp: true, rpf: true, isAutoFetch: true, isSystem: true },
   { srNo: 3, key: 'MA', name: 'MA', currentSource: 'Upload PDF', finalSource: 'IREPS', rpp: true, rpf: true, isAutoFetch: false, isSystem: false },
   { srNo: 4, key: 'QAP', name: 'QAP', currentSource: 'System Generated', finalSource: 'Plant wise Stationary Document to be uploaded by Vendor', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
-  { srNo: 5, key: 'FIRMS_APPROVAL', name: "Firms Approval Letter", currentSource: 'System Generated', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
-  { srNo: 6, key: 'GAUGE_APPROVAL', name: 'Gauge Approval Letter', currentSource: 'System Generated', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
-  { srNo: 7, key: 'CALIBRATION_CERT', name: 'Instrument & Equipment Calibration Certificate', currentSource: 'System Generated', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
+  // From the plant's calibration register (vendor Calibration module); IE uploads when the vendor has not attached it
+  { srNo: 5, key: 'FIRMS_APPROVAL', name: "Firms Approval Letter", currentSource: 'Calibration Module', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: true, isSystem: true, remarks: 'RDSO firm approval PDF from plant calibration register' },
+  { srNo: 6, key: 'GAUGE_APPROVAL', name: 'Gauge Approval Letter', currentSource: 'Calibration Module', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: true, isSystem: true, remarks: 'Gauge approval PDF from plant calibration register' },
+  { srNo: 7, key: 'CALIBRATION_CERT', name: 'Instrument & Equipment Calibration Certificate', currentSource: 'Calibration Module', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: true, isSystem: true, remarks: 'Combined calibration certificate from plant calibration register' },
   { srNo: 8, key: 'RUBBER_LICENCE_PURCHASER', name: 'Rubber Licence Purchaser', currentSource: 'System Generated', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
   { srNo: 9, key: 'RUBBER_LICENCE_MANUFACTURER', name: 'Rubber Licence Manufacturer', currentSource: 'System Generated', finalSource: 'Calibration Module', rpp: true, rpf: true, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
   { srNo: 10, key: 'MTC_TEST_CERT', name: 'MTC Test Certificate', currentSource: 'System Generated', finalSource: 'Uploaded by Vendor', rpp: true, rpf: false, isAutoFetch: false, isSystem: true, isDisabled: true, remarks: 'To be Developed' },
@@ -326,6 +328,23 @@ const GenerateCaseLetterModal = ({
       } finally {
         setLoadingItems(prev => ({ ...prev, CALL_LETTER: false }));
       }
+    })();
+
+    // Firms Approval / Gauge Approval / Calibration Certificate (SR 5–7) from the plant calibration register
+    (async () => {
+      const keys = ['FIRMS_APPROVAL', 'GAUGE_APPROVAL', 'CALIBRATION_CERT'].filter(k => filteredDocs.some(d => d.key === k && d.isAutoFetch));
+      if (!keys.length) return;
+      let blobs = {};
+      try {
+        blobs = await calibrationDocBlobs(await getPlantCalibration(plantIdOf(call)));
+      } catch (err) {
+        console.warn('Plant calibration register could not be loaded:', err);
+      }
+      keys.forEach(k => {
+        if (blobs[k]) setSystemDocBlobs(prev => ({ ...prev, [k]: blobs[k] }));
+        else setFetchFailed(prev => ({ ...prev, [k]: true }));
+      });
+      setLoadingItems(prev => ({ ...prev, ...Object.fromEntries(keys.map(k => [k, false])) }));
     })();
 
     // 2. Fetch PO Document (SR 2)

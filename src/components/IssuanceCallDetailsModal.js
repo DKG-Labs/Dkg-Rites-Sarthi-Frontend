@@ -384,7 +384,7 @@ const IssuanceCallDetailsModal = ({
               </span>
             </button>
 
-            {/* 2. Technical Annexures Action */}
+            {/* 2. ITP & Annexure Action */}
             <button
               onClick={() => {
                 if (isProcess) {
@@ -434,7 +434,7 @@ const IssuanceCallDetailsModal = ({
                 <AttachmentRoundedIcon style={{ fontSize: '25px', color: '#7e22ce' }} />
               </div>
               <span style={{ fontWeight: '700', fontSize: '15px' }}>
-                {isProcess ? 'Annexure (Daily Report)' : 'Technical Annexures'}
+                {isProcess ? 'Annexure (Daily Report)' : 'ITP & Annexures'}
               </span>
               <span style={{ fontSize: '12px', color: '#64748b' }}>
                 {isProcess ? 'View Annexure-A Activity Report' : 'View test records & inspection sheets'}

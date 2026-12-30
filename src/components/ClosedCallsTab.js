@@ -1036,7 +1036,14 @@ const ClosedCallsTab = ({ setSelectedCall, setCurrentPage }) => {
                   <div style={{ width: '48px', height: '48px', background: '#ffffff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.05)' }}>
                     <AttachmentRoundedIcon style={{ fontSize: '26px', color: '#16a34a' }} />
                   </div>
-                  <span style={{ fontWeight: '700', fontSize: '15px' }}>Annexures</span>
+                  <span style={{ fontWeight: '700', fontSize: '15px' }}>
+                    {/* ERC calls: ITP & Annexures; Rail Pad keeps Annexures */}
+                    {(() => {
+                      const cNo = String(selectedActionCall?.call_no || selectedActionCall?.callNumber || '').toUpperCase();
+                      const pType = String(selectedActionCall?.product_type || selectedActionCall?.productType || '').toUpperCase();
+                      return cNo.startsWith('RP') || pType.includes('RAIL') ? 'Annexures' : 'ITP & Annexures';
+                    })()}
+                  </span>
                 </button>
 
                 {/* 4. Call Letter */}

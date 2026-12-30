@@ -27,7 +27,15 @@ const headerHeight = (page) => {
   const description = cellOf(findLabel(page, ['Description']));
   const consigneeTop = consignee ? consignee.getBoundingClientRect().top : null;
   if (description && (consigneeTop == null || description.getBoundingClientRect().top > consigneeTop)) {
-    return Math.floor(description.getBoundingClientRect().top - pageTop);
+    // Cut at the top of the whole Description row (a label lower in its row would leave part of the row showing)
+    const floor = consignee ? consignee.getBoundingClientRect().bottom - 1 : -Infinity;
+    let top = description.getBoundingClientRect().top;
+    for (let p = description.parentElement; p && p !== page; p = p.parentElement) {
+      const t = p.getBoundingClientRect().top;
+      if (t < floor) break;
+      top = Math.min(top, t);
+    }
+    return Math.floor(top - pageTop);
   }
   if (consignee) return Math.ceil(consignee.getBoundingClientRect().bottom - pageTop) + 1;
   return Math.round(page.offsetHeight * 0.4);
@@ -69,12 +77,14 @@ const IcPhotoPage = ({ photo }) => {
     Array.from(clone.querySelectorAll('div, span, td')).filter(el => /^\s*Contains \d+ Continuation Sheets?\s*$/.test(el.textContent))
       .forEach(el => { el.textContent = `Contains ${sheetNo} Continuation ${sheetNo === 1 ? 'Sheet' : 'Sheets'}`; });
     headerRef.current.replaceChildren(clone);
-    // Second copy for the bottom rows (Date of call / Man-days / Date of inspection, Sealing pattern / Inspecting Engineer)
+    // Second copy for the bottom rows (Sealing pattern / Inspecting Engineer); the Date of call row is left out
     footerRef.current?.replaceChildren(clone.cloneNode(true));
 
     const pageRect = first.getBoundingClientRect();
-    const callRow = findLabel(first, ['Date of call'])?.closest('tr');
-    const footerTop = callRow ? Math.floor(callRow.getBoundingClientRect().top - pageRect.top) - 1 : null;
+    // Cut lines measured on the copy itself: buttons / .no-print removed from it move its rows up vs page 1
+    const cloneTop = clone.getBoundingClientRect().top;
+    const sealRow = findLabel(clone, ['Pattern of sealing'])?.closest('tr');
+    const footerTop = sealRow ? Math.floor(sealRow.getBoundingClientRect().top - cloneTop) - 1 : null;
     const box = findIeBox(first)?.getBoundingClientRect();
     // Closing line under the copied header: spans the IC table (the cut removes the next row's top border)
     const consigneeCell = findLabel(first, ['Purchasing Authority', 'Consignee']);
@@ -82,7 +92,7 @@ const IcPhotoPage = ({ photo }) => {
     const next = {
       width: first.offsetWidth,
       height: first.offsetHeight,
-      header: headerHeight(first),
+      header: headerHeight(clone),
       footer: footerTop,
       rule: table ? { left: table.left - pageRect.left, width: table.width } : null,
       sign: box ? { left: box.left - pageRect.left, top: box.top - pageRect.top, width: box.width, height: box.height } : null

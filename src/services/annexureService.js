@@ -1,8 +1,10 @@
 import { API_BASE_URL, getAuthHeaders, handleResponse } from './apiConfig';
 import {
     getRmIcSaveChanges, getRmIcEditData, getFinalIcSaveChanges, getFinalIcEditData,
-    generateRawMaterialCertificate, generateFinalCertificate, getProcessIcEditData, getProcessIcSaveChanges
+    generateRawMaterialCertificate, generateFinalCertificate, generateProcessMaterialCertificate,
+    getProcessIcEditData, getProcessIcSaveChanges
 } from './certificateService';
+import { fetchProcessInitiationData } from './processInitiationDataService';
 import {
     getMicrostructureTestByCall, getDepthOfDecarburizationByCall, getFreedomFromDefectsTestByCall
 } from './finalInspectionSubmoduleService';
@@ -64,14 +66,34 @@ const getProcessIcs = async (cert = {}) => {
     return Promise.all(nos.map(async (icNo, i) => {
         const edit = await getProcessIcEditData(icNo).catch(() => null);
         const ic = (edit?.bookNo || edit?.setNo) ? edit : ((await getProcessIcSaveChanges(icNo).catch(() => null)) || {});
-        return { icNo, icDate: dates[i] || '', bookNo: ic.bookNo || '', setNo: ic.setNo || '' };
+        return { icNo, icDate: dates[i] || icDateOf(ic), bookNo: ic.bookNo || '', setNo: ic.setNo || '' };
     }));
 };
 
+/** Process call ITP Part A: one RM IC statement per RM IC the call's lots come from (no / date / book / set). */
+const getProcessRmIcStatement = async (callNo) => {
+    const init = await fetchProcessInitiationData(callNo).catch(() => null);
+    const nos = [...new Set([init?.rmIcNumber, ...(init?.lotDetailsList || []).map(l => l?.rmIcNumber)]
+        .flatMap(v => String(v || '').split(',')).map(v => v.trim()).filter(Boolean))];
+    const ics = await Promise.all((nos.length ? nos : ['']).map(async (rmIcNo) => {
+        const rec = await getRmIcBookSet(rmIcNo);
+        return rmIcStatement({ rmIcNo, rmIcDate: icDateOf(rec), bookNo: rec.bookNo, setNo: rec.setNo });
+    }));
+    return ics.join('\n');
+};
+
+/** IC record date (created on) as dd.MM.yyyy, the same date the backend prints for linked ICs. */
+const icDateOf = (rec) => {
+    const d = rec?.createdAt ? new Date(rec.createdAt) : null;
+    if (!d || Number.isNaN(d.getTime())) return '';
+    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+};
+
 /** IC preview data (place, dates, offered qty) for the call; {} when not available. */
-const getIcPreview = async (callNo, isFinal) => {
+const getIcPreview = async (callNo, isFinal, isProcess) => {
     try {
-        const res = await (isFinal ? generateFinalCertificate : generateRawMaterialCertificate)(callNo);
+        const generate = isFinal ? generateFinalCertificate : (isProcess ? generateProcessMaterialCertificate : generateRawMaterialCertificate);
+        const res = await generate(callNo);
         return res?.responseData || res || {};
     } catch {
         return {};
@@ -98,8 +120,9 @@ const resolveErcType = (...values) => {
 const getItpHeader = async (call = {}) => {
     const callNo = call.call_no || call.callNo || '';
     const isFinal = callNo.toUpperCase().startsWith('EF');
-    const getSaved = isFinal ? getFinalIcSaveChanges : getRmIcSaveChanges;
-    const getEdit = isFinal ? getFinalIcEditData : getRmIcEditData;
+    const isProcess = callNo.toUpperCase().startsWith('EP');
+    const getSaved = isFinal ? getFinalIcSaveChanges : (isProcess ? getProcessIcSaveChanges : getRmIcSaveChanges);
+    const getEdit = isFinal ? getFinalIcEditData : (isProcess ? getProcessIcEditData : getRmIcEditData);
 
     const keys = [...new Set([call.ic_number, call.icNo, call.icNumber, call.certificateNo, call.certificate_no, callNo]
         .filter(k => k && String(k).trim()))];
@@ -120,11 +143,11 @@ const getItpHeader = async (call = {}) => {
     // Call rows from the IC/closed lists carry no date/place/qty → use the IC preview for this call
     const isRm = callNo.toUpperCase().startsWith('ER');
     const [cert, results] = callNo
-        ? await Promise.all([getIcPreview(callNo, isFinal), (isFinal || isRm) ? getItpResults(callNo, isFinal) : null])
+        ? await Promise.all([getIcPreview(callNo, isFinal, isProcess), (isFinal || isRm) ? getItpResults(callNo, isFinal) : null])
         : [{}, null];
     const lot = firstFilled(call.call_qty, call.offered_qty, call.offeredQty, call.quantity, call.qty_offered,
         isFinal ? firstFilled(cert.qtyNowOffered, sumOf(cert.lotDetails, 'offeredQty'))
-                : sumOf(cert.heatDetails, 'weightOfferedMt'));
+                : (isProcess ? sumOf(cert.lots, 'totalProcessed') : sumOf(cert.heatDetails, 'weightOfferedMt')));
 
     // Observation column: ER → Part A results; EF → Part B results + one RM IC statement for Part A
     let obs = {};
@@ -137,9 +160,16 @@ const getItpHeader = async (call = {}) => {
         };
     } else if (results) {
         obs = { partA: buildRawMaterialObservations(results.chem, results.dim) };
+    } else if (isProcess && callNo) {
+        // EP → Part A: RM IC(s) the lots come from; Part B: this call's process IC; Part C: N/A
+        const [rmStatement, processIcs] = await Promise.all([
+            getProcessRmIcStatement(callNo),
+            getProcessIcs({ processIcNo: firstFilled(cert.certificateNo, ...keys) })
+        ]);
+        obs = { rmIcStatement: rmStatement, processStatement: processIcStatement(processIcs) };
     }
-    // IE-edited observations (saved per stage: ER raw material / EF final) replace the system text
-    const itpStage = isFinal ? 'EF' : (isRm ? 'ER' : '');
+    // IE-edited observations (saved per stage: ER raw material / EP process / EF final) replace the system text
+    const itpStage = isFinal ? 'EF' : (isRm ? 'ER' : (isProcess ? 'EP' : ''));
     const edits = itpStage ? await getItpObservationEdits(callNo, itpStage) : {};
     const systemObservations = JSON.parse(JSON.stringify(obs));
     Object.entries(edits).forEach(([rowKey, text]) => {
@@ -162,7 +192,7 @@ const getItpHeader = async (call = {}) => {
             call.desired_inspection_date, call.desiredInspectionDate),
         minVisits: firstFilled(fromIc('visitsNo', 'noOfVisits'), cert.noOfVisits),
         inspectionPlace: firstFilled(call.place_of_inspection, call.placeOfInspection, call.poi, cert.placeOfInspection),
-        lotSize: lot === '' ? '' : `${lot} ${isFinal ? 'Nos.' : 'MT'}`,
+        lotSize: lot === '' ? '' : `${lot} ${isFinal || isProcess ? 'Nos.' : 'MT'}`,
         sampleSize: 'As per below table',
         ercType: resolveErcType(call.ercType, call.erc_type, call.productType, call.product_type, call.typeOfErc,
             cert.ercType, cert.productType, cert.typeOfErc, call.description, call.drgNo, cert.description, cert.drgNo),

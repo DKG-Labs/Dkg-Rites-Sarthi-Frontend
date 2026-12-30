@@ -71,7 +71,7 @@ const ItpObservationEditModal = ({ open, data, onClose, onSaved, onNotify }) => 
         <div className="itp-edit-head">
           <div>
             <div className="itp-edit-title">Edit Observations</div>
-            <div className="itp-edit-sub">{data?.caseNo} · {data?.itpStage === 'EF' ? 'Final Inspection' : 'Raw Material Inspection'}</div>
+            <div className="itp-edit-sub">{data?.caseNo} · {{ EF: 'Final Inspection', EP: 'Process Inspection' }[data?.itpStage] || 'Raw Material Inspection'}</div>
           </div>
         </div>
         <div className="itp-edit-body">

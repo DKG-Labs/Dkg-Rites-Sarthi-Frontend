@@ -77,6 +77,50 @@ SARTHI is a work tool: motion should make it feel fast and steady, never playful
 - **Reduced motion:** honour `prefers-reduced-motion: reduce` (turn animations and transitions off).
 - Existing screens are brought in line when they are changed; no bulk rework.
 
+### 1.9 Micro-interactions — use automatically
+Every new screen, and every part of a screen we change, uses these by default (no need to ask). They give
+feedback on what the user just did; they are not decoration. All follow §1.8 (150–250 ms, one easing curve,
+light theme colours from §1.2, no bounce, `prefers-reduced-motion` turns them off). Put each pattern in a
+shared component once (`components/common/`) and reuse it; don't re-create it per screen.
+
+**Buttons and actions**
+| Pattern | Use it for | Behaviour |
+|---|---|---|
+| Press Down | Every button | 1–2 px darker / `scale(0.98)` while pressed; back on release |
+| Button to Progress | Save, Submit, E-sign, Generate IC, Upload | Label becomes a spinner + "Saving…", button keeps its width, disabled until the request ends; then success tick (≤ 1 s) or back to the label with the error toast |
+| Load to Check | Short actions that finish in place (Mark verified, Copy, Link) | Spinner → check icon for ~1 s → label |
+| Hold to Confirm | Irreversible single actions without a dialog (Withdraw call, Reset row) | Fill bar over ~1 s while held; release early = nothing happens; keyboard users get the `ConfirmDialog` instead |
+| Error Shake | Failed login / invalid submit | One short horizontal shake (≤ 300 ms, 4 px) + the field message; never a bounce |
+| Copied | Copy IC no. / call no. / link | Icon swaps to a check + "Copied" for ~1.5 s |
+| Ripple / Fill Sweep | Primary buttons only, optional | Subtle, within the button; no colour outside §1.2 |
+| Arrow Slide | "Next", "View details", "Open" links | Arrow moves 2–3 px right on hover (the only allowed hover movement; the button itself does not move) |
+| Delete | Delete buttons | Red tone + `ConfirmDialog tone="danger"` (§1.4) |
+
+**Navigation, inputs and lists**
+| Pattern | Use it for | Behaviour |
+|---|---|---|
+| Search Expand | Table / list search on mobile and compact headers | Icon button expands into the input (≤ 250 ms); Esc collapses it; search is debounced (§3.2) |
+| Tab Pill Glide | Tab bars and segmented filters (Pending / Completed, stages) | Active pill slides to the selected tab instead of jumping |
+| Skeleton Handoff | Every loading list, card and table | Skeleton matches the final layout and cross-fades into the data (no jump, no layout shift) |
+| Origin-Aware Menu | Dropdowns, row-action menus, date pickers | Opens from the trigger (`transform-origin` at the trigger), `scale(0.95)` + fade |
+| Toggle (no squash) | On/off switches | Knob slides; no squash or stretch |
+| Stepper | Quantity / count inputs | − / + buttons with the number in between; respects min / max and units |
+| Tooltip | Icon-only buttons, truncated cells, codes (IC no., POI) | Appears after ~300 ms hover / on focus, never covers the clicked element |
+| Bell Ring / badge count | Notification bell | Badge updates with a fade; no continuous ringing or pulsing |
+| Expand / collapse rows | Details under a table row | Height animates ≤ 250 ms; content does not reflow the rest of the page |
+
+**Not used in SARTHI** (playful; break §1.1 / §1.8): Jelly, Magnetic button, 3D Tilt, Velocity Tilt, Gooey Split,
+Liquid Fill / Liquid Heart, Confetti, Pixel Fill, Like Burst, Toggle Squash, Echo/Ping rings that keep pulsing,
+Text Roll on work buttons, Day/Night toggle (light theme only).
+
+### 1.10 Quality baseline for every new or changed screen
+- **No layout shift:** reserve space for images, tables, KPI cards and async text (fixed heights / skeletons); fonts and icons must not push content after load.
+- **Optimistic UI** only where an undo is cheap and the backend almost never refuses (toggle a filter, mark a notification read). Never for approvals, IC, payments, quantities or anything audited: those wait for the server.
+- **Page transitions:** a short fade (≤ 200 ms) between routes; no sliding whole pages.
+- **Images:** thumbnails in WebP (or the backend's compressed copy) with `loading="lazy"` and fixed width / height; originals only when opened.
+- **Empty states** explain what is missing and offer the next action (e.g. "No calls yet — Raise call").
+- **Errors and timeouts:** every request has a timeout (e.g. 30 s for normal calls, longer only for uploads / reports) and shows a Retry; a hung request must never freeze the screen.
+
 ---
 
 ## 2. API, security and config
@@ -199,6 +243,8 @@ Every app uses the same folders — put code where its job is:
 - [ ] Loading skeleton, empty state, error with retry, success toast
 - [ ] Works at 375px, keyboard and focus OK
 - [ ] Motion: 150–250 ms, no bounce, no hover movement, reduced-motion respected
+- [ ] Micro-interactions from §1.9 used (Press Down, Button to Progress, Skeleton Handoff, Origin-Aware Menu, Tab Pill Glide, Copied, Error Shake…) via shared components; none of the "Not used" list
+- [ ] No layout shift, request timeouts with Retry, lazy WebP thumbnails, optimistic UI only where safe (§1.10)
 - [ ] No hard-coded base URL; all calls via `services/` and the token interceptor
 - [ ] Pagination / debounce / abort on lists; no per-row API calls
 - [ ] Caching with TTL and invalidation after writes; nothing sensitive stored

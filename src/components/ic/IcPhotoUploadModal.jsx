@@ -192,7 +192,7 @@ const IcPhotoUploadModal = ({ open, initial, onClose, onDone }) => {
               </div>
             ) : (
               <div className="icp-drop">
-                <span className="icp-drop-text">Take a photo on site or upload one</span>
+                <span className="icp-drop-text">Take a photo on site or upload one (landscape only)</span>
                 <div className="icp-row">
                   <button type="button" className="icp-btn secondary" onClick={() => cameraRef.current?.click()}><CameraIcon />Take photo</button>
                   <button type="button" className="icp-btn secondary" onClick={() => fileRef.current?.click()}><UploadIcon />Upload</button>

@@ -13,16 +13,24 @@ import html2canvas from 'html2canvas';
  * Internal helper to capture a single element and add it to a PDF instance.
  * Shared between single-page and multi-page capture logic.
  */
+// Tall sheets printed on a portrait page: ITP pages, layouts marked portrait, Process Inspection Register sheets
+const isPortraitLayout = (el, orientation) => el.classList.contains('portrait') || el.classList.contains('itp-page')
+  || Boolean(el.querySelector('.pi-register-table')) || orientation === 'portrait';
+
 const addElementToPdf = async (element, pdf, options) => {
   const { scale = 2.5 } = options;
 
   const isItpPage = element.classList.contains('itp-page');
-  const isPortrait = element.classList.contains('portrait') || isItpPage || options.orientation === 'portrait';
-  const captureWidth = isItpPage ? 720 : (isPortrait ? 950 : 1600);
-  const windowWidth = isItpPage ? 800 : (isPortrait ? 1000 : 1700);
-  // Process Inspection Register: bottoms of table rows (CSS px from the sheet top) = safe page-break points
+  const isPortrait = isPortraitLayout(element, options.orientation);
+  // Process Inspection Register: one shift = one A4 portrait page at full width. Its rows keep their on-screen
+  // heights, so a sheet taller than A4 shape is captured wider (width ≥ height / √2) and then fills the page width.
   const isRegister = Boolean(element.querySelector('.pi-register-table'));
-  let rowBottoms = [];
+  const registerWidth = Math.max(950, Math.ceil(element.getBoundingClientRect().height / Math.SQRT2));
+  // Register sheets also carry the itp-page class, so the register check comes first
+  const widthOf = (layout, itp, portrait) => (isRegister && layout.querySelector('.pi-register-table') ? registerWidth
+    : (itp ? 720 : (portrait ? 950 : 1600)));
+  const captureWidth = widthOf(element, isItpPage, isPortrait);
+  const windowWidth = isItpPage && !isRegister ? 800 : (captureWidth === 1600 ? 1700 : captureWidth + 50);
 
   const canvas = await html2canvas(element, {
     scale,
@@ -46,8 +54,8 @@ const addElementToPdf = async (element, pdf, options) => {
       const layouts = clonedDoc.querySelectorAll('.annexure-layout, .annexure-template, .itp-page, .annexure-page-wrapper');
       layouts.forEach(layout => {
         const isLayoutItp = layout.classList.contains('itp-page');
-        const isLayoutPortrait = layout.classList.contains('portrait') || isLayoutItp || options.orientation === 'portrait';
-        const layoutCaptureWidth = isLayoutItp ? 720 : (isLayoutPortrait ? 950 : 1600);
+        const isLayoutPortrait = isPortraitLayout(layout, options.orientation);
+        const layoutCaptureWidth = widthOf(layout, isLayoutItp, isLayoutPortrait);
 
         layout.style.width = `${layoutCaptureWidth}px`;
         layout.style.minWidth = `${layoutCaptureWidth}px`;
@@ -196,13 +204,6 @@ const addElementToPdf = async (element, pdf, options) => {
           }
         });
       });
-      if (isRegister && clonedEl) {
-        const top = clonedEl.getBoundingClientRect().top;
-        rowBottoms = Array.from(clonedEl.querySelectorAll('tr'))
-          .map(r => r.getBoundingClientRect().bottom - top)
-          .filter(b => b > 0)
-          .sort((a, b) => a - b);
-      }
     }
   });
 
@@ -214,34 +215,15 @@ const addElementToPdf = async (element, pdf, options) => {
   const imgWidth = pdfWidth;
   const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-  // Tall register: keep the full page width (no side margins) and continue on the next page, breaking between rows
-  if (isRegister && imgHeight > pdfHeight * 1.02 && rowBottoms.length > 0) {
-    const cssPageHeight = (pdfHeight * canvas.width) / pdfWidth / scale;   // page height in CSS px
-    const totalCss = canvas.height / scale;
-    const orientation = pdfWidth > pdf.internal.pageSize.getHeight() ? 'landscape' : 'portrait';
-    let startCss = 0;
-    let first = true;
-    while (startCss < totalCss - 1) {
-      let endCss = Math.min(totalCss, startCss + cssPageHeight);
-      if (endCss < totalCss) {
-        const from = startCss + 40;
-        let best = -1;
-        for (const b of rowBottoms) { if (b > from && b <= endCss) best = b; }
-        if (best > 0) endCss = best;
-      }
-      const sliceH = Math.max(1, Math.round((endCss - startCss) * scale));
-      const part = document.createElement('canvas');
-      part.width = canvas.width;
-      part.height = sliceH;
-      const ctx = part.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, part.width, part.height);
-      ctx.drawImage(canvas, 0, Math.round(startCss * scale), canvas.width, sliceH, 0, 0, canvas.width, sliceH);
-      if (!first) pdf.addPage('a4', orientation);
-      pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, pdfWidth, (sliceH * pdfWidth) / canvas.width, undefined, 'FAST');
-      first = false;
-      startCss = endCss;
-    }
+  // Process Inspection Register: small even margin around the sheet, fitted inside it
+  if (isRegister) {
+    const m = 8; // mm
+    const boxW = pdfWidth - 2 * m;
+    const boxH = pdfHeight - 2 * m;
+    const fit = Math.min(boxW / canvas.width, boxH / canvas.height);
+    const w = canvas.width * fit;
+    const h = canvas.height * fit;
+    pdf.addImage(imgData, "JPEG", (pdfWidth - w) / 2, m, w, h, undefined, "FAST");
     return;
   }
 
@@ -313,11 +295,11 @@ export const captureElementToPdfBlob = async (element, options = {}) => {
     if (layouts.length > 0) {
       console.log(`[PDF Utility] Detected ${layouts.length} individual layouts. Generating multi-page PDF...`);
 
-      const firstLayoutPortrait = layouts[0].classList.contains('portrait') || layouts[0].classList.contains('itp-page') || orientation === 'portrait';
+      const firstLayoutPortrait = isPortraitLayout(layouts[0], orientation);
       pdf = new jsPDF(firstLayoutPortrait ? 'portrait' : 'landscape', unit, format);
 
       for (let i = 0; i < layouts.length; i++) {
-        const isLayoutPortrait = layouts[i].classList.contains('portrait') || layouts[i].classList.contains('itp-page') || orientation === 'portrait';
+        const isLayoutPortrait = isPortraitLayout(layouts[i], orientation);
         const pageOrientation = isLayoutPortrait ? 'portrait' : 'landscape';
 
         if (i > 0) {

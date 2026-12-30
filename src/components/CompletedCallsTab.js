@@ -785,7 +785,7 @@ const CompletedCallsTab = ({ setSelectedCall, setCurrentPage, onCallSentToIbs })
                       const stage = String(row?.stage || '').toUpperCase();
                       return (cNo.startsWith('RPP') || pType.includes('RAIL') || (cNo.startsWith('RP') && (pType.includes('PROCESS') || stage.includes('PROCESS'))))
                         ? 'Annexure (Daily Report)'
-                        : 'Annexures';
+                        : 'ITP & Annexures';
                     })()}
                   </span>
                 </button>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ShiftDutyForm from './ShiftDutyForm';
 import PlantDeclarationDashboard from './PlantDeclaration/PlantDeclarationDashboard';
+import PlantCalibrationView from './PlantCalibration/PlantCalibrationView';
 import AttendingCallsDashboard from './AttendingCallsDashboard';
 import RejectionBasket from './RejectionBasket/RejectionBasket';
 import RailpadProcessAnnexureA, { RailpadProcessAnnexureAModal } from './ProcessInspection/RailpadProcessAnnexureA';
@@ -948,6 +949,7 @@ const PortalHome = ({
               {selectedMainTab === 'plant' && hasMainAccess ? (
                 <div style={{ padding: '24px' }}>
                   <PlantDeclarationDashboard dutyPlantId={dutyPlantId} />
+                  <PlantCalibrationView plantIds={mappedPlants || []} />
                 </div>
               ) : (
                 <AttendingCallsDashboard
@@ -1100,6 +1102,7 @@ const PortalHome = ({
             </button>
           </div>
           <PlantDeclarationDashboard dutyPlantId={dutyPlantId} />
+          <PlantCalibrationView plantIds={[dutyPlantId || currentShift?.unit]} />
         </div>
       )}
 

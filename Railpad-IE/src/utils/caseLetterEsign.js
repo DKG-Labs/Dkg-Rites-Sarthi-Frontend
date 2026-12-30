@@ -57,10 +57,12 @@ export const checkSigningToken = async () => {
   try {
     await window.getPKICertificates();
   } catch (err) {
+    // Only an unreachable signing app stops the save. Any answer from it (e.g. PE-02 on the certificate-list
+    // request, which some bridge versions reject) means it is running: the sign request then asks for the token / PIN.
     const why = String(err?.message || '');
-    throw new Error(/fetch|network|responding/i.test(why)
-      ? 'The digital signature app is not running. Start the USB token / signing app, then save again.'
-      : `USB token not ready: ${why || 'no certificate found'}. Plug in the token, then save again.`);
+    if (/failed to fetch|networkerror|network error|load failed|not responding/i.test(why)) {
+      throw new Error('The digital signature app is not running. Start the USB token / signing app, then save again.');
+    }
   }
 };
 

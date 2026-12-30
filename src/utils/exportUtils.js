@@ -35,6 +35,13 @@ export async function generatePdfBase64(element, filename = null) {
   const foundPages = Array.from(element.querySelectorAll('.certificate-page'));
   const certificatePages = foundPages.length > 0 ? foundPages : [element];
 
+  // Lay the live pages out at the A4 width the capture uses, so pages built from page 1's on-screen size
+  // (the IC photo page copies its header / footer) match it exactly; restored after the capture
+  const savedWidths = foundPages.map(p => [p.style.width, p.style.maxWidth]);
+  foundPages.forEach(p => { p.style.width = '210mm'; p.style.maxWidth = '210mm'; });
+  if (foundPages.length > 1) await new Promise((resolve) => setTimeout(resolve, 350));
+  try {
+
   const pdf = new jsPDF({
     orientation: "p",
     unit: "mm",
@@ -89,6 +96,9 @@ export async function generatePdfBase64(element, filename = null) {
   // Return clean base64 string without the prefix or spaces/newlines
   const base64String = pdf.output('datauristring').split(',')[1].replace(/\s/g, '');
   return base64String;
+  } finally {
+    foundPages.forEach((p, i) => { [p.style.width, p.style.maxWidth] = savedWidths[i]; });
+  }
 }
 
 /** Optional: export to PNG */

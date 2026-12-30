@@ -159,9 +159,10 @@ export const deleteSavedCaseLetter = async (callNo) => {
  * E-sign step 1: merge + compress the case letter exactly as saving does (nothing stored).
  * -> { pdfBase64, totalPages, icPages }
  */
-export const prepareCaseLetterForSign = async (formData) => {
+export const prepareCaseLetterForSign = async (formData, onUploadProgress) => {
   const response = await axios.post(`${API_BASE_URL}/api/case-letter/prepare-sign`, formData, {
-    headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' }
+    headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' },
+    ...(onUploadProgress ? { onUploadProgress } : {})
   });
   return response.data?.data || {};
 };

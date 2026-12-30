@@ -41,6 +41,7 @@ const ChemicalAnalysisAnnexureAdvanced = ({ data = [], selectedCall }) => {
     <div className="annexure-template chemical-analysis-annexure">
       {/* HEADER SECTION */}
       <AnnexureHeader
+        ercType={data?.ercType}
         pageNo="9 of 18"
         preparedBy="KJM"
         checkedBy="CSR"

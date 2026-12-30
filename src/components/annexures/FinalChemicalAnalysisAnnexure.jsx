@@ -27,6 +27,7 @@ const FinalChemicalAnalysisAnnexure = ({ data = [], selectedCall }) => {
         <AnnexureLayout key={index} className="annexure-page-wrapper">
           {/* HEADER SECTION */}
           <AnnexureHeader
+            ercType={data?.ercType}
             selectedCall={selectedCall}
             pageNo={`${index + 1} of ${sampleRows.length}`}
             preparedBy="KJM"

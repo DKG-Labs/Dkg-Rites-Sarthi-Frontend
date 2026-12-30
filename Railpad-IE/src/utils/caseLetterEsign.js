@@ -46,6 +46,24 @@ const signWithBridge = (xml, id, fileName) => new Promise((resolve, reject) => {
   window.abc(xml, id, fileName);
 });
 
+/**
+ * Quick check, before the slow merge / upload, that the signing app is running and a DSC certificate is visible
+ * (the USB token is plugged in). Rejects with a clear message so the IE can fix it in seconds, not after minutes.
+ */
+export const checkSigningToken = async () => {
+  if (typeof window.getPKICertificates !== 'function') {
+    throw new Error('Digital signature bridge (abc.js) not found. Reload the page and try again.');
+  }
+  try {
+    await window.getPKICertificates();
+  } catch (err) {
+    const why = String(err?.message || '');
+    throw new Error(/fetch|network|responding/i.test(why)
+      ? 'The digital signature app is not running. Start the USB token / signing app, then save again.'
+      : `USB token not ready: ${why || 'no certificate found'}. Plug in the token, then save again.`);
+  }
+};
+
 const base64ToPdfFile = (base64, fileName) => {
   const bin = atob(base64);
   const bytes = new Uint8Array(bin.length);
@@ -58,26 +76,32 @@ const base64ToPdfFile = (base64, fileName) => {
  * store the signed PDF unchanged. `formData` is the one built for the normal save (files + call fields).
  * Returns the save response ({ status, data }).
  */
-export const esignAndSaveCaseLetter = (formData) => runEsignSave(formData).catch((err) => {
+export const esignAndSaveCaseLetter = (formData, hooks = {}) => runEsignSave(formData, hooks).catch((err) => {
   if (err?.shownByBridge) throw err; // the signing bridge already showed its own toast
   // Show the backend's message (e.g. invalid PDF) instead of the generic axios text
   throw new Error(err?.response?.data?.message || err.message || 'Could not e-sign and save the case letter.');
 });
 
-const runEsignSave = async (formData) => {
+const runEsignSave = async (formData, { onStep = () => {} } = {}) => {
   const callNo = formData.get('callNo');
   // signPages: every page except the Inspection Certificate's, wherever the IC sits in the merge order
+  onStep('upload'); // fetch reports no upload progress: this step covers upload + server merge / compression
   const { pdfBase64, signPages = [] } = await prepareCaseLetterForSign(formData);
   if (!pdfBase64 || !signPages.length) {
     throw new Error('There are no pages other than the Inspection Certificate to sign.');
   }
   const pages = signPages.join(',');
   const fileName = `Case_Letter_${String(callNo).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+  // Token checked only now, when the document is ready to sign (quick: fails in seconds if not plugged in)
+  onStep('token');
+  await checkSigningToken();
+  onStep('sign');
   const signed = await signWithBridge(buildSignRequest(pdfBase64, pages), `CASE_LETTER_${callNo}`, fileName);
 
   const out = new FormData();
   out.append('file', base64ToPdfFile(signed, fileName));
   ['callNo', 'icNumber', 'moduleType', 'stage', 'uploadedBy'].forEach(k => out.append(k, formData.get(k) || ''));
   out.append('mergedDocCount', String(formData.getAll('files').length));
+  onStep('store');
   return saveSignedCaseLetter(out);
 };

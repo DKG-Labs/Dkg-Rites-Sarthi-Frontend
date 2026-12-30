@@ -31,6 +31,7 @@ const FinalInspectionAnnexure = ({ data = [], selectedCall }) => {
     <div className="annexure-template final-inspection-annexure">
       {/* HEADER SECTION */}
       <AnnexureHeader
+        ercType={data?.ercType}
         selectedCall={selectedCall}
         pageNo="11 of 18"
         preparedBy="KJM"

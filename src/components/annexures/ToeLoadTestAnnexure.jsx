@@ -24,6 +24,7 @@ const ToeLoadTestAnnexure = ({ data, selectedCall }) => {
       {pages.map((page, pageIdx) => (
         <AnnexureLayout key={pageIdx} className="annexure-page-wrapper">
           <AnnexureHeader
+            ercType={data?.ercType}
             pageNo={`${pageIdx + 1} of ${pages.length}`}
             preparedBy="KJM"
             checkedBy="CSR"

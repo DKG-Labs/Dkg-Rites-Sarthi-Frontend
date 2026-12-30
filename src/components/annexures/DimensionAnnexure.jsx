@@ -64,6 +64,7 @@ const DimensionAnnexure = ({ data, selectedCall }) => {
     <div className="annexure-template dimension-annexure">
       {/* HEADER SECTION */}
       <AnnexureHeader
+        ercType={data?.ercType}
         selectedCall={selectedCall}
         headerTitle="REPORT ON RAW MATERIAL"
         pageNo={reportInfo.pageNo}

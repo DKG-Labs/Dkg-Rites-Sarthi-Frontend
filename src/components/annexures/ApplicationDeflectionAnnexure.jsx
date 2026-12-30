@@ -42,6 +42,7 @@ const ApplicationDeflectionAnnexure = ({ data, selectedCall }) => {
       {pages.map((page, index) => (
         <AnnexureLayout key={index}>
           <AnnexureHeader
+            ercType={data?.ercType}
             selectedCall={selectedCall}
             pageNo={`${index + 1} of ${pages.length}`}
             docNo="QA/WR/MECH/610"

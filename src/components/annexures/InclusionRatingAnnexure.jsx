@@ -57,6 +57,7 @@ const InclusionRatingAnnexure = ({ data, selectedCall }) => {
       {pages.map((page, pageIdx) => (
         <AnnexureLayout key={pageIdx}>
           <AnnexureHeader
+            ercType={data?.ercType}
             selectedCall={selectedCall}
             pageNo={`${pageIdx + 1} of ${pages.length}`}
             docNo="QA/WR/MECH/604"

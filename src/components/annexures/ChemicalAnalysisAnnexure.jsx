@@ -110,6 +110,7 @@ const ChemicalAnalysisAnnexure = ({ data = [], selectedCall }) => {
 
   return (
     <AnnexureTemplate
+      ercType={data?.ercType}
       headerData={headerData}
       title="Stage Inspection for Raw material"
       subtitle="Test Result- Chemical Analysis"

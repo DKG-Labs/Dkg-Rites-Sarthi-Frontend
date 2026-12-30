@@ -25,7 +25,9 @@ const addElementToPdf = async (element, pdf, options) => {
   // Process Inspection Register: one shift = one A4 portrait page at full width. Its rows keep their on-screen
   // heights, so a sheet taller than A4 shape is captured wider (width ≥ height / √2) and then fills the page width.
   const isRegister = Boolean(element.querySelector('.pi-register-table'));
-  const registerWidth = Math.max(950, Math.ceil(element.getBoundingClientRect().height / Math.SQRT2));
+  // Capture width follows the sheet's A4 shape (width = height / √2) so the image fills the page instead of being
+  // scaled down to a fixed 950 px width with an empty band below; 780 px keeps the 8 hourly columns readable.
+  const registerWidth = Math.min(1600, Math.max(780, Math.ceil(element.getBoundingClientRect().height / Math.SQRT2)));
   // Register sheets also carry the itp-page class, so the register check comes first
   const widthOf = (layout, itp, portrait) => (isRegister && layout.querySelector('.pi-register-table') ? registerWidth
     : (itp ? 720 : (portrait ? 950 : 1600)));
@@ -97,7 +99,7 @@ const addElementToPdf = async (element, pdf, options) => {
                 cell.style.boxSizing = 'border-box';
                 return;
               }
-              cell.style.padding = layout.querySelector('.pi-register-table') ? '4px 3px' : '10px 5px';
+              cell.style.padding = layout.querySelector('.pi-register-table') ? '2px 3px' : '10px 5px'; // tight register rows: shorter sheet, larger print
               cell.style.verticalAlign = 'middle';
               cell.style.textAlign = 'center';
               cell.style.lineHeight = '1.4';
@@ -212,9 +214,6 @@ const addElementToPdf = async (element, pdf, options) => {
   // Keep a band at the bottom free for the stamped footer (sheets with their own footer use the full page)
   const pdfHeight = pdf.internal.pageSize.getHeight() - (element.querySelector('.pi-sheet-footer') ? 0 : FOOTER_BAND_MM);
 
-  const imgWidth = pdfWidth;
-  const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
   // Process Inspection Register: small even margin around the sheet, fitted inside it
   if (isRegister) {
     const m = 8; // mm
@@ -227,12 +226,15 @@ const addElementToPdf = async (element, pdf, options) => {
     return;
   }
 
-  if (imgHeight > pdfHeight) {
+  // Other sheets: even side margin so the right border never touches the page edge
+  const side = 8; // mm
+  const boxW = pdfWidth - 2 * side;
+  if ((canvas.height * boxW) / canvas.width > pdfHeight) {
     const scaledWidth = (canvas.width * pdfHeight) / canvas.height;
     pdf.addImage(imgData, "JPEG", (pdfWidth - scaledWidth) / 2, 0, scaledWidth, pdfHeight, undefined, "FAST");
   } else {
-    const yOffset = Math.max(0, (pdfHeight - imgHeight) / 2);
-    pdf.addImage(imgData, "JPEG", 0, yOffset, imgWidth, imgHeight, undefined, "FAST");
+    const h = (canvas.height * boxW) / canvas.width;
+    pdf.addImage(imgData, "JPEG", side, Math.max(0, (pdfHeight - h) / 2), boxW, h, undefined, "FAST");
   }
 };
 

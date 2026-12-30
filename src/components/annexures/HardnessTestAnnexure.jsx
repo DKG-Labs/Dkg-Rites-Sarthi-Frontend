@@ -46,6 +46,7 @@ const HardnessTestAnnexure = ({ data, selectedCall }) => {
       {reportData.map((page, pageIdx) => (
         <AnnexureLayout key={pageIdx}>
           <AnnexureHeader
+            ercType={data?.ercType}
             pageNo={`${pageIdx + 1} of ${reportData.length}`}
             preparedBy="KJM"
             checkedBy="CSR"

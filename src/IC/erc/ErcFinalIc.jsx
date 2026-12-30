@@ -588,7 +588,7 @@ const ErcFinalIc = ({ data = {}, isEditing = false, isBusy = false, onFieldChang
           <div className="border-r border-black p-1 flex flex-col">
             <div className="font-bold leading-tight">निरीक्षण की तिथि / Date(s) of inspection</div>
             <div className="mt-1">
-              <EditableField isEditing={isEditing} onFieldChange={onFieldChange} isBusy={isBusy} value={datesOfInspection} fieldName="datesOfInspection" className="text-black font-bold leading-tight text-[9px]" />
+              <EditableField isEditing={isEditing} onFieldChange={onFieldChange} isBusy={isBusy} value={datesOfInspection} fieldName="datesOfInspection" className="text-black font-bold leading-tight text-[9px] whitespace-nowrap" />
             </div>
           </div>
           <div className="p-1 flex flex-col">

@@ -5,52 +5,9 @@ import './CriticalDimensionForm.css'; // Reusing styles if applicable or ensurin
 
 const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
     const toast = useToast();
-    // Sleeper data from batch details (handle production declaration gangs/chambers if sleepers array is missing)
+    // Sleeper data from batch details
     const initialSleepers = useMemo(() => {
-        let rawList = batch?.sleepers || batch?.sleeperCheckDto || [];
-
-        // FALLBACK: If sleepers array is empty, reconstruct from gangs/chambers (Production Declaration structure)
-        if (rawList.length === 0) {
-            const reconstructed = [];
-            const seenSleeperIds = new Set();
-
-            // Long Line / Gangs
-            if (batch?.gangs && Array.isArray(batch.gangs)) {
-                batch.gangs.forEach(gang => {
-                    gang.sleepers?.forEach(s => {
-                        if (s && !seenSleeperIds.has(s)) {
-                            seenSleeperIds.add(s);
-                            reconstructed.push({
-                                sleeperId: s,
-                                sleeperNo: s,
-                                status: 'pending',
-                                benchNo: String(gang.gangNo || '')
-                            });
-                        }
-                    });
-                });
-            }
-
-            // Stress Bench / Chambers
-            if (batch?.chambers && Array.isArray(batch.chambers)) {
-                batch.chambers.forEach(chamber => {
-                    chamber.benchGroups?.forEach(group => {
-                        group.sleepers?.forEach(s => {
-                            if (s && !seenSleeperIds.has(s)) {
-                                seenSleeperIds.add(s);
-                                reconstructed.push({
-                                    sleeperId: s,
-                                    sleeperNo: s,
-                                    status: 'pending',
-                                    benchNo: String(group.benchNo || '')
-                                });
-                            }
-                        });
-                    });
-                });
-            }
-            rawList = reconstructed;
-        }
+        const rawList = batch?.sleepers || batch?.sleeperCheckDto || [];
 
         const mapped = rawList.map(s => {
             const statusUpper = s.status?.toUpperCase() || 'PENDING';
@@ -101,9 +58,26 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
 
     const [sleepers, setSleepers] = useState(initialSleepers);
     const [searchTerm, setSearchTerm] = useState('');
+
+    const MODULE_NAMES = {
+        1: 'Visual and Check Measurements',
+        2: 'Critical Dimensions',
+        3: 'Non-Critical Dimensions',
+        4: 'Demoulding'
+    };
+
+    const isLockedRejectedElsewhere = (s) => {
+        if (!s) return false;
+        const mId = s.moduleId != null ? Number(s.moduleId) : null;
+        return s.status === 'rejected' && mId !== null && mId !== 1;
+    };
+
     const [selectedSleepers, setSelectedSleepers] = useState(() => 
-        // Select both passed AND rejected sleepers for re-inspection by default
-        initialSleepers.filter(s => s.status === 'passed' || s.status === 'rejected').map(s => s.id)
+        // Select passed sleepers and rejected sleepers from THIS module (1) only.
+        // Sleepers rejected in Demoulding or another section are auto-reflected as rejected and locked.
+        initialSleepers
+            .filter(s => s.status === 'passed' || (s.status === 'rejected' && !isLockedRejectedElsewhere(s)))
+            .map(s => s.id)
     );
     const [saving, setSaving] = useState(false);
 
@@ -165,30 +139,38 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
                                     return valA.localeCompare(valB, undefined, { numeric: true });
                                 })
                                 .map(s => {
+                                    const isLocked = isLockedRejectedElsewhere(s);
                                     const isSelected = selectedSleepers.includes(s.id);
-                                    let bg = '#fff';
+                                    let bg = isLocked ? '#fee2e2' : '#fff';
                                     let fg = type === 'rejected' ? '#b91c1c' : type === 'passed' ? '#15803d' : '#475569';
                                     let border = type === 'rejected' ? '#fca5a5' : type === 'passed' ? '#86efac' : '#cbd5e1';
 
-                                    if (isSelected) {
+                                    if (isSelected && !isLocked) {
                                         bg = type === 'rejected' ? '#ef4444' : type === 'passed' ? '#22c55e' : '#42818c';
                                         fg = '#fff';
                                         border = 'transparent';
                                     }
 
+                                    const lockTitle = isLocked
+                                        ? `Rejected in ${MODULE_NAMES[Number(s.moduleId)] || 'another section'} — not available to check here`
+                                        : undefined;
+
                                     return (
                                         <div
                                             key={s.id}
+                                            title={lockTitle}
                                             onClick={() => !saving && toggleSleeperSelection(s.id)}
                                             style={{
-                                                padding: '4px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: '700', cursor: saving ? 'not-allowed' : 'pointer',
+                                                padding: '4px 8px', borderRadius: '4px', fontSize: '10px', fontWeight: '700',
+                                                cursor: (saving || isLocked) ? 'not-allowed' : 'pointer',
                                                 background: bg, color: fg, border: `1px solid ${border}`,
                                                 boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
                                                 minWidth: '32px', textAlign: 'center',
-                                                flexShrink: 0
+                                                flexShrink: 0,
+                                                opacity: isLocked ? 0.85 : 1
                                             }}
                                         >
-                                            {s.displayNo}
+                                            {isLocked ? `🔒 ${s.displayNo}` : s.displayNo}
                                         </div>
                                     );
                                 })}
@@ -207,6 +189,14 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
 
     const toggleSleeperSelection = async (id) => {
         const sleeper = sleepers.find(s => s.id === id);
+        if (!sleeper) return;
+
+        // Sleepers rejected in Demoulding or another section are locked and cannot be checked/modified here
+        if (isLockedRejectedElsewhere(sleeper)) {
+            toast.error(`Cannot check or modify: Sleeper ${sleeper.displayNo} was rejected in ${MODULE_NAMES[Number(sleeper.moduleId)] || 'another module'}.`);
+            return;
+        }
+
         const isCurrentlySelected = selectedSleepers.includes(id);
 
         if (isCurrentlySelected) {
@@ -340,21 +330,28 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
     };
 
     const filteredRejectedSleepers = useMemo(() => filteredSleepers.filter(s => s.status === 'rejected'), [filteredSleepers]);
+    const editableRejectedSleepers = useMemo(() => filteredRejectedSleepers.filter(s => !isLockedRejectedElsewhere(s)), [filteredRejectedSleepers]);
     const allRejectedSelected = useMemo(() => {
-        if (filteredRejectedSleepers.length === 0) return false;
-        return filteredRejectedSleepers.every(s => selectedSleepers.includes(s.id));
-    }, [filteredRejectedSleepers, selectedSleepers]);
+        if (editableRejectedSleepers.length === 0) return false;
+        return editableRejectedSleepers.every(s => selectedSleepers.includes(s.id));
+    }, [editableRejectedSleepers, selectedSleepers]);
 
     const handleSelectAllRejected = async (e) => {
         const checked = e.target.checked;
+        if (editableRejectedSleepers.length === 0) {
+            if (filteredRejectedSleepers.length > 0) {
+                toast.error('These sleepers were rejected in another section (e.g. Demoulding) and cannot be selected or reset here.');
+            }
+            return;
+        }
         if (checked) {
-            const idsToAdd = filteredRejectedSleepers.map(s => s.id);
+            const idsToAdd = editableRejectedSleepers.map(s => s.id);
             setSelectedSleepers(prev => [...new Set([...prev, ...idsToAdd])]);
         } else {
-            const count = filteredRejectedSleepers.length;
+            const count = editableRejectedSleepers.length;
             if (count === 0) return;
 
-            const confirmReset = window.confirm(`Deselecting all will reset ${count} REJECTED sleeper(s) to PENDING. Continue?`);
+            const confirmReset = window.confirm(`Deselecting all will reset ${count} REJECTED sleeper(s) from this section to PENDING. Continue?`);
             if (!confirmReset) return;
 
             try {
@@ -365,7 +362,7 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
                     sleeperType: batch.sleeperType,
                     shift: shift || 'General',
                     createdBy: parseInt(localStorage.getItem('userId'), 10) || null,
-                    sleepers: filteredRejectedSleepers.map(s => {
+                    sleepers: editableRejectedSleepers.map(s => {
                         const sidNum = Number(s.sleeperId ?? s.id);
                         return {
                             sleeperId: !isNaN(sidNum) && sidNum > 0 ? sidNum : null,
@@ -378,7 +375,7 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
                 };
                 await apiService.updateInspectionSleepers(payload);
                 
-                const resetIds = new Set(filteredRejectedSleepers.map(s => s.id));
+                const resetIds = new Set(editableRejectedSleepers.map(s => s.id));
                 setManuallyResetIds(prev => new Set([...prev, ...resetIds]));
                 setSleepers(prev => prev.map(s => resetIds.has(s.id) ? { ...s, status: 'pending', moduleId: null } : s));
                 setSelectedSleepers(prev => prev.filter(id => !resetIds.has(id)));
@@ -461,6 +458,11 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
     const updateSleeperStatuses = (changedSectionId, field, value) => {
         setSleepers(prevSleepers => {
             return prevSleepers.map(sleeper => {
+                // Never overwrite a sleeper rejected in Demoulding or another module
+                if (isLockedRejectedElsewhere(sleeper)) {
+                    return sleeper;
+                }
+
                 let isRejected = false;
                 let isAllChecked = true;
 
@@ -586,6 +588,7 @@ const VisualInspectionForm = ({ batch, onSave, onCancel, shift }) => {
                 createdBy: parseInt(localStorage.getItem('userId'), 10) || null,
                 sleepers: sleepers.filter(s => {
                     if (!selectedSleepers.includes(s.id)) return false;
+                    if (isLockedRejectedElsewhere(s)) return false;
                     return true;
                 }).map(s => {
                     const currentIsRejected = sections.some(sect => {

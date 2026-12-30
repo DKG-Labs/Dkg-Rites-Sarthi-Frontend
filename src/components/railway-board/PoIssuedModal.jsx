@@ -214,9 +214,9 @@ const PoIssuedModal = ({ isOpen, onClose, data, title, isLoading }) => {
                                         </td>
                                         <td>{item.poDate ? new Date(item.poDate).toLocaleDateString('en-GB') : '-'}</td>
                                         <td title={item.vendor}>{formatVendorName(item.vendor)}</td>
-                                        <td className="text-right">{item.poQuantity?.toLocaleString()} {item.uom}</td>
-                                        <td className="text-right">{(item.acceptedQtyAfterFinalInspection ?? 0).toLocaleString()} {item.uom}</td>
-                                        <td className="text-right">{(item.balanceQuantity ?? 0).toLocaleString()} {item.uom}</td>
+                                        <td className="text-right">{item.poQuantityMt != null ? item.poQuantityMt.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : item.poQuantity?.toLocaleString()} {item.uom}</td>
+                                        <td className="text-right">{item.acceptedQtyMt != null ? item.acceptedQtyMt.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : (item.acceptedQtyAfterFinalInspection ?? 0).toLocaleString()} {item.uom}</td>
+                                        <td className="text-right">{item.balanceQuantityMt != null ? item.balanceQuantityMt.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : (item.balanceQuantity ?? 0).toLocaleString()} {item.uom}</td>
                                         {showProcessIc && (
                                             <td className="text-center">
                                                 {Number(item.processIcIssuedCount || 0) > 0 ? (

@@ -87,7 +87,7 @@ const IcPhotoPage = ({ photo }) => {
     const allPages = Array.from(page.parentElement.querySelectorAll('.certificate-page'));
     const sheetNo = allPages.indexOf(page);
     Array.from(clone.querySelectorAll('div, span, td')).filter(el => /^\s*Contains \d+ Continuation Sheets?\s*$/.test(el.textContent))
-      .forEach(el => { el.textContent = `Contains ${sheetNo} Continuation ${sheetNo === 1 ? 'Sheet' : 'Sheets'}`; });
+      .forEach(el => { el.textContent = sheetNo === 0 ? el.textContent : `${sheetNo} Continuation Sheet`; });
     Array.from(clone.querySelectorAll('div, span, td')).filter(el => /^\s*Page \d+ of \d+\s*$/.test(el.textContent))
       .forEach(el => { el.textContent = `Page ${sheetNo + 1} of ${allPages.length}`; });
     headerRef.current.replaceChildren(clone);

@@ -401,7 +401,7 @@ const ErcFinalIc = ({ data = {}, isEditing = false, isBusy = false, onFieldChang
             <div className="text-right leading-tight">
               {data?.pageLabel && <div className="text-[11px] font-semibold">{data.pageLabel}</div>}
               <div className="text-[9.5px] font-bold">निरंतरता पत्रक शामिल</div>
-              <div className="text-[8.5px] font-bold">Contains {(data?.continuationSheets || 0)} Continuation {(data?.continuationSheets || 0) === 1 ? 'Sheet' : 'Sheets'}</div>
+              <div className="text-[8.5px] font-bold">{data?.continuationLabel || `Contains ${data?.continuationSheets || 0} Continuation ${(data?.continuationSheets || 0) === 1 ? 'Sheet' : 'Sheets'}`}</div>
             </div>
           </div>
         </div>

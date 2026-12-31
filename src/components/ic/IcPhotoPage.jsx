@@ -53,13 +53,14 @@ const IcPhotoPage = ({ photo }) => {
   const [layout, setLayout] = useState({ width: null, height: null, header: 0, footer: null, sign: null });
   // Page 1 changes width without a React render (window resize, PDF export sets it to A4): re-measure then too
   const [, setResizeTick] = useState(0);
+  // Attached once the photo page is on screen (the photo loads after the IC, so not at first render)
   useEffect(() => {
     const first = pageRef.current?.parentElement?.querySelector('.certificate-page');
     if (!first || first === pageRef.current || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => setResizeTick(t => t + 1));
     observer.observe(first);
     return () => observer.disconnect();
-  }, []);
+  }, [photo]);
 
   // Runs after every render so the copied header follows edits on page 1; state changes only when sizes change
   // No dependency list on purpose: re-measure after every render; setLayout only fires when a size changes
@@ -81,10 +82,14 @@ const IcPhotoPage = ({ photo }) => {
     clone.style.width = `${first.offsetWidth}px`;
     clone.style.padding = pageStyle.padding;
     clone.style.border = pageStyle.border;
-    // Continuation sheet no. of this page = its position among the IC pages (page 1 → 0, so after N pages → N)
-    const sheetNo = Array.from(page.parentElement.querySelectorAll('.certificate-page')).indexOf(page);
+    // This page's own numbers on the copied header: continuation sheet no. = its position (page 1 → 0),
+    // "Page X of N" with N = all IC pages including this one
+    const allPages = Array.from(page.parentElement.querySelectorAll('.certificate-page'));
+    const sheetNo = allPages.indexOf(page);
     Array.from(clone.querySelectorAll('div, span, td')).filter(el => /^\s*Contains \d+ Continuation Sheets?\s*$/.test(el.textContent))
       .forEach(el => { el.textContent = `Contains ${sheetNo} Continuation ${sheetNo === 1 ? 'Sheet' : 'Sheets'}`; });
+    Array.from(clone.querySelectorAll('div, span, td')).filter(el => /^\s*Page \d+ of \d+\s*$/.test(el.textContent))
+      .forEach(el => { el.textContent = `Page ${sheetNo + 1} of ${allPages.length}`; });
     headerRef.current.replaceChildren(clone);
     // Second copy for the bottom rows from the seal row on (Seal pattern / Facsimile / Inspecting Engineer)
     footerRef.current?.replaceChildren(clone.cloneNode(true));

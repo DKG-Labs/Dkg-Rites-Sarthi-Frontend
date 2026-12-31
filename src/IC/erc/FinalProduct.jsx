@@ -8,6 +8,7 @@ import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../
 import { signPagesValue } from "./icPagination";
 import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
 import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { icPageNumbers } from '../../utils/icPageNumbers';
 import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { uploadSignedCertificate, saveFinalIcEditData, getFinalIcEditData, saveFinalIcSaveChanges, getFinalIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
 import { performTransitionAction } from "../../services/workflowService";
@@ -937,7 +938,7 @@ export default function FinalProductCertificate({ call = {}, onBack }) {
       <div className="certificate-print-wrapper" ref={printAreaRef}>
         <div className="certificate-page">
           <ErcFinalIc 
-            data={{ ...data, continuationSheets: 0 }} 
+            data={{ ...data, ...icPageNumbers(0, 1 + (pendingPhoto || icPhoto ? 1 : 0)) }} 
             isEditing={isEditing} 
             isBusy={isESigning} 
             onFieldChange={handleFieldChange} 

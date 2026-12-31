@@ -5,6 +5,7 @@ import { getStoredUser } from '../../../services/authService';
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords, signAllPagesValue } from "../../../utils/exportUtils";
 import IcPhotoUploadModal from "../../../components/ic/IcPhotoUploadModal";
 import IcPhotoPage from "../../../components/ic/IcPhotoPage";
+import { icPageNumbers } from '../../../utils/icPageNumbers';
 import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../../services/icPhotoService";
 import { 
   uploadSignedCertificate, 
@@ -966,7 +967,7 @@ export default function SleeperFinalProductCertificate() {
       <div className="certificate-print-wrapper" ref={printAreaRef} style={{ background: 'white', padding: '24px 32px', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
         <div className="certificate-page">
           <SleeperFinalIc 
-            data={{ ...data, continuationSheets: 0 }} 
+            data={{ ...data, ...icPageNumbers(0, 1 + (pendingPhoto || icPhoto ? 1 : 0)) }} 
             isEditing={isEditing} 
             isBusy={isESigning} 
             onFieldChange={handleFieldChange} 

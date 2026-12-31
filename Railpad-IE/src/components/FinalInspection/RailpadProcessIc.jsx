@@ -348,8 +348,9 @@ const RailpadProcessIc = ({
           )}
         </div>
         <div style={{ flex: 1, textAlign: 'right', lineHeight: '1.1', fontSize: '8.5px', fontWeight: 'bold' }}>
+          {data?.pageLabel && <div style={{ fontSize: '10px', fontWeight: 600 }}>{data.pageLabel}</div>}
           <div>निरंतरता पत्रक शामिल</div>
-          <div style={{ fontSize: '7.5px' }}>Contains {data?.continuationSheets || 0} Continuation Sheets</div>
+          <div style={{ fontSize: '7.5px' }}>{data?.continuationLabel || `Contains ${data?.continuationSheets || 0} Continuation ${(data?.continuationSheets || 0) === 1 ? 'Sheet' : 'Sheets'}`}</div>
         </div>
       </div>
 

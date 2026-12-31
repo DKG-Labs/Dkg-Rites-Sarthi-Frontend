@@ -7,6 +7,7 @@ import ErcProcessIc from "./ErcProcessIc";
 import { exportToPdf } from "../../utils/exportUtils";
 import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
 import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { icPageNumbers } from '../../utils/icPageNumbers';
 import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { splitBalanced } from "./icPagination";
 import { uploadSignedCertificate, saveProcessIcEditData, getProcessIcEditData, saveProcessIcSaveChanges, getProcessIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
@@ -675,7 +676,11 @@ export default function ProcessMaterialCertificate({ call = {}, onBack }) {
         {processIcPages.map((page, idx) => (
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcProcessIc
-              data={page ? { ...dataToPass, lotPage: page, pageLabel: `Page ${idx + 1} of ${processIcPages.length}`, continuationSheets: idx } : { ...dataToPass, continuationSheets: 0 }}
+              data={{
+                ...dataToPass,
+                ...(page ? { lotPage: page } : {}),
+                ...icPageNumbers(idx, processIcPages.length + (pendingPhoto || icPhoto ? 1 : 0))
+              }}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}
               isBusy={isUploadingSigned}

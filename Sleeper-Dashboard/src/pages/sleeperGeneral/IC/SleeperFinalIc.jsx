@@ -344,8 +344,9 @@ const SleeperFinalIc = ({
           lineHeight: '1.15',
           fontWeight: 'bold'
         }}>
+          {data?.pageLabel && <div style={{ fontSize: '11px', fontWeight: 600 }}>{data.pageLabel}</div>}
           <div style={{ fontSize: '9.5px' }}>निरंतरता पत्रक शामिल</div>
-          <div style={{ fontSize: '8.5px' }}>Contains {data?.continuationSheets || 0} Continuation Sheets</div>
+          <div style={{ fontSize: '8.5px' }}>Contains {data?.continuationSheets || 0} Continuation {(data?.continuationSheets || 0) === 1 ? 'Sheet' : 'Sheets'}</div>
         </div>
       </div>
 

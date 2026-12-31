@@ -7,7 +7,27 @@ import jsPDF from "jspdf";
  * Renders every `.certificate-page` inside element (IC page 1, page 2 = inspection photo) onto its own A4 page.
  * The IC page keeps the Sleeper print padding; the photo page has its own layout.
  */
+/**
+ * Lays the live pages out exactly as they are captured (A4 width, same padding) before capturing, so the photo
+ * page, which copies page 1's header from its on-screen size, matches page 1 in the PDF. Restored afterwards.
+ */
 async function buildCertificatePdf(element) {
+  const livePages = Array.from(element.querySelectorAll('.certificate-page'));
+  const saved = livePages.map(p => [p.style.width, p.style.maxWidth, p.style.padding]);
+  livePages.forEach(p => {
+    p.style.width = '210mm';
+    p.style.maxWidth = '210mm';
+    if (!p.classList.contains('ic-photo-page')) p.style.padding = '0mm 7mm 8mm 7mm';
+  });
+  if (livePages.length > 1) await new Promise((resolve) => setTimeout(resolve, 350)); // photo page re-measures
+  try {
+    return await captureCertificatePdf(element);
+  } finally {
+    livePages.forEach((p, i) => { [p.style.width, p.style.maxWidth, p.style.padding] = saved[i]; });
+  }
+}
+
+async function captureCertificatePdf(element) {
   if (document.fonts && document.fonts.ready) {
     try {
       await document.fonts.ready;

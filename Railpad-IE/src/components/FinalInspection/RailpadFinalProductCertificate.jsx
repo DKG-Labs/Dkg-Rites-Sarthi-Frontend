@@ -25,6 +25,7 @@ import { finalInspectionLotResultsService } from "../../services/finalInspection
 import { generatePdfBase64, calculateSignatureCoords, exportToPdf, signAllPagesValue } from "../../utils/exportUtils";
 import IcPhotoUploadModal from "../ic/IcPhotoUploadModal";
 import IcPhotoPage from "../ic/IcPhotoPage";
+import { icPageNumbers } from '../../utils/icPageNumbers';
 import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 
 // Line icons for the IC toolbar (16px, 1.5 stroke)
@@ -1240,7 +1241,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
         <div ref={printAreaRef} style={{ background: 'white', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
           {isProcessCall ? (
             <RailpadProcessIc
-              data={{ ...data, continuationSheets: 0 }}
+              data={{ ...data, ...icPageNumbers(0, 1 + (pendingPhoto || icPhoto ? 1 : 0)) }}
               isEditing={isEditing}
               isBusy={isESigning}
               isViewOnly={isViewOnly}
@@ -1250,7 +1251,7 @@ export default function RailpadFinalProductCertificate({ call = {}, onBack, isVi
             />
           ) : (
             <RailpadFinalIc
-              data={{ ...data, continuationSheets: 0 }}
+              data={{ ...data, ...icPageNumbers(0, 1 + (pendingPhoto || icPhoto ? 1 : 0)) }}
               isEditing={isEditing}
               isBusy={isESigning}
               isViewOnly={isViewOnly}

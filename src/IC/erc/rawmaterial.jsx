@@ -5,6 +5,7 @@ import { Snackbar, Alert, Box } from "@mui/material";
 import { exportToPdf, generatePdfBase64, calculateSignatureCoords } from "../../utils/exportUtils";
 import IcPhotoUploadModal from "../../components/ic/IcPhotoUploadModal";
 import IcPhotoPage from "../../components/ic/IcPhotoPage";
+import { icPageNumbers } from '../../utils/icPageNumbers';
 import { getIcPhoto, saveIcPhoto, loadIcPhotoDraft, saveIcPhotoDraft, clearIcPhotoDraft } from "../../services/icPhotoService";
 import { uploadSignedCertificate, saveRmIcEditData, getRmIcEditData, saveRmIcSaveChanges, getRmIcSaveChanges, validateBookSetNo } from "../../services/certificateService";
 import { performTransitionAction } from "../../services/workflowService";
@@ -731,9 +732,11 @@ export default function RawMaterialCertificate({ call = {}, onBack }) {
         {rmIcPages.map((pageQty, idx) => (
           <div className="certificate-page" key={idx} style={idx > 0 ? { marginTop: '24px' } : undefined}>
             <ErcRmIC
-              data={rmIcPages.length > 1
-                ? { ...dataToPass, clearedQtyDisplay: pageQty, pageLabel: `Page ${idx + 1} of ${rmIcPages.length}`, continuationSheets: idx }
-                : { ...dataToPass, continuationSheets: 0 }}
+              data={{
+                ...dataToPass,
+                ...(rmIcPages.length > 1 ? { clearedQtyDisplay: pageQty } : {}),
+                ...icPageNumbers(idx, rmIcPages.length + (pendingPhoto || icPhoto ? 1 : 0))
+              }}
               // fields are edited once on page 1; other pages show the same values read-only
               isEditing={idx === 0 ? isEditing : false}
               isBusy={isESigning}

@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
 
 // Cards whose table gets the date-wise overview
-const DATE_OVERVIEW_TYPES = new Set(['mould-verification']);
+const DATE_OVERVIEW_TYPES = new Set(['mould-verification', 'raw-material', 'mixing', 'sheeting', 'rheometer', 'visual-inspection']);
+// Types that also get a date picker to look up one inspection date
+const DATE_PICKER_TYPES = new Set(['visual-inspection']);
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -32,7 +34,7 @@ const fmtDate = (d) => {
  * Date-wise overview (cards that carry a date): one chip per day with the number of checks,
  * OK / Not OK and shifts. Clicking a day filters the table to that day.
  */
-const DateOverview = ({ data, selected, onSelect }) => {
+const DateOverview = ({ data, selected, onSelect, unit = 'mould' }) => {
   const days = useMemo(() => {
     const map = new Map();
     data.forEach(e => {
@@ -58,7 +60,7 @@ const DateOverview = ({ data, selected, onSelect }) => {
           className={`tv-day${selected === g.day ? ' active' : ''}`} onClick={() => onSelect(g.day)}>
           <strong>{fmtDate(g.day)}</strong>
           <span>
-            {g.total} {g.total === 1 ? 'mould' : 'moulds'}
+            {g.total} {g.total === 1 ? unit : unit + 's'}
             {g.shifts.size > 0 && ` · Shift ${[...g.shifts].sort().join(', ')}`}
           </span>
           <span className="tv-day-counts">
@@ -83,23 +85,31 @@ const COLUMNS = {
     { label: 'Defects Check', render: e => e.freedomFromDefects },
   ],
   'raw-material': [
+    { label: 'Date', render: e => fmtDate(dayOf(e)) },
+    { label: 'Shift', render: e => e.shift || '-' },
     { label: 'Batch No.', render: e => e.batchNo },
     { label: 'Total Weight', render: e => `${e.totalWeight} kg` },
     { label: '% Rubber', render: e => `${e.rubberPercentage}%` },
     { label: 'Verification', render: e => e.acceptedMaterials },
   ],
   mixing: [
+    { label: 'Date', render: e => fmtDate(dayOf(e)) },
+    { label: 'Shift', render: e => e.shift || '-' },
     { label: 'Batch No.', render: e => e.batchNo },
     { label: 'Time (min)', render: e => e.mixingTime },
     { label: 'Temp (°C)', render: e => e.mixingTemp },
     { label: 'Water/Dust', render: e => `W: ${e.waterCirculation} | D: ${e.dustCollector}` },
   ],
   sheeting: [
+    { label: 'Date', render: e => fmtDate(dayOf(e)) },
+    { label: 'Shift', render: e => e.shift || '-' },
     { label: 'Batch No.', render: e => e.batchNo },
     { label: 'Sheeting', render: e => e.sheeting },
     { label: 'Remarks', render: e => e.remarks || '-' },
   ],
   rheometer: [
+    { label: 'Date', render: e => fmtDate(dayOf(e)) },
+    { label: 'Shift', render: e => e.shift || '-' },
     { label: 'Batch No.', render: e => e.batchNo },
     { label: 'Vulcan. Time', render: e => `${e.vulcanTime} min` },
     { label: 'Vulcan. Temp', render: e => `${e.vulcanTemp} °C` },
@@ -113,6 +123,9 @@ const COLUMNS = {
     { label: 'Curing Pressure', render: e => e.curingPressure },
   ],
   'visual-inspection': [
+    { label: 'Inspection Date', render: e => fmtDate(dayOf(e)), style: { whiteSpace: 'nowrap', minWidth: '110px' } },
+    { label: 'Shift', render: e => e.shift || '-' },
+    { label: 'Time', render: e => e.timeOfCheck || '-' },
     { label: 'Sample Qty', render: e => e.sampleQuantity },
     { label: 'Clear Cut Sides', render: e => e.clearCutSides },
     { label: 'Smooth Surface', render: e => e.smoothSurface },
@@ -135,7 +148,9 @@ const TableView = ({ type, data, isShiftActive, onEdit, onView, onDelete, isLoad
 
   const withOverview = DATE_OVERVIEW_TYPES.has(type);
   // A selected day that no longer has entries (e.g. its last entry was deleted) falls back to all dates
-  const day = selectedDay && data.some(e => dayOf(e) === selectedDay) ? selectedDay : '';
+  const withPicker = DATE_PICKER_TYPES.has(type);
+  // With a date picker the chosen date stays (an empty result says so); otherwise fall back to all dates
+  const day = selectedDay && (withPicker || data.some(e => dayOf(e) === selectedDay)) ? selectedDay : '';
   const selectDay = (d) => { setSelectedDay(d); setPage(1); };
   // Keep each row's index in the full list so Edit / Delete still target the right record
   const rows = useMemo(() => {
@@ -195,7 +210,26 @@ const TableView = ({ type, data, isShiftActive, onEdit, onView, onDelete, isLoad
 
   return (
     <div className="table-container">
-      {withOverview && !isLoading && <DateOverview data={data} selected={day} onSelect={selectDay} />}
+      {withPicker && !isLoading && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', margin: '4px 0 12px' }}>
+          <label htmlFor="tv-date-filter" style={{ fontWeight: 600, fontSize: '13px', color: '#374151' }}>Inspection Date:</label>
+          <input
+            id="tv-date-filter"
+            type="date"
+            value={day}
+            onChange={e => selectDay(e.target.value)}
+            aria-label="Filter records by inspection date"
+            style={{ width: '180px', maxWidth: '100%', flex: '0 0 auto', padding: '6px 10px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: '13px' }}
+          />
+          {day && (
+            <button type="button" className="btn-pill-small" onClick={() => selectDay('')}>Clear (show all dates)</button>
+          )}
+          <span style={{ fontSize: '12px', color: '#6b7280' }}>
+            {day ? `${rows.length} record${rows.length === 1 ? '' : 's'} on ${fmtDate(day)}` : `All dates · ${data.length} records`}
+          </span>
+        </div>
+      )}
+      {withOverview && !isLoading && <DateOverview data={data} selected={day} onSelect={selectDay} unit={type === 'mould-verification' ? 'mould' : 'check'} />}
       <table className="data-table">
         <thead>
           <tr>
@@ -219,6 +253,12 @@ const TableView = ({ type, data, isShiftActive, onEdit, onView, onDelete, isLoad
             <tr>
               <td colSpan={colCount} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
                 No entries found for this shift.
+              </td>
+            </tr>
+          ) : total === 0 ? (
+            <tr>
+              <td colSpan={colCount} style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
+                No inspection records on {fmtDate(day)}.
               </td>
             </tr>
           ) : (

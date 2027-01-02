@@ -21,12 +21,10 @@ import {
 } from '../services/caseLetterService';
 import PictureAsPdfRoundedIcon from '@mui/icons-material/PictureAsPdfRounded';
 import CloudUploadRoundedIcon from '@mui/icons-material/CloudUploadRounded';
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 // eslint-disable-next-line no-unused-vars
 import MergeTypeRoundedIcon from '@mui/icons-material/MergeTypeRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
-import CircularProgress from '@mui/material/CircularProgress';
 import { isAzureBlobUrl, fetchStoredFile } from '../services/storedFileService';
 import { CASE_LETTER_ESIGN_STAGES, esignAndSaveCaseLetter } from '../utils/caseLetterEsign';
 import CornerToast from './common/CornerToast';

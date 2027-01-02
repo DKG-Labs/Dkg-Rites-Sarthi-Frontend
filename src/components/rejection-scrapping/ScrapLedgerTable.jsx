@@ -11,7 +11,7 @@ const PAGE_SIZES = [10, 20, 30];
 
 const RowTypeBadge = ({ type }) => (
   <span className={`rs-badge ${type === 'REJECTION' ? 'rejection' : 'scrap'}`}>
-    {type === 'REJECTION' ? '✕ Rejection' : '✓ Disposal'}
+    {type === 'REJECTION' ? 'Rejection' : 'Disposal'}
   </span>
 );
 
@@ -116,7 +116,7 @@ export default function ScrapLedgerTable({ rows, loading, ieUserId, onRefresh, r
               <tr>
                 <td colSpan={COLUMNS.length}>
                   <div className="rs-empty">
-                    <div className="rs-empty-icon">📋</div>
+                    <div className="rs-empty-icon"><i className="fa-regular fa-clipboard" /></div>
                     <p className="rs-empty-title">No entries for this plant yet</p>
                     <p className="rs-empty-sub">Rejection and disposal records will appear here</p>
                   </div>
@@ -126,7 +126,7 @@ export default function ScrapLedgerTable({ rows, loading, ieUserId, onRefresh, r
               <tr>
                 <td colSpan={COLUMNS.length}>
                   <div className="rs-empty">
-                    <div className="rs-empty-icon">🔍</div>
+                    <div className="rs-empty-icon"><i className="fa-solid fa-magnifying-glass" /></div>
                     <p className="rs-empty-title">No {typeFilter === 'REJECTION' ? 'rejection' : 'disposal'} entries found</p>
                     <p className="rs-empty-sub">Try switching the filter above</p>
                   </div>
@@ -174,11 +174,11 @@ export default function ScrapLedgerTable({ rows, loading, ieUserId, onRefresh, r
                       {row.rowType === 'SCRAP' && (
                         row.editable ? (
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button className="rs-icon-btn edit" onClick={() => setEditEntry(row)} title="Edit within 1 hour">✏️</button>
-                            <button className="rs-icon-btn del" onClick={() => { setDeleteTarget(row); setDeleteReason(''); setDeleteError(''); }} title="Delete within 1 hour">🗑️</button>
+                            <button className="rs-icon-btn edit" onClick={() => setEditEntry(row)} title="Edit within 1 hour"><i className="fa-solid fa-pen" /></button>
+                            <button className="rs-icon-btn del" onClick={() => { setDeleteTarget(row); setDeleteReason(''); setDeleteError(''); }} title="Delete within 1 hour"><i className="fa-solid fa-trash" /></button>
                           </div>
                         ) : (
-                          <span className="rs-lock-icon" title="Edit window expired (1 hour)">🔒</span>
+                          <span className="rs-lock-icon" title="Edit window expired (1 hour)"><i className="fa-solid fa-lock" /></span>
                         )
                       )}
                     </td>
@@ -252,12 +252,12 @@ export default function ScrapLedgerTable({ rows, loading, ieUserId, onRefresh, r
           <div className="rs-modal rs-modal-sm">
             <div className="rs-modal-header">
               <div className="rs-modal-title" style={{ color: '#dc2626' }}>
-                <span>🗑️</span> Confirm Delete
+                <i className="fa-solid fa-trash" /> Confirm delete
               </div>
               <button className="rs-modal-close" onClick={() => setDeleteTarget(null)}>✕</button>
             </div>
             <div className="rs-modal-body">
-              {deleteError && <div className="rs-error-box"><span>⚠️</span>{deleteError}</div>}
+              {deleteError && <div className="rs-error-box"><i className="fa-solid fa-triangle-exclamation" />{deleteError}</div>}
               <div className="rs-sv-chip" style={{ marginBottom: 14 }}>
                 <span>🔖</span> {deleteTarget.scrapVerificationId}
                 <span style={{ color: '#64748b', fontWeight: 400 }}>— {deleteTarget.scrappedQty} pcs on {deleteTarget.entryDate}</span>

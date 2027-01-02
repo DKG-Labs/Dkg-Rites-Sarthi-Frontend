@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getMappedPlants, getLedger } from '../../services/scrapEntryService';
 import ScrapLedgerTable from './ScrapLedgerTable';
 import AddScrapEntryModal from './AddScrapEntryModal';
+import SearchSelect from '../railway-board/SearchSelect';
 import './RejectionScrapping.css';
 
 export default function RejectionScrappingCard({ ieUserId, ieType }) {
@@ -60,14 +61,14 @@ export default function RejectionScrappingCard({ ieUserId, ieType }) {
       <div className="rs-topbar">
         <div className="rs-title-block">
           <h2 className="rs-title">
-            <span className="rs-title-icon">🗑️</span>
+            <span className="rs-title-icon"><i className="fa-solid fa-recycle" /></span>
             Rejection &amp; Disposal
           </h2>
           <p className="rs-subtitle">{ieLabel} — Track and record the disposal of rejected pieces</p>
         </div>
         {selectedPlant && (
           <button className="rs-add-btn" onClick={() => setShowAddModal(true)}>
-            + Add Disposal Entry
+            <i className="fa-solid fa-plus" /> Add disposal entry
           </button>
         )}
       </div>
@@ -80,7 +81,7 @@ export default function RejectionScrappingCard({ ieUserId, ieType }) {
             {plantsLoading ? (
               <div className="rs-skeleton-select" />
             ) : plants.length === 0 ? (
-              <div className="rs-no-plants">⚠️ No mapped plants found for this IE</div>
+              <div className="rs-no-plants"><i className="fa-solid fa-triangle-exclamation" /> No mapped plants found for this IE</div>
             ) : plants.length === 1 ? (
               <div className="rs-plant-chip">
                 <span className="rs-plant-chip-name">
@@ -90,19 +91,15 @@ export default function RejectionScrappingCard({ ieUserId, ieType }) {
                 <span className="rs-plant-chip-code">{plants[0].poiCode}</span>
               </div>
             ) : (
-              <select
-                className="rs-select"
+              <SearchSelect
                 value={selectedPlant}
-                onChange={e => setSelectedPlant(e.target.value)}
-              >
-                <option value="">— Select Plant —</option>
-                {plants.map(p => {
-                  const label = p.companyName
-                    ? `${p.companyName}${p.unitName ? ` — ${p.unitName}` : ''} (${p.poiCode})`
-                    : p.poiCode;
-                  return <option key={p.poiCode} value={p.poiCode}>{label}</option>;
-                })}
-              </select>
+                onChange={setSelectedPlant}
+                placeholder="Select plant"
+                options={plants.map(p => ({
+                  value: p.poiCode,
+                  label: p.companyName ? `${p.companyName}${p.unitName ? ` — ${p.unitName}` : ''} (${p.poiCode})` : p.poiCode,
+                }))}
+              />
             )}
           </div>
 
@@ -133,7 +130,7 @@ export default function RejectionScrappingCard({ ieUserId, ieType }) {
       <div className="rs-card">
         {!selectedPlant ? (
           <div className="rs-prompt">
-            <span className="rs-prompt-icon">🏭</span>
+            <span className="rs-prompt-icon"><i className="fa-solid fa-industry" /></span>
             <span className="rs-prompt-text">Select a plant above to view the rejection &amp; disposal ledger</span>
           </div>
         ) : (
@@ -161,7 +158,7 @@ export default function RejectionScrappingCard({ ieUserId, ieType }) {
       {/* Toast */}
       {toast && (
         <div className={`rs-toast ${toast.type}`}>
-          <span className="rs-toast-icon">{toast.type === 'success' ? '✓' : '⚠️'}</span>
+          <span className="rs-toast-icon"><i className={`fa-solid ${toast.type === 'success' ? 'fa-check' : 'fa-triangle-exclamation'}`} /></span>
           <span>{toast.msg}</span>
           <button className="rs-toast-close" onClick={() => setToast(null)}>✕</button>
         </div>

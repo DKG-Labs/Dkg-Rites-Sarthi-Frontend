@@ -469,20 +469,22 @@ export const RailpadProcessAnnexureA = ({
           pdf.addPage();
         }
 
-        if (imgHeight <= pdfHeight - (margin * 2)) {
-          pdf.addImage(imgData, 'JPEG', margin, margin, contentWidth, imgHeight, undefined, 'FAST');
+        const pageContentHeight = pdfHeight - (margin * 2);
+        if (imgHeight <= pageContentHeight * 1.25) {
+          // Fits on one page (shrink slightly if a little taller) so the sheet and its footer stay on one page
+          const scale = Math.min(1, pageContentHeight / imgHeight);
+          const drawWidth = contentWidth * scale;
+          const drawHeight = imgHeight * scale;
+          pdf.addImage(imgData, 'JPEG', (pdfWidth - drawWidth) / 2, margin, drawWidth, drawHeight, undefined, 'FAST');
         } else {
-          // If sheet height exceeds single page, slice across pages
-          let heightLeft = imgHeight;
-          let position = margin;
-          pdf.addImage(imgData, 'JPEG', margin, position, contentWidth, imgHeight, undefined, 'FAST');
-          heightLeft -= (pdfHeight - (margin * 2));
-
-          while (heightLeft > 0) {
-            position -= (pdfHeight - (margin * 2));
-            pdf.addPage();
-            pdf.addImage(imgData, 'JPEG', margin, position, contentWidth, imgHeight, undefined, 'FAST');
-            heightLeft -= (pdfHeight - (margin * 2));
+          // Taller sheets: slice across pages without overlap; white bands hide what belongs to the previous/next page
+          const pagesNeeded = Math.ceil((imgHeight - 1) / pageContentHeight);
+          for (let p = 0; p < pagesNeeded; p++) {
+            if (p > 0) pdf.addPage();
+            pdf.addImage(imgData, 'JPEG', margin, margin - (p * pageContentHeight), contentWidth, imgHeight, undefined, 'FAST');
+            pdf.setFillColor(255, 255, 255);
+            pdf.rect(0, 0, pdfWidth, margin, 'F');
+            pdf.rect(0, pdfHeight - margin, pdfWidth, margin, 'F');
           }
         }
       }
@@ -1543,6 +1545,47 @@ export const RailpadProcessAnnexureA = ({
                     <td>{getHydraulicVal(sheet, 2, 'pressure')}</td>
                     <td>{getHydraulicVal(sheet, 3, 'pressure')}</td>
                     <td>{getHydraulicVal(sheet, 4, 'pressure')}</td>
+                    <td></td>
+                  </tr>
+                  {/* Samples 6th to 8th */}
+                  <tr className="sub-header-row">
+                    <td style={{ background: '#fff' }}></td>
+                    <td style={{ background: '#fff' }}></td>
+                    <td className="sample-col">Sample 6</td>
+                    <td className="sample-col">Sample 7</td>
+                    <td className="sample-col">Sample 8</td>
+                    <td className="sample-col" style={{ background: '#e5e7eb' }}>-</td>
+                    <td className="sample-col" style={{ background: '#e5e7eb' }}>-</td>
+                    <td className="remark-col">Remark</td>
+                  </tr>
+                  <tr>
+                    <td style={{ textAlign: 'center', fontWeight: '700' }}>a</td>
+                    <td className="activity-label">Curing Time (min)</td>
+                    <td>{getHydraulicVal(sheet, 5, 'time')}</td>
+                    <td>{getHydraulicVal(sheet, 6, 'time')}</td>
+                    <td>{getHydraulicVal(sheet, 7, 'time')}</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td style={{ textAlign: 'center', fontWeight: '700' }}>b</td>
+                    <td className="activity-label">Curing Temp. (°C)</td>
+                    <td>{getHydraulicVal(sheet, 5, 'temp')}</td>
+                    <td>{getHydraulicVal(sheet, 6, 'temp')}</td>
+                    <td>{getHydraulicVal(sheet, 7, 'temp')}</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <td style={{ textAlign: 'center', fontWeight: '700' }}>c</td>
+                    <td className="activity-label">Curing Pressure (Kg/cm²)</td>
+                    <td>{getHydraulicVal(sheet, 5, 'pressure')}</td>
+                    <td>{getHydraulicVal(sheet, 6, 'pressure')}</td>
+                    <td>{getHydraulicVal(sheet, 7, 'pressure')}</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
+                    <td style={{ background: '#f9fafb' }}>-</td>
                     <td></td>
                   </tr>
 

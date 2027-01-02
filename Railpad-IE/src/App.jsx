@@ -452,13 +452,11 @@ const App = () => {
       if (isShiftActive && currentShift && currentShift.unit && currentShift.shift && currentShift.date) {
         setIsLoading(true);
         try {
-          const data = await rawMaterialWeighmentService.getByShiftAndDate(
-            currentShift.unit,
-            currentShift.shift,
-            currentShift.date
-          );
+          const data = await rawMaterialWeighmentService.getByPlant(currentShift.unit);
           const mappedData = data.map(item => ({
             id: item.id,
+            castingDate: item.castingDate,
+            shift: item.shift,
             railPadType: item.railPadType,
             batchNo: item.batchNo,
             totalWeight: item.totalWeight,
@@ -485,13 +483,11 @@ const App = () => {
       if (isShiftActive && currentShift && currentShift.unit && currentShift.shift && currentShift.date) {
         setIsLoading(true);
         try {
-          const data = await mixingKneaderMillService.getByShiftAndDate(
-            currentShift.unit,
-            currentShift.shift,
-            currentShift.date
-          );
+          const data = await mixingKneaderMillService.getByPlant(currentShift.unit);
           const mappedData = data.map(item => ({
             id: item.id,
+            castingDate: item.castingDate,
+            shift: item.shift,
             railPadType: item.railPadType,
             batchNo: item.batchNo,
             mixingTime: item.mixingTime,
@@ -554,6 +550,8 @@ const App = () => {
           );
           const mappedData = data.map(item => ({
             id: item.id,
+            castingDate: item.castingDate,
+            shift: item.shift,
             batchNo: item.batchNo,
             sheeting: item.sheeting,
             remarks: item.remarks,
@@ -581,6 +579,8 @@ const App = () => {
           );
           const mappedData = data.map(item => ({
             id: item.id,
+            castingDate: item.castingDate,
+            shift: item.shift,
             batchNo: item.batchNo,
             vulcanTime: item.vulcanTime,
             vulcanTemp: item.vulcanTemp,
@@ -644,6 +644,8 @@ const App = () => {
           );
           const mappedData = data.map(item => ({
             id: item.id,
+            castingDate: item.castingDate,
+            shift: item.shift,
             sampleQuantity: item.sampleQuantity,
             timeOfCheck: item.timeOfCheck,
             clearCutSides: item.clearCutSides,
